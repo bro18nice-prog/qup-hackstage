@@ -92,4 +92,6 @@ body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol):focus-visible { outline: 2px s
 body.noapte .n-btn:focus-visible { outline-color: var(--n-ink); }
 body.noapte .n-btn-mare { min-height: 56px; padding: 0 28px; font-size: 18px; }
 body.noapte .n-btn-mic { min-height: 36px; padding: 0 14px; font-size: 14px; }
+/* Pe ecran tactil, butonul mic rămâne de 48 px (ținta degetului); doar textul și marginile rămân mici. */
+@media (pointer: coarse) { body.noapte .n-btn-mic { min-height: 48px; } }
 @media (prefers-reduced-motion: reduce) { body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol) { transition: none; } body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol):active { transform: none; } }
