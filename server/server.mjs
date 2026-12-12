@@ -74,7 +74,8 @@ function tally() {
 function results() {
   const { counts, total } = tally();
   const out = { state: round, counts, total };
-  if (round?.phase === 'dezvaluit') out.winner = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+  // La egalitate de voturi decid aplauzele (duelul de la energometru), apoi ordinea din listă.
+  if (round?.phase === 'dezvaluit') { const aw = round.applause?.winner; out.winner = Object.entries(counts).sort((a, b) => b[1] - a[1] || (b[0] === aw) - (a[0] === aw))[0]?.[0]; }
   return out;
 }
 
@@ -123,6 +124,13 @@ function admin(a, p) {
       votes.set(id, { voteId: id, round: round.id, option: round.options[k], device: 'sim-' + id, castAt: now, sim: true });
     }
     emitTotal();
+  } else if (a === 'duel') {
+    if (p.piesa == null) round = { ...round, duel: null };
+    else if (!round.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
+    else round = { ...round, duel: { piesa: p.piesa, startAt: now, endsAt: now + 1000 * Math.min(20, Math.max(3, +p.secunde || 8)) } };
+  } else if (a === 'aplauze') {
+    if (!round.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
+    round = { ...round, duel: null, applause: { winner: p.piesa, scores: p.scores && typeof p.scores === 'object' ? p.scores : {} } };
   } else if (a === 'norocos') {
     // Un om care a votat de pe telefon (nu simulat), de preferat dintre cei care au ales câștigătoarea.
     const real = [...votes.values()].filter((v) => v.round === round.id && !v.sim);

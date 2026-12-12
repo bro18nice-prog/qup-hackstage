@@ -21,7 +21,7 @@
 
   <script type="module">
     import QRCode from 'https://esm.sh/qrcode@1.5.4';
-    import { createLink, phaseOf } from './js/encore/link.js';
+    import { createLink, phaseOf, ranked } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
     import { api } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
@@ -65,8 +65,23 @@
           <p class="st-count num"><b>${res.total}</b> au votat</p></div>`;
         status = `Votul e deschis. Rezultatele apar la final.`;
       } else if (ph === 'inchis') {
-        html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Votul<br>s-a închis</h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
-        status = 'Urmează dezvăluirea.';
+        const top = ranked(res.counts, s), tie = res.total > 0 && top.length > 1 && top[0][1] === top[1][1];
+        if (s.duel && now() < s.duel.endsAt) {
+          // Duelul de aplauze: 3 s de pregătire, apoi 5 s de aplauze pentru o piesă.
+          const left = Math.ceil((s.duel.endsAt - now()) / 1000);
+          html = `<p class="st-kicker">Egalitate · decid aplauzele</p><h1 class="cond st-title">${left > 5 ? 'Pregătiți-vă pentru' : 'Aplaudați pentru'}<br><span class="acc">${esc(s.duel.piesa)}</span></h1>
+            <div class="st-clock num">${left > 5 ? left - 5 : left}</div>`;
+          status = 'Energometrul măsoară aplauzele, nu oamenii.';
+        } else if (s.applause) {
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Aplauzele<br>au decis</h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
+          status = 'Urmează dezvăluirea.';
+        } else if (tie) {
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Egalitate!<br><span class="acc">Decid aplauzele</span></h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
+          status = 'Duelul pornește din energometru.';
+        } else {
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Votul<br>s-a închis</h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
+          status = 'Urmează dezvăluirea.';
+        }
       } else if (ph === 'dezvaluit') {
         const t = (s.revealAt || 0) - now();
         if (t > 0) {
@@ -90,7 +105,7 @@
 
     // Dezvăluirea: de la ultima la prima, ca la Eurovision; câștigătoarea la final, mare.
     function showReveal(s) {
-      const rows = Object.entries(res.counts).sort((a, b) => b[1] - a[1]);
+      const rows = ranked(res.counts, s); // la egalitate, întâi câștigătoarea aplauzelor
       const total = Math.max(1, res.total);
       const label = s.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă';
       $('main').innerHTML = `<p class="st-kicker">${esc(s.artist || '')} · ${label}</p><div class="reveal" id="rv">${rows.slice().reverse().map(([o, n]) => {

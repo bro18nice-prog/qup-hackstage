@@ -56,7 +56,7 @@
   </main>
 
   <script type="module">
-    import { createLink, tally } from './js/encore/link.js';
+    import { createLink, tally, phaseOf } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
     import { api } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
@@ -166,14 +166,22 @@
     };
 
     // Duelul: primele două opțiuni din runda curentă, ordine trasă la sorți, câte 5 s.
+    // Scena arată „Aplaudați pentru X” cât ține fiecare tură; la final, câștigătoarea aplauzelor decide egalitatea.
     $('duel').onclick = async () => {
       const r = await link.results();
-      const top = Object.entries(r.counts || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
-      const opts = top.length === 2 ? top : ['A', 'B'];
+      const ph = phaseOf(r.state);
+      if (!r.state || ph === 'gol' || ph === 'pregatit') { $('duelMsg').textContent = 'Nu e nicio rundă de encore. Pornește întâi votul din panoul artistului.'; return; }
+      if (ph === 'vot') { $('duelMsg').textContent = 'Votul e încă deschis. Duelul vine după închidere.'; return; }
+      if (ph === 'dezvaluit') { $('duelMsg').textContent = 'Rezultatul e deja dezvăluit.'; return; }
+      const sorted = Object.entries(r.counts || {}).sort((a, b) => b[1] - a[1]);
+      if (sorted.length < 2) { $('duelMsg').textContent = 'Runda are o singură piesă.'; return; }
+      if (sorted[0][1] !== sorted[1][1] && !confirm(`Nu e egalitate (${sorted[0][1]} la ${sorted[1][1]}). Pornești duelul oricum? Câștigătoarea rămâne cea votată.`)) return;
+      const opts = sorted.slice(0, 2).map((x) => x[0]);
       const order = Math.random() < 0.5 ? opts : [...opts].reverse();
       const score = {};
       $('duel').disabled = true;
       for (const o of order) {
+        link.admin('duel', { piesa: o, secunde: 8 }).then((x) => { if (x?.ok === false) $('duelMsg').textContent = x.error; });
         for (let k = 3; k > 0; k--) { $('duelMsg').textContent = `Pregătiți-vă pentru „${o}”… ${k}`; await new Promise((res) => setTimeout(res, 1000)); }
         duel = { active: true, samples: [] };
         $('duelMsg').textContent = `Aplaudați pentru „${o}”!`;
@@ -185,7 +193,12 @@
       }
       const [x, y] = order;
       const diff = Math.abs(score[x] - score[y]);
-      $('duelMsg').textContent = diff < 5 ? `Aproape egal (${diff} puncte): decide votul de pe telefoane.` : `Câștigă aplauzele: „${score[x] > score[y] ? x : y}”.`;
+      const win = score[x] > score[y] ? x : y;
+      if (diff < 5) { await link.admin('duel', { piesa: null }); $('duelMsg').textContent = `Aproape egal (${diff} puncte): rămâne ordinea votului. Poți repeta duelul.`; }
+      else {
+        const a = await link.admin('aplauze', { piesa: win, scores: score });
+        $('duelMsg').textContent = a?.ok === false ? (a.error || 'Nu am putut trimite rezultatul.') : `Câștigă aplauzele: „${win}”. Acum „Dezvăluie” din panoul artistului.`;
+      }
       $('duel').disabled = false;
     };
     function drawDuel(order, score) {

@@ -26,7 +26,7 @@
   </div>
 
   <script type="module">
-    import { createLink, createOutbox, phaseOf, deviceId } from './js/encore/link.js';
+    import { createLink, createOutbox, phaseOf, deviceId, ranked } from './js/encore/link.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const MINE = 'qup-encore-mine';
@@ -153,7 +153,9 @@
           ${my ? `<p class="ph-sub">${my.rejected ? esc(my.rejected) : 'Ai votat. Ridică telefonul la final.'}</p>` : voteError ? `<p class="ph-sub" role="alert" style="color:var(--e-bad)">${esc(voteError)} Încearcă din nou.</p>` : ''}`;
         keepAwake(true);
       } else if (ph === 'inchis') {
-        html = `<h1 class="cond ph-title">Votul s-a închis</h1><p class="ph-sub" style="margin-top:12px">Privește ecranul mare. ${my ? 'Ai votat: <b class="acc">' + esc(my.option) + '</b>.' : ''}</p>`;
+        html = state.duel && now() < state.duel.endsAt
+          ? `<p class="dim">Egalitate · decid aplauzele</p><h1 class="cond ph-title">Aplaudați pentru <span class="acc">${esc(state.duel.piesa)}</span></h1>`
+          : `<h1 class="cond ph-title">Votul s-a închis</h1><p class="ph-sub" style="margin-top:12px">Privește ecranul mare. ${my ? 'Ai votat: <b class="acc">' + esc(my.option) + '</b>.' : ''}</p>`;
         keepAwake(true);
       } else if (ph === 'dezvaluit') {
         const shown = now() >= (state.revealAt || 0);
@@ -251,7 +253,7 @@
       catch { /* fără semnal: rămâne starea veche */ }
       if (state && phaseOf(state, now()) === 'dezvaluit' && !state.winner) {
         const r = await link.results().catch(() => null);
-        if (r) state.winner = Object.entries(r.counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (r) state.winner = ranked(r.counts, state)[0]?.[0];
       }
       render();
       checkLucky();
