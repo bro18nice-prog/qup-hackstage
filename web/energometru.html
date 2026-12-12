@@ -58,6 +58,7 @@
   <script type="module">
     import { createLink, tally } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
+    import { api } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const link = createLink({ live: true });
@@ -147,7 +148,7 @@
       const ev = { zona: $('zona').value || 'sala', ora: new Date().toISOString(), tip: 'energie', valoare: Math.round(energy * 100), sursa: 'real' };
       localStorage.setItem('qup-energie', JSON.stringify(ev));
       try { new BroadcastChannel('qup-energie').postMessage(ev); } catch { }
-      if (ENCORE.serverUrl) fetch(ENCORE.serverUrl.replace(/\/$/, '') + '/api/evenimente', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([ev]) }).catch(() => {});
+      api?.eventsAdd([ev]).catch(() => {});
     }
 
     // Calibrarea: 10 s de liniște dau nivelul de bază; „plin” = bază + o marjă fixă.

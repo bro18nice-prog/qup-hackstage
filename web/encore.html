@@ -39,7 +39,7 @@
       try { const t = JSON.parse(localStorage.getItem(BILET) || 'null'); if (t?.bilet && Date.now() - t.la < 3 * 3600_000) return t; } catch { }
       try { const t = await link.ticket(); if (t?.bilet) { t.la = Date.now(); localStorage.setItem(BILET, JSON.stringify(t)); } return t; } catch { return null; }
     }
-    if (link.mode === 'server') ticket = await getTicket();
+    if (link.mode !== 'local') ticket = await getTicket();
 
     // Ecranul nu se stinge cât e votul sau luminile.
     let lock = null;
@@ -61,7 +61,7 @@
     async function cast(option) {
       const m = mine();
       if (m[state.id]) return;
-      if (link.mode === 'server') { if (!ticket?.bilet) ticket = await getTicket(); }
+      if (link.mode !== 'local') { if (!ticket?.bilet) ticket = await getTicket(); }
       else if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
       const v = await outbox.cast(state.id, option, ticket?.bilet || ticket?.round || null);
       m[state.id] = { option, voteId: v.voteId };

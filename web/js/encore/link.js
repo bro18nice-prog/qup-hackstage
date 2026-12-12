@@ -2,6 +2,7 @@
 // Mod local (fără server): stare în localStorage + BroadcastChannel între taburi.
 // Mod server: adresele din contract (shared/contract.md). Același API în ambele moduri.
 import { ENCORE } from './settings.js';
+import { MODE, rpc, adminKey } from './backend.js';
 
 const STATE_KEY = 'qup-encore-state';
 const VOTES_KEY = 'qup-encore-votes';
@@ -146,15 +147,52 @@ function createRemote(base, live) {
       catch { return { ok: false, final: false, error: 'Fără semnal' }; }
     },
     async admin(action, p = {}) {
-      const key = sessionStorage.getItem('qup-admin-key') || '';
-      return post('/api/admin/runda', { actiune: action, ...p }, { 'x-admin-key': key });
+      return post('/api/admin/runda', { actiune: action, ...p }, { 'x-admin-key': adminKey() });
+    },
+  };
+}
+
+// ---------- mod Supabase (funcțiile din supabase/qup.sql) ----------
+// Fără conexiune deschisă: ecranele mari întreabă la 1 s, telefoanele la `pollSec`.
+function createSupabase(live) {
+  const listeners = new Set();
+  let offset = 0;
+  const notify = () => listeners.forEach((cb) => cb());
+  setInterval(notify, live ? 1000 : ENCORE.pollSec * 1000);
+  return {
+    mode: 'supabase',
+    now() { return Date.now() + offset; },
+    async state() { return (await rpc('qup_results')).state; },
+    async results() { return rpc('qup_results'); },
+    on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
+    async serverNow() {
+      let best = null;
+      for (let i = 0; i < 3; i++) {
+        const t0 = Date.now(); const { now } = await rpc('qup_time'); const t1 = Date.now();
+        if (!best || t1 - t0 < best.rtt) best = { rtt: t1 - t0, off: now - (t0 + t1) / 2 };
+      }
+      offset = best.off; return Date.now() + offset;
+    },
+    async ticket() {
+      const p = new URLSearchParams(location.search);
+      return rpc('qup_ticket', { p_zona: p.get('z') || 'sala', p_cod: p.get('c') || '' });
+    },
+    async submit(v) {
+      try { const r = await rpc('qup_vote', { p_vot: v }); return r.ok ? { ok: true } : { ok: false, final: true, error: r.error || 'Vot respins.' }; }
+      catch { return { ok: false, final: false, error: 'Fără semnal' }; }
+    },
+    async admin(action, p = {}) {
+      try { const r = await rpc('qup_admin', { p_key: adminKey(), p_actiune: action, p_date: p }); notify(); return r; }
+      catch (e) { return { ok: false, error: e.message }; }
     },
   };
 }
 
 // live = true pentru ecranele mari (scena, panoul artistului), false pentru telefoane.
 export function createLink({ live = false } = {}) {
-  return ENCORE.serverUrl ? createRemote(ENCORE.serverUrl.replace(/\/$/, ''), live) : createLocal();
+  if (MODE === 'server') return createRemote(ENCORE.serverUrl.replace(/\/$/, ''), live);
+  if (MODE === 'supabase') return createSupabase(live);
+  return createLocal();
 }
 
 // ---------- coada telefonului: votul se scrie întâi aici, apoi se trimite ----------

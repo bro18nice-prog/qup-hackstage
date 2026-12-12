@@ -23,6 +23,7 @@
     import QRCode from 'https://esm.sh/qrcode@1.5.4';
     import { createLink, phaseOf } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
+    import { api } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const zona = new URLSearchParams(location.search).get('z') || 'sala';
@@ -36,9 +37,9 @@
     async function drawQr() {
       let url = new URL('encore.html', location.href);
       url.searchParams.set('z', zona);
-      if (ENCORE.serverUrl) {
+      if (api) {
         // Serverul dă și adresa din rețea: dacă ecranul e deschis pe „localhost”, telefoanele primesc IP-ul laptopului.
-        try { const r = await fetch(ENCORE.serverUrl.replace(/\/$/, '') + '/api/qr?zona=' + encodeURIComponent(zona)).then((x) => x.json()); if (r.adresa) url = new URL('encore.html?z=' + encodeURIComponent(zona), r.adresa + '/'); url.searchParams.set('c', r.cod); } catch { }
+        try { const r = await api.qr(zona); if (r.adresa) url = new URL('encore.html?z=' + encodeURIComponent(zona), r.adresa + '/'); url.searchParams.set('c', r.cod); } catch { }
       }
       if (url.href === lastUrl) return;
       lastUrl = url.href;

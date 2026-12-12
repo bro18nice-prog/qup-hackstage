@@ -149,6 +149,7 @@
     import { createFestival, capacity, HOURS, ASSUMED } from './js/panou/data.js';
     import { createLink } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
+    import { api } from './js/encore/backend.js';
     import { createAsk } from './js/panou/ask.js';
     import { createAgent, REFUZ_MOTIVE } from './js/panou/agent.js';
     import { ZONES } from './js/config.js';
@@ -165,9 +166,8 @@
     // Agentul se uită o dată pe minut de festival; starea lui pleacă spre telefonul cu cardul de aprobare.
     let agBC = null; try { agBC = new BroadcastChannel('qup-agent'); } catch { }
     // Cu serverul pornit, starea pleacă și spre server, ca telefonul juratului (alt aparat) s-o vadă.
-    const SRV = ENCORE.serverUrl ? ENCORE.serverUrl.replace(/\/$/, '') : '';
-    const put = (p, body) => fetch(SRV + p, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
-    const publish = () => { const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap }); if (SRV) put('/api/agent/stare', snap); };
+    const SRV = !!api;
+    const publish = () => { const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap }); if (api) api.agentPut(snap).catch(() => {}); };
     const agentTick = () => { const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); publish(); } };
     const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { publish(); render(); } };
     if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
@@ -176,7 +176,7 @@
     if (SRV) {
       let decAfter = 0;
       setInterval(async () => {
-        try { const r = await fetch(`${SRV}/api/agent/decizii?dupa=${decAfter}`, { cache: 'no-store' }).then((x) => x.json()); for (const d of r.decizii) { decAfter = Math.max(decAfter, d.seq); decide(d.id, d.decizie, d.motiv); } } catch { }
+        try { const r = await api.decisions(decAfter); for (const d of r.decizii) { decAfter = Math.max(decAfter, d.seq); decide(d.id, d.decizie, d.motiv); } } catch { }
       }, 1000);
     }
 
@@ -186,7 +186,7 @@
     try { new BroadcastChannel('qup-energie').onmessage = (e) => pushEnergy(e.data); } catch { }
     setInterval(() => { try { pushEnergy(JSON.parse(localStorage.getItem('qup-energie'))); } catch { } }, 2000);
     // Energometrul poate fi pe alt laptop: cu serverul, citim energia și de acolo.
-    if (SRV) setInterval(async () => { try { const r = await fetch(SRV + '/api/energie', { cache: 'no-store' }).then((x) => x.json()); r.evenimente.forEach(pushEnergy); } catch { } }, 2000);
+    if (SRV) setInterval(async () => { try { const r = await api.energie(); r.evenimente.forEach(pushEnergy); } catch { } }, 2000);
     const energyLive = () => energy.length && Date.now() - energy[energy.length - 1].t < 10000;
     const link = createLink({ live: true });
     let encore = { total: 0, state: null };
@@ -347,7 +347,7 @@
       const snap = { t: Date.now(), ora: now.clock, sursa: 'SIMULAT', pos: f.pos.map((p) => ({ id: p.id, n: p.n, zone: p.zone, m: p.m, wait: Math.round(p.wait), open: p.staff > 0 })), ecrane: agent.snapshot().screens };
       localStorage.setItem('qup-cozi', JSON.stringify(snap));
       qBC?.postMessage(snap);
-      if (SRV && snap.t - lastQPut > 1900) { lastQPut = snap.t; put('/api/cozi', snap); }
+      if (SRV && snap.t - lastQPut > 1900) { lastQPut = snap.t; api.coziPut(snap).catch(() => {}); }
     }
 
     function render() {

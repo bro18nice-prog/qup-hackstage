@@ -35,9 +35,9 @@
   </main>
   <script type="module">
     import { REFUZ_MOTIVE } from './js/panou/agent.js';
-    import { ENCORE } from './js/encore/settings.js';
-    // Cu serverul: telefonul juratului citește propunerile de acolo și trimite decizia acolo.
-    const SRV = ENCORE.serverUrl ? ENCORE.serverUrl.replace(/\/$/, '') : '';
+    import { api } from './js/encore/backend.js';
+    // Cu serverul sau Supabase: telefonul juratului citește propunerile de acolo și trimite decizia acolo.
+    const SRV = !!api;
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
@@ -45,7 +45,7 @@
     let bc = null; try { bc = new BroadcastChannel('qup-agent'); bc.onmessage = (e) => { if (e.data?.type === 'stare') { snap = e.data.snap; draw(); } }; } catch { }
     const load = () => { try { snap = JSON.parse(localStorage.getItem('qup-agent')) || snap; } catch { } draw(); };
     addEventListener('storage', (e) => { if (e.key === 'qup-agent') load(); });
-    const pull = async () => { try { const r = await fetch(SRV + '/api/agent/stare', { cache: 'no-store' }).then((x) => x.json()); if (r.snap) { snap = r.snap; draw(); } } catch { } };
+    const pull = async () => { try { const r = await api.agentGet(); if (r.snap) { snap = r.snap; draw(); } } catch { } };
     if (SRV) setInterval(pull, 1500);
     let err = '';
 
@@ -59,7 +59,7 @@
       refusing = null; draw();
       if (SRV) {
         try {
-          const r = await fetch(SRV + '/api/agent/decizie', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }).then((x) => x.json());
+          const r = await api.decide(d);
           if (!r.ok) { err = r.error || 'Nu a mers.'; delete sent[id]; }
         } catch { err = 'Fără semnal. Apasă din nou.'; delete sent[id]; }
         html = ''; draw();

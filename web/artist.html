@@ -66,11 +66,11 @@
     const preVotes = await createVotes(SETTINGS); // voturile de dinainte de concert (pagina vote.html)
     let artist = ARTISTS[0], picked = [], reasons = {}, res = { state: null, counts: {}, total: 0 };
 
-    $('mode').textContent = link.mode === 'local' ? 'mod local (taburi)' : 'server';
+    $('mode').textContent = { local: 'mod local (taburi)', server: 'server', supabase: 'Supabase' }[link.mode];
     if (link.mode === 'local') $('mode').classList.add('real');
     $('keyCard').hidden = link.mode === 'local';
-    $('key').value = sessionStorage.getItem('qup-admin-key') || '';
-    $('saveKey').onclick = () => { sessionStorage.setItem('qup-admin-key', $('key').value); say('Cheie salvată în această filă.'); };
+    $('key').value = localStorage.getItem('qup-admin-key') || '';
+    $('saveKey').onclick = () => { localStorage.setItem('qup-admin-key', $('key').value.trim()); say('Cheie salvată pe acest laptop (o folosește și panoul lui Selly).'); };
     $('secs').value = ENCORE.voteSeconds;
     $('artist').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
     $('gone').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
