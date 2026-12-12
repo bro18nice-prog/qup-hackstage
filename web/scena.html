@@ -40,9 +40,8 @@
 
     /* Dezvăluirea: fiecare rând își umple bara cu procentul lui; câștigătoarea, mare și verde. */
     .reveal { gap: 1.4vh; margin-top: 3.5vh; max-width: 1600px; }
-    .rv-row { position: relative; isolation: isolate; grid-template-columns: 1.5em minmax(0, 1fr) auto; gap: 1.6vw; padding: .14em .35em; line-height: 1.05; font-size: clamp(30px, min(4.4vw, 7.6vh), 96px); transform: translateY(.4em); transition: opacity .6s var(--st-ease), transform .6s var(--st-ease); }
-    .rv-row::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: .1em; background: rgba(255, 255, 255, .07); transform: scaleX(0); transform-origin: left; transition: transform 1.1s var(--st-ease) .15s; }
-    .rv-row.show::before { transform: scaleX(1); }
+    .rv-row { position: relative; isolation: isolate; grid-template-columns: 1.5em minmax(0, 1fr) auto; gap: 1.6vw; padding: .14em .35em; line-height: 1.05; font-size: clamp(30px, min(4.4vw, 7.6vh), 96px); }
+    .rv-row::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: .1em; background: rgba(255, 255, 255, .07); transform: scaleX(0); transform-origin: left; }
     .rv-row span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
     .rv-row .pct { font-size: .62em; color: var(--st-soft); }
     /* Câștigătoarea: crește doar numele (coloana cu poziția rămâne la fel, ca numele să stea aliniate). */
@@ -51,12 +50,55 @@
     .rv-row.win .pct { font-size: 1em; }
     .rv-row.win::before { background: rgba(0, 255, 0, .16); }
     .rv-row.win .pos { color: var(--e-acc); }
+    .rv-row.win::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: .1em; background: var(--e-acc); opacity: 0; }
 
     /* Numărătoarea 3-2-1 și codul norocos: centrate, pe tot ecranul. */
     .big321 { text-align: center; font-size: clamp(180px, min(36vw, 64vh), 660px); }
     .st-title + .big321 { text-align: left; margin-top: 2vh; } /* codul norocos stă sub titlu, aliniat cu el */
 
-    @media (prefers-reduced-motion: reduce) { .rv-row, .rv-row::before { transition: none; transform: none; } }
+    /* ===== Mișcarea: doar la schimbarea de ecran și la dezvăluire; doar transform + opacity. =====
+       Ecranul nu se mai redesenează la fiecare 250 ms: un ecran nou intră o singură dată, iar
+       secundele și voturile se schimbă pe loc, fără animație (se schimbă prea des ca să se miște).
+       Intrarea pornește când elementele sunt puse în pagină, deci un ecran nou o înlocuiește
+       pe cea veche din mers: nimic de anulat, nimic blocat. */
+    @keyframes st-rise { from { opacity: 0; transform: translateY(2.4vh); } }
+    @keyframes st-fade { from { opacity: 0; } }
+    @keyframes st-pop { from { opacity: 0; transform: scale(1.22); } }
+    @keyframes st-flash { 0% { opacity: 0; } 22% { opacity: .38; } 100% { opacity: 0; } }
+    /* Ecran nou: titlul urcă primul (280 ms), restul îl urmează la 70 ms; eticheta doar apare. */
+    #main > * { animation: st-rise 280ms var(--st-ease) both; }
+    #main > .st-kicker { animation-name: st-fade; }
+    #main > :nth-child(n+3) { animation-delay: 70ms; }
+    /* 3-2-1: fiecare cifră „cade” din mai mare (320 ms); codul norocos la fel, după titlu. */
+    #main > .big321 { animation: st-pop 320ms var(--st-ease) both; }
+    #main > .st-title + .big321 { animation-delay: 120ms; }
+    /* QR-ul reapare lin după dezvăluire (animația pornește singură când iese din display:none). */
+    #side { animation: st-fade 280ms var(--st-ease) both; }
+
+    /* Dezvăluirea: pierzătoarele pe rând, de jos în sus, cu pauze tot mai scurte; o pauză;
+       apoi câștigătoarea, cea mai mare mișcare. Întârzierile (--d) le pune scriptul pe fiecare rând.
+       Tranziții, nu keyframes: rândurile își schimbă doar starea (clasa .show pe listă). */
+    #main > .reveal { animation: none; }
+    .rv-row { opacity: 0; transform: translateY(.35em); transition: opacity 320ms var(--st-ease), transform 320ms var(--st-ease); transition-delay: var(--d, 0ms); }
+    .rv-row::before { transition: transform 600ms var(--st-ease) calc(var(--d, 0ms) + 80ms); }
+    .rv-row.win { transform: scale(.94); transform-origin: left center; transition-duration: 420ms; }
+    .rv-row.win::before { transition-duration: 700ms; }
+    .reveal.show .rv-row { opacity: 1; transform: none; }
+    .reveal.show .rv-row::before { transform: scaleX(1); }
+    .reveal.show .rv-row.win::after { animation: st-flash 700ms var(--st-ease) calc(var(--d, 0ms) + 120ms) both; }
+    /* Numărul de voturi apare odată cu câștigătoarea (e parte din același moment). */
+    #main > .rv-total { animation: none; opacity: 0; transition: opacity 320ms var(--st-ease) var(--d, 0ms); }
+    #main > .reveal.show + .rv-total { opacity: 1; }
+
+    /* Mișcare redusă: nimic nu se deplasează sau nu crește; totul apare deodată, doar cu opacitate (≤150 ms). */
+    @media (prefers-reduced-motion: reduce) {
+      #main > *, #main > .big321, #side { animation: st-fade 150ms ease both; animation-delay: 0ms !important; }
+      #main > .reveal, #main > .rv-total { animation: none; }
+      .rv-row, .rv-row.win { transform: none; transition: opacity 150ms ease; transition-delay: 0ms; }
+      .rv-row::before { transform: scaleX(1); transition: none; }
+      .reveal.show .rv-row.win::after { animation: none; }
+      #main > .rv-total { transition: opacity 150ms ease; }
+    }
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
     .lights-hint { font-size: 15px; }
@@ -102,21 +144,39 @@
       $('qr').replaceChildren(c);
     }
 
-    let revealKey = null;
+    // Un ecran se pune în pagină doar când se schimbă (cheia lui); altfel se actualizează pe loc
+    // doar ce poartă data-live (secunde, voturi). Așa animația de intrare rulează o singură dată
+    // și nu repornește la fiecare 250 ms.
+    let screenKey = null, revealStatus = '', revealTimer = 0;
+    function paint(key, html) {
+      const main = $('main');
+      if (key !== screenKey) {
+        screenKey = key;
+        clearTimeout(revealTimer); // o dezvăluire întreruptă nu mai scrie nimic după
+        main.innerHTML = html;
+        return;
+      }
+      const t = document.createElement('template'); t.innerHTML = html;
+      const next = t.content.querySelectorAll('[data-live]'), cur = main.querySelectorAll('[data-live]');
+      next.forEach((el, i) => { if (cur[i] && cur[i].innerHTML !== el.innerHTML) cur[i].innerHTML = el.innerHTML; });
+    }
+
     function render() {
       const s = res.state, ph = phaseOf(s, now());
       $('side').style.display = (ph === 'dezvaluit') ? 'none' : '';
       $('sponsor').textContent = s?.sponsor ? `Encore oferit de ${s.sponsor}` : '';
-      let html = '', status = '';
+      let html = '', status = '', key = '';
       if (!s || ph === 'gol' || ph === 'pregatit') {
         html = `<p class="st-kicker">${esc(s?.artist || 'În curând')}</p><h1 class="cond st-title">Ultima piesă<br>o alegeți <span class="acc">voi</span></h1>`;
+        key = 'idle|' + (s?.artist || '');
         status = s ? `Pregătit: ${s.options.length} variante aprobate de artist.` : 'Așteptăm artistul.';
       } else if (ph === 'vot') {
         const left = Math.max(0, Math.ceil((s.endsAt - now()) / 1000));
         const title = s.kind === 'planB' ? (s.title || 'Cine urcă în locul lui?') : 'Alegeți ultima piesă';
         html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">${esc(title)}</h1>
-          <div class="row" style="gap:4vw;margin-top:3vh;align-items:flex-end"><div class="st-clock num" aria-label="Secunde rămase">${left}</div>
-          <p class="st-count num"><b>${res.total}</b> au votat</p></div>`;
+          <div class="row" style="gap:4vw;margin-top:3vh;align-items:flex-end"><div class="st-clock num" aria-label="Secunde rămase" data-live>${left}</div>
+          <p class="st-count num" data-live><b>${res.total}</b> au votat</p></div>`;
+        key = 'vot|' + s.id + '|' + title;
         status = `Votul e deschis. Rezultatele apar la final.`;
       } else if (ph === 'inchis') {
         const top = ranked(res.counts, s), tie = res.total > 0 && top.length > 1 && top[0][1] === top[1][1];
@@ -124,35 +184,38 @@
           // Duelul de aplauze: 3 s de pregătire, apoi 5 s de aplauze pentru o piesă.
           const left = Math.ceil((s.duel.endsAt - now()) / 1000);
           html = `<p class="st-kicker">Egalitate · decid aplauzele</p><h1 class="cond st-title">${left > 5 ? 'Pregătiți-vă pentru' : 'Aplaudați pentru'}<br><span class="acc">${esc(s.duel.piesa)}</span></h1>
-            <div class="st-clock num">${left > 5 ? left - 5 : left}</div>`;
+            <div class="st-clock num" data-live>${left > 5 ? left - 5 : left}</div>`;
+          key = 'duel|' + (left > 5 ? 'gata' : 'aplauze') + '|' + s.duel.piesa;
           status = 'Energometrul măsoară aplauzele, nu oamenii.';
         } else if (s.applause) {
-          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Aplauzele<br>au decis</h1><p class="st-count num"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
-          status = 'Urmează dezvăluirea.';
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Aplauzele<br>au decis</h1><p class="st-count num" data-live><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
+          status = 'Urmează dezvăluirea.'; key = 'inchis|aplauze';
         } else if (tie) {
-          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Egalitate!<br><span class="acc">Decid aplauzele</span></h1><p class="st-count num"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
-          status = 'Duelul pornește din energometru.';
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Egalitate!<br><span class="acc">Decid aplauzele</span></h1><p class="st-count num" data-live><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
+          status = 'Duelul pornește din energometru.'; key = 'inchis|egal';
         } else {
-          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Votul<br>s-a închis</h1><p class="st-count num"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
-          status = 'Urmează dezvăluirea.';
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Votul<br>s-a închis</h1><p class="st-count num" data-live><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
+          status = 'Urmează dezvăluirea.'; key = 'inchis|gata';
         }
       } else if (ph === 'dezvaluit') {
         const t = (s.revealAt || 0) - now();
         if (t > 0) {
+          // Fiecare cifră e un ecran nou (cheie proprie), ca să „cadă” o dată pe secundă.
           html = `<div class="big321 num">${Math.ceil(t / 1000)}</div>`;
+          key = 'cd|' + s.id + '|' + Math.ceil(t / 1000);
           status = 'Rezultatul vine…';
         } else if (s.lucky) {
           // Lucky winner: codul mare, ca echipa de la scenă să-l potrivească cu telefonul omului.
           html = `<p class="st-kicker">${esc(s.artist || '')} · Lucky winner</p><h1 class="cond st-title">Vino pe scenă!</h1>
             <div class="big321 num acc" style="font-size:22vw;line-height:1" aria-label="Codul câștigătorului">${esc(s.lucky.code)}</div>`;
           status = 'Cine are codul ăsta pe telefon urcă pe scenă. Arată telefonul echipei.';
+          key = 'lucky|' + s.lucky.code;
         } else {
-          if (revealKey !== s.id) { revealKey = s.id; showReveal(s); }
-          return finish(status);
+          if (screenKey !== 'rv|' + s.id) showReveal(s);
+          return finish(revealStatus);
         }
       }
-      revealKey = ph === 'dezvaluit' ? revealKey : null;
-      $('main').innerHTML = html;
+      paint(key, html);
       finish(status);
     }
     function finish(status) { $('status').textContent = status + (res.state?.kind === 'planB' ? ' · Planul B' : ''); }
@@ -168,13 +231,27 @@
         let rest = 100 - Object.values(pct).reduce((a, b) => a + b, 0);
         rows.slice().sort((x, y) => (y[1] / total * 100 % 1) - (x[1] / total * 100 % 1)).forEach(([o]) => { if (rest > 0) { pct[o]++; rest--; } });
       }
-      $('main').innerHTML = `<p class="st-kicker">${esc(s.artist || '')} · ${label}</p><div class="reveal" id="rv">${rows.slice().reverse().map(([o, n]) => {
+      // Coregrafia: pierzătoarele urcă pe rând (pauze 380 → 340 → 300 ms…), apoi 450 ms de liniște,
+      // apoi câștigătoarea. Totul cu tranziții CSS pornite dintr-o singură clasă: dacă vine alt ecran,
+      // rândurile dispar cu tot cu animație și nu rămâne niciun temporizator pe rânduri.
+      const order = rows.slice().reverse(), delays = [];
+      let d = 0;
+      order.forEach((_, i) => { if (i === order.length - 1) d += order.length > 1 ? 450 : 0; delays.push(d); d += Math.max(220, 380 - i * 40); });
+      const dWin = delays[delays.length - 1] || 0;
+      paint('rv|' + s.id, `<p class="st-kicker">${esc(s.artist || '')} · ${label}</p><div class="reveal" id="rv">${order.map(([o, n], i) => {
         const pos = rows.findIndex((r) => r[0] === o) + 1;
-        return `<div class="rv-row ${pos === 1 ? 'win' : ''}" style="--p:${pct[o]}%"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${pct[o]}%</span></div>`;
-      }).join('')}</div><p class="st-count num" style="margin-top:3vh"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
-      const els = [...document.querySelectorAll('.rv-row')];
-      els.forEach((el, i) => setTimeout(() => el.classList.add('show'), 300 + i * 1100));
-      $('status').textContent = `Câștigă: ${rows[0]?.[0] || '-'}. Telefoanele se aprind.`;
+        return `<div class="rv-row ${pos === 1 ? 'win' : ''}" style="--p:${pct[o]}%;--d:${delays[i]}ms"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${pct[o]}%</span></div>`;
+      }).join('')}</div><p class="st-count num rv-total" style="margin-top:3vh;--d:${dWin}ms"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`);
+      const rv = $('rv');
+      void rv.offsetWidth; // starea de pornire e desenată; acum pornesc toate tranzițiile deodată
+      rv.classList.add('show');
+      // Rândul de jos nu dă câștigătoarea înainte să apară pe ecran.
+      revealStatus = 'Rezultatul vine…';
+      // Textul se schimbă exact când pornește rândul câștigătoarei (rezervă: un temporizator, anulat de orice ecran nou).
+      const won = () => { clearTimeout(revealTimer); revealStatus = `Câștigă: ${rows[0]?.[0] || '-'}. Telefoanele se aprind.`; finish(revealStatus); };
+      rv.addEventListener('transitionstart', (e) => { if (e.target.classList.contains('win') && e.propertyName === 'opacity') won(); });
+      revealTimer = setTimeout(won, dWin + 800);
+      finish(revealStatus);
     }
 
     async function refresh() {
