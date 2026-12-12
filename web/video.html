@@ -134,7 +134,7 @@
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
         $('source').textContent = data.source || '';
-        $('det').textContent = data.detector === 'yolo' ? 'Detector YOLO' : 'Detector OpenCV (HOG)';
+        $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Cameră de sus (OpenCV)', hog: 'Detector OpenCV (HOG)' })[data.detector] || data.detector;
         $('kNow').textContent = data.detected;
         $('kFps').textContent = String(data.fps).replace('.', ',');
         const zs = Object.entries(data.zones || {});

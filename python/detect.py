@@ -186,10 +186,14 @@ def main():
     while True:
         ok, frame = cap.read()
         if not ok:
-            if isinstance(source, str):  # video terminat: îl luăm de la capăt pentru demo
-                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                continue
-            break
+            if isinstance(source, str):  # video terminat: îl redeschidem și îl luăm de la capăt
+                cap.release()
+                cap = cv2.VideoCapture(source)
+                ok, frame = cap.read()
+                if not ok:
+                    raise SystemExit(f"Nu mai pot citi video-ul: {args.source}")
+            else:
+                break
         frames += 1
         feet = det.feet(frame)
         counts = {z["key"]: 0 for z in zones}
