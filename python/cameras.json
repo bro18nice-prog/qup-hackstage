@@ -56,57 +56,83 @@
     },
     {
       "id": "cam2",
-      "name": "Cam 2 · Aleea principală",
-      "source": "E:\\video hackstage 3.mp4",
-      "detector": "densitate",
-      "person_size": 0.009,
+      "name": "Cam 2 · Arena",
+      "source": "E:\\video hackstage 5.mp4",
+      "detector": "sus",
+      "person_size": 0.014,
+      "blur": 1.5,
+      "roi": [
+        [
+          0.08,
+          0.42
+        ],
+        [
+          0.42,
+          0.36
+        ],
+        [
+          0.7,
+          0.4
+        ],
+        [
+          0.7,
+          0.58
+        ],
+        [
+          0.45,
+          0.7
+        ],
+        [
+          0.08,
+          0.62
+        ]
+      ],
       "zones": {
-        "stanga": {
-          "name": "Partea stângă",
-          "m2": 1500,
+        "ring_st": {
+          "name": "Ringul, stânga",
+          "m2": 1200,
           "polygon": [
             [
-              0,
-              0
+              0.08,
+              0.42
             ],
             [
-              0.5,
-              0
+              0.4,
+              0.37
             ],
             [
-              0.5,
-              1
+              0.4,
+              0.7
             ],
             [
-              0,
-              1
+              0.08,
+              0.62
             ]
           ]
         },
-        "dreapta": {
-          "name": "Partea dreaptă",
-          "m2": 1500,
+        "ring_dr": {
+          "name": "Ringul, dreapta",
+          "m2": 1200,
           "polygon": [
             [
-              0.5,
-              0
+              0.4,
+              0.37
             ],
             [
-              1,
-              0
+              0.7,
+              0.4
             ],
             [
-              1,
-              1
+              0.7,
+              0.58
             ],
             [
-              0.5,
-              1
+              0.4,
+              0.7
             ]
           ]
         }
-      },
-      "blur": 1.0
+      }
     },
     {
       "id": "cam3",

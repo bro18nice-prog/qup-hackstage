@@ -121,6 +121,9 @@ class Detector:
         floor = cv2.GaussianBlur(gray, (0, 0), 25)  # luminozitatea locală a podelei
         dark = cv2.subtract(floor, gray) > 45
         mask = ((sat > 70) | dark).astype(np.uint8) * 255
+        roi = self.roi_mask(mask.shape)
+        if roi is not None:  # doar zona din cameras.json (ex. ringul, fără tribune)
+            mask &= roi
         ps = self.person_size * 480  # lățimea unei persoane, în pixeli
         k_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(ps * 0.22)),) * 2)
         k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(ps * 0.35)),) * 2)
@@ -134,6 +137,9 @@ class Detector:
             area = stats[i, cv2.CC_STAT_AREA]
             if area < typical * 0.25:
                 continue
+            x0_, y0_, bw_, bh_ = stats[i, :4]
+            if max(bw_, bh_) > 4 * min(bw_, bh_) and area < 0.35 * bw_ * bh_:
+                continue  # bare, balustrade, margini de scenă: lungi și subțiri, nu oameni
             people = max(1, round(area / typical))
             if people == 1:
                 pts.append((cents[i][0] / s, cents[i][1] / s))
