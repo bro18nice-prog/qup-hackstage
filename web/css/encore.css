@@ -26,9 +26,7 @@ h1, h2, h3, p { margin: 0; }
 button { font: inherit; color: var(--e-ink); background: var(--e-card); border: 1px solid var(--e-line); border-radius: 12px; padding: 12px 16px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
-/* .go / .danger: butoanele vechi, încă folosite de panou, demo și slide-uri; paginile de vot folosesc .n-btn din tema Noapte. */
-button.go { background: var(--e-acc); color: var(--e-acc-ink); border-color: var(--e-acc); font-weight: 700; }
-button.danger { border-color: var(--e-bad); color: var(--e-bad); }
+/* Butoanele colorate vin din tema Noapte (.n-btn, .n-btn-2, .n-btn-pericol); aici doar baza pentru <button> fără clasă. */
 .tag { display: inline-block; font-size: 12px; padding: 3px 8px; border: 1px solid var(--e-line); border-radius: 999px; color: var(--e-dim); }
 .tag.real { border-color: var(--e-acc); color: var(--e-acc); }
 
