@@ -4,23 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panoul DJ-ului · QUP</title>
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#09090b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
   <link rel="stylesheet" href="css/miscare.css">
   <style>
-    /* Panoul de scenă: negru + verde BP, cu aerul Kairos (text de bază 17px, butoane de sticlă mată,
-       aproape fără linii, ease-out scurt). Un singur buton verde aprins = pasul următor. */
-    :root { --glass: rgba(255, 255, 255, .07); --glass-hi: rgba(255, 255, 255, .13);
-      --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22);
-      --ease: cubic-bezier(.23, 1, .32, 1); --ink-2: #b4b4ac; color-scheme: dark; }
-    body { font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased;
-      background: radial-gradient(1000px 520px at 85% -10%, rgba(0, 255, 0, .06), transparent 60%) no-repeat, #000; background-attachment: fixed; }
-    ::selection { background: var(--e-acc); color: var(--e-acc-ink); }
-    * { scrollbar-width: thin; scrollbar-color: #3a3a35 transparent; }
+    /* Panoul DJ-ului pe tema Noapte (css/tema-noapte.css, legată după această foaie): negru adânc, carduri gri închis,
+       rozul doar pe butonul pasului următor, pe numărul de voturi și pe primul loc din clasament.
+       Golden ticket-ul și butonul „Încep setul” rămân galbene (stare). Text de bază 17px, ease-out scurt. */
+    :root { --ease: cubic-bezier(.23, 1, .32, 1); color-scheme: dark; }
+    body.noapte { --ink-2: var(--n-dim); --lift: inset 0 0 0 1px var(--n-line), inset 0 1px 0 rgba(255, 255, 255, .04);
+      --field: inset 0 0 0 1px var(--n-line-2); }
+    html { background: #09090b; } /* = --n-bg; html e deasupra lui body, nu vede variabilele temei */
+    body { font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    * { scrollbar-width: thin; scrollbar-color: #33333b transparent; }
 
-    .ad { max-width: 1280px; padding: 24px 24px 104px; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+    .ad { max-width: 1280px; padding: 24px 24px 104px; gap: 24px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 1100px) {
       .ad { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
       .ad-top, #keyCard { grid-column: 1 / -1; }
@@ -28,99 +28,103 @@
     .ad-top { gap: 12px 24px; }
     .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
     .brand .cond { font-size: 40px; }
-    .brand span:last-child { font-size: 20px; color: var(--e-ink); font-weight: 600; }
-    .ad-top .row { gap: 8px 20px; font-size: 16px; }
+    .brand span:last-child { font-size: 20px; color: var(--n-ink); font-weight: 600; }
+    .ad-top .row { gap: 8px 24px; font-size: 16px; }
     .ad-top a { color: var(--ink-2); text-decoration: none; padding: 12px 0; min-height: 44px; display: inline-flex; align-items: center;
       background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 8px) / 0 1px; transition: color .2s var(--ease), background-size .25s var(--ease); }
-    @media (hover: hover) { .ad-top a:hover { color: var(--e-ink); background-size: 100% 1px; } }
-    .ad-top a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; border-radius: 6px; }
-    .tag { font-size: 15px; padding: 8px 16px; border: 0; box-shadow: var(--glass-edge); background: var(--glass); color: var(--ink-2); }
-    .tag.real { color: var(--e-acc); box-shadow: inset 0 0 0 1px rgba(0, 255, 0, .45); background: rgba(0, 255, 0, .06); }
+    @media (hover: hover) and (pointer: fine) { .ad-top a:hover { color: var(--n-ink); background-size: 100% 1px; } }
+    .ad-top a:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; border-radius: 6px; }
+    .tag { font-size: 15px; padding: 8px 16px; border: 0; box-shadow: var(--field); background: var(--n-card); color: var(--ink-2); }
+    /* modul local (plan B) e o stare de atenție, nu acțiune: galben, nu roz */
+    .tag.real { color: var(--n-warn); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .4); background: var(--n-warn-bg); }
 
-    /* Carduri: suprafață ridicată, fără contur greu */
-    .ad-card { padding: 28px; gap: 20px; border: 0; border-radius: 28px; background: #0e0e0d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .06); min-width: 0; }
-    .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; text-transform: none; color: var(--e-ink); line-height: 1.25; }
-    .step { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 16px; font-weight: 800; letter-spacing: 0; }
-    .step.off { background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge); }
-    .ad-card p.dim, .hint { font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+    /* Carduri: gri închis pe negru, margine fină și o lumină sus */
+    .ad-card { padding: 32px; gap: 24px; border: 0; border-radius: 28px; background: var(--n-card); box-shadow: var(--lift), 0 18px 40px -24px rgba(0, 0, 0, .8); min-width: 0; }
+    .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; text-transform: none; color: var(--n-ink); line-height: 1.25; }
+    .step { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--n-card-2); color: var(--n-ink); box-shadow: var(--field); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+    .ad-card p.dim, .hint { font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 70ch; }
 
     /* Câmpuri: etichetă vizibilă deasupra, aceeași înălțime cu butoanele */
     .field { display: grid; gap: 8px; min-width: 0; }
     .field > label { font-size: 15px; color: var(--ink-2); }
-    select, input[type=text], input[type=password] { min-height: 52px; padding: 12px 16px; font: inherit; color: var(--e-ink); background: #161615; border: 0; border-radius: 14px;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: box-shadow .2s var(--ease); max-width: 100%; }
-    @media (hover: hover) { select:hover, input:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } }
-    select:focus-visible, input:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+    select, input[type=text], input[type=password] { min-height: 52px; padding: 12px 16px; font: inherit; color: var(--n-ink); background: var(--n-card-2); border: 0; border-radius: 16px;
+      box-shadow: var(--field); transition: box-shadow .2s var(--ease); max-width: 100%; }
+    input::placeholder { color: var(--n-faint); }
+    @media (hover: hover) and (pointer: fine) { select:hover:not(:disabled), input:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); } }
+    select:focus-visible, input:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
     #artist { min-width: 220px; width: 100%; text-overflow: ellipsis; }
     .row.end > .field { flex: 1 1 260px; max-width: 100%; }
     #key { flex: 1; min-width: min(260px, 100%); }
     .row.end { align-items: flex-end; gap: 12px; }
 
-    /* Butoane: sticlă mată; verdele plin doar pentru pasul următor; dezactivat = contur punctat */
-    button { min-height: 52px; padding: 12px 24px; border: 0; border-radius: 999px; font-weight: 600; background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge);
+    /* Butoane: gri cu margine fină; rozul plin doar pe pasul următor (.go); dezactivat = contur punctat */
+    button { min-height: 52px; padding: 12px 24px; border: 0; border-radius: 999px; font-weight: 600; background: var(--n-card-2); color: var(--n-ink); box-shadow: var(--field);
       transition: background-color .2s var(--ease), box-shadow .2s var(--ease), color .2s var(--ease), transform .15s var(--ease); }
-    @media (hover: hover) { button:hover:not(:disabled) { background: var(--glass-hi); } }
+    @media (hover: hover) and (pointer: fine) { button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px rgba(255, 79, 163, .5); } }
     button:active:not(:disabled) { transform: scale(.97); }
-    button.go { background: var(--e-acc); color: var(--e-acc-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); font-weight: 600; }
-    @media (hover: hover) { button.go:hover:not(:disabled) { background: #5cff5c; } }
-    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: #74746c; box-shadow: inset 0 0 0 1px transparent; outline: 1px dashed #3c3c36; outline-offset: -1px; font-weight: 600; }
-    button.danger { color: #ff6b61; box-shadow: inset 0 0 0 1px rgba(255, 59, 48, .45); background: transparent; }
-    @media (hover: hover) { button.danger:hover:not(:disabled) { background: rgba(255, 59, 48, .12); } }
+    button.go { background: var(--n-acc); color: var(--n-acc-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 24px -10px rgba(255, 79, 163, .6); }
+    @media (hover: hover) and (pointer: fine) { button.go:hover:not(:disabled) { background: var(--n-acc-2); } }
+    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: var(--n-faint); box-shadow: none; outline: 1px dashed rgba(255, 255, 255, .18); outline-offset: -1px; cursor: default; }
+    button.danger { color: var(--n-bad); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .45); background: transparent; }
+    @media (hover: hover) and (pointer: fine) { button.danger:hover:not(:disabled) { background: var(--n-bad-bg); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); } }
 
-    /* Lista de piese: toate piesele DJ-ului; cele bifate intră la vot. */
+    /* Lista de piese: toate piesele DJ-ului; cele bifate intră la vot (bifa roz, textul alb). */
     .songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-    .song-btn { min-height: 56px; border-radius: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-align: left; padding: 12px 18px; }
-    .song-btn[aria-pressed="true"] { background: rgba(0, 255, 0, .09); color: var(--e-acc); box-shadow: inset 0 0 0 2px var(--e-acc); font-weight: 600; }
-    .song-btn[aria-pressed="true"]::before { content: "✓ "; }
+    .song-btn { min-height: 56px; border-radius: 16px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-align: left; padding: 12px 16px;
+      background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--n-line-2); }
+    .song-btn[aria-pressed="true"] { background: var(--n-card-2); color: var(--n-ink); box-shadow: inset 0 0 0 1px rgba(255, 79, 163, .55); font-weight: 600; }
+    .song-btn[aria-pressed="true"]::before { content: "✓ "; color: var(--n-acc); }
     .song-btn .extra { font-size: 14px; color: var(--ink-2); font-weight: 400; }
     .count-row { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; font-size: 16px; color: var(--ink-2); }
-    .count-row b { color: var(--e-ink); font-size: 20px; }
-    .count-row b.bad { color: var(--e-warn); }
-    .count-row button { min-height: 44px; padding: 8px 18px; font-size: 15px; }
+    .count-row b { color: var(--n-ink); font-size: 20px; }
+    .count-row b.bad { color: var(--n-warn); }
+    .count-row button { min-height: 44px; padding: 8px 16px; font-size: 15px; }
     #newSong { flex: 1 1 240px; min-width: 0; }
     .partner { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; }
-    .partner.yes { color: #1a1500; background: #ffd400; }
-    .partner.no { color: var(--ink-2); box-shadow: var(--glass-edge); background: var(--glass); }
+    .partner.yes { color: var(--n-warn); background: var(--n-warn-bg); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .4); }
+    .partner.no { color: var(--ink-2); box-shadow: var(--field); background: transparent; }
 
     /* Votul: două butoane mari, unul aprins pe rând */
     .flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
     .flow button { width: 100%; min-height: 96px; border-radius: 28px; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; line-height: 1; letter-spacing: .01em; padding: 16px; font-size: 30px; }
-    #stop:not(:disabled) { background: var(--e-warn); color: #1a1500; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
-    @media (hover: hover) { #stop:not(:disabled):hover { background: #ffe14d; } }
+    #stop:not(:disabled) { background: var(--n-warn); color: #1a1200; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+    @media (hover: hover) and (pointer: fine) { #stop:not(:disabled):hover { background: #fcd34d; } }
 
-    .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
-    .live div { background: #070707; border-radius: 18px; padding: 16px; display: grid; gap: 4px; min-width: 0; }
+    .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr)); gap: 12px; }
+    .live div { background: var(--n-bg); border: 0; border-radius: 16px; padding: 16px; display: grid; gap: 4px; min-width: 0; box-shadow: inset 0 0 0 1px var(--n-line); }
     .live div .dim { font-size: 15px; color: var(--ink-2); }
-    .live b { font-size: 32px; line-height: 1.05; overflow-wrap: anywhere; }
-    .live div:first-child b { color: var(--e-acc); }
+    .live b { font-size: 32px; line-height: 1.05; overflow-wrap: anywhere; color: var(--n-ink); }
+    body.noapte .live b.n-cifra { color: var(--n-acc); }
 
-    /* Clasamentul live: bară cu procentul fiecărei piese */
+    /* Clasamentul live: bara gri pentru fiecare piesă, roz doar pe primul loc */
     .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .rank li { padding: 10px 14px; border-radius: 14px; background: #070707; font-size: 17px; }
+    .rank li { padding: 12px 16px; border-radius: 16px; background: var(--n-bg); font-size: 17px; }
     .rank .rk-c { grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 12px; }
-    .rank li.first .pos { color: var(--e-acc); }
+    body.noapte .rank .rk > .bar { background: rgba(255, 255, 255, .08); }
+    body.noapte .rank .rk.first > .bar { background: color-mix(in srgb, var(--n-acc) 22%, transparent); }
+    .rank li.first .pos { color: var(--n-acc); }
     .rank .pos { color: var(--ink-2); font-variant-numeric: tabular-nums; }
     .rank .nm { overflow-wrap: anywhere; font-weight: 600; }
     .rank .n { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
-    .rank .n b { color: var(--e-ink); }
+    .rank .n b { color: var(--n-ink); }
     .rank li.rank-empty { display: block; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
 
-    .golden { display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: rgba(255, 212, 0, .07); box-shadow: inset 0 0 0 1px rgba(255, 212, 0, .35); }
-    .golden h3 { margin: 0; font-size: 18px; color: #ffe680; }
-    .golden .code { font-family: var(--e-cond); font-weight: 800; font-size: 56px; line-height: 1; color: #ffd400; font-variant-numeric: tabular-nums; }
+    .golden { display: grid; gap: 12px; padding: 24px; border-radius: 20px; background: var(--n-warn-bg); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .35); }
+    .golden h3 { margin: 0; font-size: 18px; color: var(--n-warn); }
+    .golden .code { font-family: var(--e-cond); font-weight: 800; font-size: 56px; line-height: 1; color: var(--n-warn); font-variant-numeric: tabular-nums; }
     .golden p { font-size: 16px; color: var(--ink-2); }
 
     .demo-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     .demo-row .danger { margin-left: auto; }
-    .say { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-radius: 16px; background: #161615; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: 16px; line-height: 1.45; }
+    .say { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--n-card-2); box-shadow: inset 0 0 0 1px var(--n-line); font-size: 16px; line-height: 1.45; }
     .say:empty { display: none; }
-    .say.warn { background: rgba(255, 214, 10, .08); box-shadow: inset 0 0 0 1px rgba(255, 214, 10, .35); color: #fff3b8; }
-    button.confirm:not(:disabled) { background: var(--e-warn) !important; color: #1a1500 !important; box-shadow: none !important; }
-    :focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+    .say.warn { background: var(--n-warn-bg); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .35); color: var(--n-ink); }
+    body.noapte button.confirm:not(:disabled) { background: var(--n-warn); color: #1a1200; box-shadow: none; }
+    :focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
 
     @media (max-width: 640px) {
       .ad { padding: 16px 16px 104px; gap: 16px; }
-      .ad-card { padding: 20px; border-radius: 24px; }
+      .ad-card { padding: 24px 20px; border-radius: 24px; }
       .brand .cond { font-size: 34px; }
       .flow { grid-template-columns: 1fr; }
       .flow button { min-height: 76px; font-size: clamp(22px, 7vw, 28px); }
@@ -129,22 +133,23 @@
       .songs { grid-template-columns: 1fr; }
       .live { grid-template-columns: 1fr 1fr; }
     }
-    /* Mișcarea Delfi (css/miscare.css): lumina în verdele BP; golden ticket-ul și butonul galben strălucesc în galben. */
-    :root { --mx-glow: 0, 255, 0; }
-    .golden, #stop { --mx-glow: 255, 212, 0; }
+    /* Mișcarea Delfi (css/miscare.css): strălucirea e roz din temă; golden ticket-ul și butonul galben strălucesc în galben. */
+    .golden, #stop { --mx-glow: 251, 191, 36; }
     @media (hover: hover) and (pointer: fine) {
-      .ad-card.stral:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .06), 0 18px 40px -18px rgba(var(--mx-glow), .28); }
-      .golden.stral:hover { box-shadow: inset 0 0 0 1px rgba(255, 212, 0, .5), 0 16px 36px -16px rgba(var(--mx-glow), .35); }
+      .ad-card.stral:hover { box-shadow: inset 0 0 0 1px var(--n-line-2), inset 0 1px 0 rgba(255, 255, 255, .05), 0 18px 40px -20px rgba(var(--mx-glow), .22); }
+      .golden.stral:hover { box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .5), 0 16px 36px -16px rgba(var(--mx-glow), .35); }
     }
     .live b.mx-cifra { display: inline-block; }
+    .live b.dj { font-size: 22px; }
     .golden.in { animation: gd-in 520ms var(--ease) both; }
     .golden.in .code { display: inline-block; animation: gd-code 480ms var(--ease) 160ms both; }
     @keyframes gd-in { from { opacity: 0; transform: translateY(12px); } }
     @keyframes gd-code { from { opacity: 0; transform: scale(.75); } 65% { opacity: 1; transform: scale(1.06); } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } .golden.in, .golden.in .code { animation: none; } }
   </style>
+  <link rel="stylesheet" href="css/tema-noapte.css">
 </head>
-<body>
+<body class="noapte">
   <main class="ad">
     <div class="ad-top">
       <div class="brand"><span class="cond acc">QUP</span><span class="dim">Panoul DJ-ului · votul de dinainte de set</span></div>
@@ -184,7 +189,7 @@
         <button id="start" class="go raza">Deschide votul</button>
         <button id="stop" class="raza">Încep setul · închide votul</button>
       </div>
-      <div class="live" id="live"><div><span class="dim">Stare</span><b id="lvState"></b></div><div><span class="dim">Voturi</span><b class="num mx-cifra" id="lvVotes">0</b></div><div id="lvDjBox" hidden><span class="dim">DJ</span><b style="font-size:22px" id="lvDj"></b></div></div>
+      <div class="live" id="live"><div><span class="dim">Stare</span><b id="lvState"></b></div><div><span class="dim">Voturi</span><b class="num mx-cifra n-cifra" id="lvVotes">0</b></div><div id="lvDjBox" hidden><span class="dim">DJ</span><b class="dj" id="lvDj"></b></div></div>
       <ol class="rank" id="rank" aria-label="Clasamentul live"></ol>
       <div class="golden stral" id="golden" hidden></div>
       <p class="say" id="stageMsg" role="status"></p>
