@@ -129,6 +129,8 @@ class Detector:
         k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(ps * 0.35)),) * 2)
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k_open)  # scoate balustrade și umbre subțiri
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k_close)
+        rows = np.nonzero(mask.any(axis=1))[0]
+        top, bottom = (rows[0], rows[-1] + 1) if len(rows) else (0, mask.shape[0])
         n, labels, stats, cents = cv2.connectedComponentsWithStats(mask)
         typical = ps * ps * 0.55
         pts = []
@@ -140,6 +142,10 @@ class Detector:
             x0_, y0_, bw_, bh_ = stats[i, :4]
             if max(bw_, bh_) > 4 * min(bw_, bh_) and area < 0.35 * bw_ * bh_:
                 continue  # bare, balustrade, margini de scenă: lungi și subțiri, nu oameni
+            if "person_size_far" in self.cfg:  # cu perspectivă: oamenii de jos (aproape) sunt mai mari
+                f = min(1.0, max(0.0, (cents[i][1] - top) / max(1, bottom - top)))
+                p_ = (self.cfg["person_size_far"] + (self.cfg.get("person_size_near", self.person_size) - self.cfg["person_size_far"]) * f) * 480
+                typical = p_ * p_ * 0.55
             people = max(1, round(area / typical))
             if people == 1:
                 pts.append((cents[i][0] / s, cents[i][1] / s))
@@ -199,8 +205,16 @@ class Detector:
             row = int(y + step / 2)
             if row >= bottom:
                 break
-            xs = np.nonzero(mask[row, ::max(1, int(step))])[0]
-            pts.extend(((x * int(step) + step / 2) / s, row / s) for x in xs)
+            st = max(1, int(step))
+            xs = np.nonzero(mask[row, ::st])[0]
+            band = mask[int(y):int(y + step)]
+            for x in xs:
+                cell = band[:, x * st:(x + 1) * st]
+                cy, cx = np.nonzero(cell)
+                if len(cx):  # punctul stă pe mijlocul mulțimii din celulă, nu pe o grilă perfectă
+                    pts.append(((x * st + cx.mean()) / s, (int(y) + cy.mean()) / s))
+                else:
+                    pts.append(((x * st + step / 2) / s, row / s))
             y += step
         return pts
 
@@ -234,7 +248,8 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
         cv2.polylines(overlay, [pts], True, (166, 230, 46), 1, cv2.LINE_AA)
     soft = cv2.addWeighted(overlay, 0.6, soft, 0.4, 0)
     for z in zones:
-        x, y = (z["pts"] * s).astype(np.int32).min(axis=0)
+        zp = (z["pts"] * s).astype(np.float32)
+        x, y = zp.mean(axis=0) - (40, 8)  # numele zonei, pe mijlocul ei
         label = unicodedata.normalize("NFKD", z["name"]).encode("ascii", "ignore").decode() or z["key"]
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (166, 230, 46), 1, cv2.LINE_AA)
@@ -246,7 +261,7 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
         contours, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         contours = [c for c in contours if cv2.contourArea(c) > m.size * 0.002]
         cv2.drawContours(tint, contours, -1, (112, 84, 255), 2, cv2.LINE_AA)
-        return tint
+        soft = tint
     r = max(4, int(width / 100))
     for x, y in feet:
         c = (int(x * s), int(y * s))
@@ -267,8 +282,14 @@ class Camera:
         self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
         self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
         self.zones = zones_from_cfg(zcfg, self.width, self.height)
-        kind = detector if detector != "auto" else zcfg.get("detector", "auto")
-        self.det = Detector(kind, model, conf, zcfg.get("person_size", 0.075), zcfg)
+        # O cameră poate avea mai multe regiuni, fiecare cu detectorul ei (ex. ringul departe + oamenii din apropiere).
+        self.regions = []
+        for rc in zcfg.get("regions") or [zcfg]:
+            kind = detector if detector != "auto" else rc.get("detector", "auto")
+            show = rc.get("show", "heat" if kind == "densitate" else "dots")
+            self.regions.append((Detector(kind, model, conf, rc.get("person_size", 0.075), rc), show))
+        self.det = self.regions[0][0]
+        self.dots, self.heat = [], None
         self.blur = zcfg.get("blur")
         self.enhance = bool(zcfg.get("clahe"))
         # Unele fișiere opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
@@ -295,7 +316,14 @@ class Camera:
                 return False
         self.frames += 1
         self.frame = frame
-        self.feet = self.det.feet(frame)
+        self.feet, self.dots, self.heat = [], [], None
+        for det, show in self.regions:
+            pts = det.feet(frame)
+            self.feet += pts
+            if show == "dots":
+                self.dots += pts
+            elif det.heat is not None:
+                self.heat = det.heat if self.heat is None else cv2.bitwise_or(self.heat, det.heat)
         self.counts = {z["key"]: 0 for z in self.zones}
         for p in self.feet:
             for z in self.zones:
@@ -395,11 +423,11 @@ def main():
             cameras = []
             for c in cams:
                 jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.feet, heat=c.det.heat, blur=c.blur, enhance=c.enhance))
+                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, heat=c.heat, blur=c.blur, enhance=c.enhance))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1),
                                 "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
                                 "frame": f"data/{jpg}"})
-            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, heat=cams[0].det.heat, blur=cams[0].blur, enhance=cams[0].enhance))
+            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance))
             data = {
                 "timestamp": now,
                 "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
@@ -414,7 +442,7 @@ def main():
             print(" | ".join(f"{c['name']}: {c['people']}" for c in cameras), f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
 
         if not args.no_preview:
-            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, width=960, heat=cams[0].det.heat, blur=cams[0].blur, enhance=cams[0].enhance)
+            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, width=960, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance)
             cv2.imshow("Crowd Analytics - analiza video (q pentru iesire)", view)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
