@@ -1,5 +1,5 @@
 {
-  "_info": "Camerele pentru analiza video. source = calea clipului (sau 0 pentru camera laptopului). O cameră al cărei video lipsește e sărită. Poligoanele zonelor sunt în coordonate relative (0-1). detector 'sus' = cameră montată deasupra mulțimii; person_size = lățimea unei persoane, ca parte din lățimea cadrului.",
+  "_info": "Camerele pentru analiza video. source = calea clipului (sau 0 pentru camera laptopului). O cameră al cărei video lipsește e sărită. Poligoanele zonelor sunt în coordonate relative (0-1). detector 'sus' = cameră montată deasupra mulțimii; person_size = lățimea unei persoane, ca parte din lățimea cadrului. detector 'densitate' = mulțime densă (mii de oameni): estimare după suprafața ocupată.",
   "cameras": [
     {
       "id": "cam1",
@@ -109,51 +109,51 @@
     },
     {
       "id": "cam3",
-      "name": "Cam 3 · Scena",
+      "name": "Cam 3 · Aleea principală",
       "source": "E:\\video hackstage 4.mp4",
-      "detector": "sus",
-      "person_size": 0.05,
+      "detector": "densitate",
+      "person_size": 0.009,
       "zones": {
-        "fata": {
-          "name": "Fața scenei",
-          "m2": 300,
+        "stanga": {
+          "name": "Partea stângă",
+          "m2": 1500,
           "polygon": [
             [
               0,
               0
             ],
             [
-              1,
+              0.5,
               0
             ],
             [
-              1,
-              0.5
+              0.5,
+              1
             ],
             [
               0,
-              0.5
+              1
             ]
           ]
         },
-        "spate": {
-          "name": "Spatele mulțimii",
-          "m2": 400,
+        "dreapta": {
+          "name": "Partea dreaptă",
+          "m2": 1500,
           "polygon": [
             [
-              0,
-              0.5
+              0.5,
+              0
             ],
             [
               1,
-              0.5
+              0
             ],
             [
               1,
               1
             ],
             [
-              0,
+              0.5,
               1
             ]
           ]

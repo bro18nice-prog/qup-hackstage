@@ -12,6 +12,9 @@ Detector:
   - "sus": pentru camere montate sus, care filmează mulțimea de deasupra. Desparte oamenii de
     podea (culoare și contrast) și estimează câte persoane are fiecare grup după mărimea lui.
     Mărimea unei persoane se dă în zones.json ("person_size", ca parte din lățimea cadrului).
+  - "densitate": pentru mulțimi dense (mii de oameni, filmate de sus). Nu numără oamenii unul câte unul,
+    ci găsește suprafața acoperită de mulțime (textura măruntă a capetelor) și o împarte la locul unei persoane.
+    E o estimare, ca la numărătorile oficiale ale mulțimilor.
 
 Exemple:
   python detect.py --source video/demo.mp4
@@ -62,6 +65,7 @@ class Detector:
     def __init__(self, kind, model, conf, person_size=0.075):
         self.conf = conf
         self.person_size = person_size
+        self.heat = None  # masca mulțimii (doar pentru "densitate"), pentru imaginea din pagină
         self.kind = kind
         self.yolo = None
         if kind in ("auto", "yolo"):
@@ -73,7 +77,7 @@ class Detector:
                 if kind == "yolo":
                     raise SystemExit(f"YOLO nu merge: {e}")
                 self.kind = "hog"
-        if self.kind == "sus":
+        if self.kind in ("sus", "densitate"):
             return
         if self.kind == "hog":
             if not hasattr(cv2, "HOGDescriptor"):
@@ -91,6 +95,8 @@ class Detector:
             return [(float((b[0] + b[2]) / 2), float(b[3])) for b in result.boxes.xyxy.cpu().numpy()]
         if self.kind == "sus":
             return self.feet_overhead(frame)
+        if self.kind == "densitate":
+            return self.feet_density(frame)
         h, w = frame.shape[:2]
         scale = 800 / w if w > 800 else 1.0
         small = cv2.resize(frame, (int(w * scale), int(h * scale))) if scale != 1.0 else frame
@@ -140,7 +146,28 @@ class Detector:
         return pts
 
 
-def privacy_frame(frame, zones, feet, width=640):
+    def feet_density(self, frame):
+        """Mulțimi dense: suprafața cu textură măruntă (capete, umeri) împărțită la locul unei persoane."""
+        h, w = frame.shape[:2]
+        W = 640
+        s = W / w
+        im = cv2.resize(frame, (W, int(h * s)), interpolation=cv2.INTER_AREA)
+        g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        mu = cv2.blur(g, (3, 3))
+        sd = np.sqrt(np.maximum(cv2.blur(g * g, (3, 3)) - mu * mu, 0))
+        tex = cv2.blur(sd, (9, 9))  # cât de „mărunt” e cadrul în jurul fiecărui punct
+        hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
+        green = (hsv[..., 0] > 30) & (hsv[..., 0] < 90) & (hsv[..., 1] > 60)  # vegetația nu e mulțime
+        mask = ((tex > 18) & ~green).astype(np.uint8) * 255
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        self.heat = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+        # Un punct pe fiecare loc de persoană din mulțime: o grilă cu pasul cât o persoană.
+        step = max(2, int(round(self.person_size * W)))
+        ys, xs = np.nonzero(mask[step // 2::step, step // 2::step])
+        return [((x * step + step / 2) / s, (y * step + step / 2) / s) for x, y in zip(xs, ys)]
+
+
+def privacy_frame(frame, zones, feet, width=640, heat=None):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
@@ -158,6 +185,11 @@ def privacy_frame(frame, zones, feet, width=640):
         label = unicodedata.normalize("NFKD", z["name"]).encode("ascii", "ignore").decode() or z["key"]
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (166, 230, 46), 1, cv2.LINE_AA)
+    if heat is not None:  # mulțime densă: zona ocupată colorată, nu câte un punct pe persoană
+        m = cv2.resize(heat, (soft.shape[1], soft.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        tint = soft.copy()
+        tint[m] = (0.45 * tint[m] + 0.55 * np.array([112, 84, 255])).astype(np.uint8)
+        return tint
     r = max(4, int(width / 100))
     for x, y in feet:
         c = (int(x * s), int(y * s))
@@ -249,7 +281,7 @@ def main():
     ap.add_argument("--source", help="fișier video sau index de cameră (0, 1, ...)")
     ap.add_argument("--cameras", help="fișier JSON cu mai multe camere (vezi python/cameras.json)")
     ap.add_argument("--zones", default=os.path.join(HERE, "zones.json"))
-    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus"])
+    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate"])
     ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
@@ -304,11 +336,11 @@ def main():
             cameras = []
             for c in cams:
                 jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.feet))
+                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.feet, heat=c.det.heat))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1),
                                 "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
                                 "frame": f"data/{jpg}"})
-            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet))
+            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, heat=cams[0].det.heat))
             data = {
                 "timestamp": now,
                 "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
@@ -323,7 +355,7 @@ def main():
             print(" | ".join(f"{c['name']}: {c['people']}" for c in cameras), f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
 
         if not args.no_preview:
-            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, width=960)
+            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, width=960, heat=cams[0].det.heat)
             cv2.imshow("Crowd Analytics - analiza video (q pentru iesire)", view)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
