@@ -66,6 +66,7 @@ web/
   js/config.js      zone, camere, artiști, setări  ← aici se configurează un festival nou
   js/sim.js         simularea mulțimii + camerele virtuale
   js/schedule.js    programul automat al serii, numărul de oameni, incidentele de test
+  js/whatif.js      testarea unei măsuri: aceeași seară cu și fără măsură
   js/metrics.js     indicatorii (densitate, vârfuri, retenție, fluxuri, cozi)
   js/insights.js    LLM local + verificarea cifrelor + reguli de rezervă
   js/votes.js       vot (Supabase sau local)
@@ -88,6 +89,17 @@ Trei incidente de test (`INCIDENTS`), pe care AI-ul NU le primește și trebuie 
 - 23:10 problemă de sunet la Scena principală → retenția la Artist A scade, flux spre bar
 
 Un buton de scenariu apăsat de mână trece pe control manual. „Reia seara de la 20:00” repornește tot.
+
+## Testează o măsură (ce-ar fi dacă)
+
+Deasupra hărții: Tarabă, Bar nou, Food truck, Zonă de umbră, Punct de apă, Stand sponsor. Alegi un tip și dai click pe hartă.
+Sistemul rulează seara de 5 ori cu măsura și de 5 ori fără, pe următoarele 30 de minute (`whatif.js`), și arată diferența: densitatea pe zone, coada la bar/food court, minutele peste prag și câți oameni ajung la punctul nou.
+Un bar nou preia o parte din cererea barului existent; o tarabă sau o zonă de umbră adaugă atracție nouă. Contează unde îl pui: lângă o scenă adaugă oameni acolo.
+Punctele de la început sunt în `POIS_DEFAULT` (`config.js`).
+
+## Momente de demo
+
+Butoanele „Sari la” (sau `?t=23:07` în adresă) derulează seara până la momentul ales, cu tot istoricul: 20:47 val la intrare, 21:48 happy hour, 22:43 headliner, 23:07 problemă de sunet.
 
 ## Formatul datelor (simulare → dashboard → LLM)
 

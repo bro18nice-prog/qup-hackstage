@@ -1,5 +1,6 @@
 // Desenarea hărții festivalului și a graficului pe ore.
-import { W, H, ZONES, CAMERAS, THRESHOLD } from './config.js';
+import { W, H, ZONES, CAMERAS, THRESHOLD, POI_TYPES } from './config.js';
+import { poiSpot } from './sim.js';
 
 export const heat = (d) => (d > THRESHOLD ? '#ff5470' : d > 1.5 ? '#ffb547' : '#2ee6a6');
 
@@ -41,6 +42,23 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  const t = (opts.time ?? 0) / 1000;
+
+  // Pete de căldură: cu cât e mai aglomerat, cu atât pata e mai mare și mai caldă.
+  if (snap) {
+    for (const k in ZONES) {
+      const d = snap.zones[k]?.density;
+      if (!d || d < 0.4) continue;
+      const sp = ZONES[k].spot, cx = sp[0] + sp[2] / 2, cy = sp[1] + sp[3] / 2;
+      const r = 30 + Math.sqrt(d) * 55;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, heat(d) + '55');
+      g.addColorStop(1, heat(d) + '00');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+  }
+
   // Zonele, colorate după densitatea măsurată de camera lor.
   for (const k in ZONES) {
     const z = ZONES[k], sp = z.spot;
@@ -53,16 +71,42 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
     } else {
       ctx.strokeStyle = 'rgba(148,163,184,.35)';
     }
-    ctx.setLineDash([4, 3]);
-    ctx.lineWidth = 1.2;
+    const alert = d != null && d > THRESHOLD;
+    ctx.setLineDash(alert ? [] : [4, 3]);
+    ctx.lineWidth = alert ? 2 + Math.sin(t * 6) * 1.2 : 1.2;
+    if (alert) ctx.strokeStyle = `rgba(255,84,112,${0.65 + Math.sin(t * 6) * 0.35})`;
     ctx.stroke();
     ctx.setLineDash([]);
+    const live = opts.live && opts.live.zone === k;
     for (const b of z.boxes) {
-      rr(ctx, b[0], b[1], b[2], b[3], 6);
-      ctx.fillStyle = ZONE_FILL[z.kind];
-      ctx.fill();
+      if (live) {
+        ctx.save();
+        ctx.shadowColor = '#a78bfa';
+        ctx.shadowBlur = 18 + Math.sin(t * 3) * 8;
+        rr(ctx, b[0], b[1], b[2], b[3], 6);
+        ctx.fillStyle = 'rgba(167,139,250,.55)';
+        ctx.fill();
+        ctx.restore();
+      } else {
+        rr(ctx, b[0], b[1], b[2], b[3], 6);
+        ctx.fillStyle = ZONE_FILL[z.kind];
+        ctx.fill();
+      }
       ctx.fillStyle = '#e8ecff';
-      ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2);
+      if (live && b[2] > 120) {
+        ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 - 7);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 10px Inter, system-ui, sans-serif';
+        ctx.fillText('● LIVE · ' + opts.live.artist, b[0] + b[2] / 2, b[1] + b[3] / 2 + 8);
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+      } else if (live) {
+        ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 - 7);
+        ctx.font = '700 10px Inter, system-ui, sans-serif';
+        ctx.fillText('● LIVE', b[0] + b[2] / 2, b[1] + b[3] / 2 + 8);
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+      } else {
+        ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2);
+      }
     }
     if (!z.boxes.length) {
       ctx.fillStyle = 'rgba(232,236,255,.6)';
@@ -80,6 +124,39 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
       ctx.fillStyle = 'rgba(46,230,166,.07)';
       ctx.fill();
     }
+  }
+
+  // Punctele de interes (tarabe, baruri, umbră...), fiecare cu camera și vizitatorii lui.
+  for (const p of sim.pois) {
+    const t = POI_TYPES[p.type], sp = poiSpot(p);
+    const fresh = opts.highlightPoi === p.id;
+    rr(ctx, sp[0], sp[1], sp[2], sp[3], 6);
+    ctx.fillStyle = t.color + (fresh ? '55' : '2e');
+    ctx.fill();
+    ctx.strokeStyle = t.color;
+    ctx.lineWidth = fresh ? 2 + Math.sin(t0(opts) * 5) : 1.2;
+    ctx.stroke();
+    ctx.fillStyle = t.color;
+    ctx.beginPath(); ctx.arc(sp[0] + sp[2] - 3, sp[1] + 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '600 10px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#e8ecff';
+    ctx.fillText(p.name, p.x, sp[1] - 8);
+    const v = opts.poiCounts?.find((c) => c.id === p.id);
+    if (v) { ctx.fillStyle = 'rgba(232,236,255,.7)'; ctx.fillText(v.dots * 50 + ' pers', p.x, sp[1] + sp[3] + 9); }
+  }
+  ctx.font = '600 11px Inter, system-ui, sans-serif';
+
+  // Previzualizarea punctului care urmează să fie pus.
+  if (opts.placing && opts.cursor) {
+    const t = POI_TYPES[opts.placing], sp = poiSpot(opts.cursor);
+    rr(ctx, sp[0], sp[1], sp[2], sp[3], 6);
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = t.color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = t.color;
+    ctx.fillText(t.label, opts.cursor.x, sp[1] - 8);
   }
 
   // Oamenii: puncte anonime.
@@ -102,6 +179,8 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
   }
   ctx.textAlign = 'center';
 }
+
+const t0 = (opts) => (opts.time ?? 0) / 1000;
 
 const SERIES = [['main', '#a78bfa'], ['s2', '#2ee6a6'], ['bar', '#ffb547'], ['food', '#ff8050']];
 

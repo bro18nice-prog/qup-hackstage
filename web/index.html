@@ -40,6 +40,13 @@
       <label class="slider">Mulțime <input id="crowd" type="range" min="60" max="400" step="1" value="120"> <span id="crowdVal">6.000</span></label>
       <label class="slider"><input id="cones" type="checkbox" checked> Câmpul camerelor</label>
     </section>
+    <section class="controls jumps" aria-label="Momente de demo">
+      <span class="muted">Sari la:</span>
+      <button data-jump="20:47">20:47 · Val la intrare</button>
+      <button data-jump="21:48">21:48 · Happy hour</button>
+      <button data-jump="22:43">22:43 · Headliner</button>
+      <button data-jump="23:07">23:07 · Problemă de sunet</button>
+    </section>
 
     <div class="incident" id="incident" hidden>
       <strong>Incident de test (simulat):</strong> <span id="incidentText"></span>
@@ -47,9 +54,25 @@
     </div>
 
     <section class="grid">
-      <div class="card">
-        <h3>Harta festivalului <span class="muted">Un punct = 50 de persoane anonime</span></h3>
-        <canvas id="map"></canvas>
+      <div style="display:grid;gap:18px;align-content:start">
+        <div class="card">
+          <h3>Harta festivalului <span class="muted">Un punct = 50 de persoane anonime</span></h3>
+          <div class="poi-tools"><span class="muted">Adaugă pe hartă:</span><span class="controls" id="poiTools"></span></div>
+          <p class="muted" id="placeHint" style="margin:0 0 10px">Alege un tip, apoi dă click pe hartă.</p>
+          <canvas id="map"></canvas>
+        </div>
+        <div class="card">
+          <h3>Efectul măsurii <span class="muted">cu măsura față de fără ea</span></h3>
+          <div class="measure-grid">
+            <div id="impact"><p class="muted">Pune un bar nou lângă coada de la bar sau o zonă de umbră într-un loc gol și vezi ce se schimbă în următoarele 30 de minute.</p></div>
+            <div><div class="muted" style="margin-bottom:6px">Puncte de interes</div><ul class="poi-list" id="poiList"></ul></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Densitate în ultimele 90 de minute <span class="muted">persoane/m²</span></h3>
+          <canvas id="timeline"></canvas>
+          <div class="legend"><span><i style="background:#a78bfa"></i>Scena principală</span><span><i style="background:#2ee6a6"></i>Scena 2</span><span><i style="background:#ffb547"></i>Bar central</span><span><i style="background:#ff8050"></i>Food court</span><span><i style="background:#ff5470"></i>Prag de siguranță</span></div>
+        </div>
       </div>
       <div style="display:grid;gap:18px;align-content:start">
         <div class="kpis">
@@ -62,6 +85,10 @@
           <h3>Ce vede fiecare cameră</h3>
           <div id="cameras"></div>
         </div>
+        <div class="card">
+          <h3>Jurnal live</h3>
+          <ul class="log" id="log"></ul>
+        </div>
       </div>
     </section>
 
@@ -73,9 +100,11 @@
 
     <section class="grid">
       <div class="card">
-        <h3>Densitate în ultimele 90 de minute <span class="muted">persoane/m²</span></h3>
-        <canvas id="timeline"></canvas>
-        <div class="legend"><span><i style="background:#a78bfa"></i>Scena principală</span><span><i style="background:#2ee6a6"></i>Scena 2</span><span><i style="background:#ffb547"></i>Bar central</span><span><i style="background:#ff8050"></i>Food court</span><span><i style="background:#ff5470"></i>Prag de siguranță</span></div>
+        <h3>Atracția artiștilor</h3>
+        <table>
+          <thead><tr><th>Artist</th><th>Status</th><th>Vârf public</th><th>Retenție</th><th>Cea mai votată</th></tr></thead>
+          <tbody id="artists"></tbody>
+        </table>
       </div>
       <div class="card">
         <h3>Votul publicului <span class="muted" id="votesMode">–</span></h3>
@@ -84,20 +113,13 @@
       </div>
     </section>
 
-    <section class="card">
-      <h3>Atracția artiștilor</h3>
-      <table>
-        <thead><tr><th>Artist</th><th>Status</th><th>Vârf public</th><th>Retenție</th><th>Cea mai votată</th></tr></thead>
-        <tbody id="artists"></tbody>
-      </table>
-    </section>
-
     <section class="card" id="liveBox" hidden>
       <h3>Sursă video reală <span class="muted" id="liveInfo"></span></h3>
       <div id="liveZones"></div>
     </section>
   </main>
 
+  <div class="toasts" id="toasts" aria-live="polite"></div>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

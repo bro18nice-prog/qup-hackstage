@@ -77,3 +77,13 @@ while (s2.minute < toMinute('00:30')) {
 console.log('\nSeara automată:');
 console.table(seen);
 console.log('Seturi încheiate:', m2.sets().map((x) => `${x.artist} vârf ${x.peakPeople}, retenție ${x.retentionPct}%`).join(' | '));
+
+// Un bar nou trebuie să scadă aglomerarea de la Bar central în timpul happy hour.
+import { whatIf } from '../web/js/whatif.js';
+import { seededRng } from '../web/js/sim.js';
+const s3 = createSim({ count: 120, speed: 1, rng: seededRng(5) });
+while (s3.minute < toMinute('21:45')) { const a = currentAct(s3.minute); if (a.mode !== s3.mode) s3.setMode(a.mode); s3.setModifiers(modifiersAt(s3.minute)); s3.approachCount(crowdTarget(s3.minute)); s3.step(0.05); }
+const wi = whatIf(s3, { type: 'bar', x: 420, y: 225 });
+const barChange = wi.changed.find((z) => z.zone === 'bar');
+assert.ok(barChange && barChange.after < barChange.before, 'barul nou ar trebui să scadă densitatea la Bar central');
+console.log(`\nMăsură „Bar nou”: Bar central ${barChange.before} -> ${barChange.after} pers/m², ~${wi.poiPeople} persoane la barul nou`);

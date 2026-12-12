@@ -95,3 +95,23 @@ export const SETTINGS = {
   // Fișierul scris de python/detect.py (detecție pe video real).
   liveCountsUrl: 'data/live_counts.json',
 };
+
+// Puncte pe care organizatorul le poate adăuga pe hartă, ca să testeze o măsură.
+// add = atracție nouă; split = preia o parte din cererea unei zone existente (de exemplu un al doilea bar).
+export const POI_TYPES = {
+  taraba:  { label: 'Tarabă',        color: '#ff8050', add: 1.2, dwell: [4, 9] },
+  bar:     { label: 'Bar nou',       color: '#ffb547', split: { zone: 'bar', share: 0.45 }, dwell: [5, 10] },
+  food:    { label: 'Food truck',    color: '#ff8050', split: { zone: 'food', share: 0.45 }, dwell: [5, 10] },
+  umbra:   { label: 'Zonă de umbră', color: '#2ee6a6', add: 1.0, dwell: [6, 14] },
+  apa:     { label: 'Punct de apă',  color: '#60a5fa', add: 0.8, dwell: [2, 4] },
+  sponsor: { label: 'Stand sponsor', color: '#a78bfa', add: 1.0, dwell: [3, 7] },
+};
+
+// Punctele care există deja la începutul serii.
+export const POIS_DEFAULT = [
+  { type: 'taraba', x: 160, y: 62, name: 'Merch oficial' },
+  { type: 'apa', x: 430, y: 300, name: 'Punct de apă' },
+];
+
+// Cât de departe se uită simularea când testează o măsură.
+export const WHATIF_MINUTES = 30;

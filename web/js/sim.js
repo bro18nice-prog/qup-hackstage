@@ -1,5 +1,20 @@
 // Simularea mulțimii și camerele virtuale. Nu depinde de browser, deci se poate testa în Node.
-import { ZONES, MODES, CAMERAS, MODE_ARTIST, ARTISTS } from './config.js';
+import { ZONES, MODES, CAMERAS, MODE_ARTIST, ARTISTS, POI_TYPES } from './config.js';
+
+// Generator de numere aleatoare cu sămânță, ca o simulare să poată fi repetată identic.
+export function seededRng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Zona în care stau oamenii la un punct de interes.
+export const poiSpot = (p) => [p.x - 22, p.y - 13, 44, 26];
 
 // Este punctul (x, y) în câmpul vizual al camerei?
 export function inCone(c, x, y) {
@@ -17,31 +32,61 @@ export function createSim(opts = {}) {
     mode: 'normal',
     // Modificatori din incidente: { zona: { mul, add } }.
     modifiers: {},
+    // Puncte de interes adăugate pe hartă: { id, type, x, y, name }.
+    pois: [],
+    _nextPoi: 1,
     speed: opts.speed ?? 2,
     // Minutul festivalului: o secundă reală la viteza 1 = un minut.
     minute: opts.startMinute ?? 20 * 60,
   };
 
   const pointIn = (z) => {
+    if (z.startsWith('poi:')) {
+      const p = sim.pois.find((x) => 'poi:' + x.id === z);
+      if (p) { const s = poiSpot(p); return [s[0] + rng() * s[2], s[1] + rng() * s[3]]; }
+      z = 'main';
+    }
     const s = ZONES[z].spot;
     return [s[0] + rng() * s[2], s[1] + rng() * s[3]];
   };
 
   const pickZone = () => {
-    const base = MODES[sim.mode];
-    const w = {};
+    const w = sim.weights();
     let total = 0;
-    for (const k in base) {
-      const m = sim.modifiers[k];
-      w[k] = Math.max(0, base[k] * (m ? m.mul : 1) + (m ? m.add : 0));
-      total += w[k];
-    }
+    for (const k in w) total += w[k];
     let r = rng() * total;
     for (const k in w) { r -= w[k]; if (r <= 0) return k; }
     return 'main';
   };
 
+  // Atracția fiecărei zone acum: programul, incidentele și punctele de interes.
+  sim.weights = () => {
+    const base = MODES[sim.mode];
+    const w = {};
+    for (const k in base) {
+      const m = sim.modifiers[k];
+      w[k] = Math.max(0, base[k] * (m ? m.mul : 1) + (m ? m.add : 0));
+    }
+    const concert = Boolean(MODE_ARTIST[sim.mode]);
+    for (const p of sim.pois) {
+      const t = POI_TYPES[p.type];
+      if (t.split) {
+        const take = w[t.split.zone] * t.split.share;
+        w[t.split.zone] -= take;
+        w['poi:' + p.id] = take;
+      } else {
+        w['poi:' + p.id] = t.add * (concert ? 0.4 : 1);
+      }
+    }
+    return w;
+  };
+
   const dwellFor = (z) => {
+    if (z.startsWith('poi:')) {
+      const p = sim.pois.find((x) => 'poi:' + x.id === z);
+      const d = p ? POI_TYPES[p.type].dwell : [3, 6];
+      return d[0] + rng() * (d[1] - d[0]);
+    }
     const artist = ARTISTS.find((x) => x.id === MODE_ARTIST[sim.mode]);
     if (artist && z === artist.stage) {
       const m = sim.modifiers[z];
@@ -58,6 +103,21 @@ export function createSim(opts = {}) {
       sim.agents.push({ x, y, tx: x, ty: y, zone: 'ent', dwell: rng() * 6, moving: false, speed: 22 + rng() * 25 });
     }
   };
+
+  sim.addPoi = (poi) => {
+    const p = { id: sim._nextPoi++, name: POI_TYPES[poi.type].label, ...poi };
+    sim.pois.push(p);
+    return p;
+  };
+  sim.removePoi = (id) => { sim.pois = sim.pois.filter((p) => p.id !== id); };
+
+  // Câți oameni sunt la fiecare punct de interes (fiecare punct are camera lui).
+  sim.countPois = () => sim.pois.map((p) => {
+    const s = poiSpot(p);
+    let n = 0;
+    for (const a of sim.agents) if (a.x >= s[0] - 6 && a.x <= s[0] + s[2] + 6 && a.y >= s[1] - 6 && a.y <= s[1] + s[3] + 6) n++;
+    return { id: p.id, name: p.name, type: p.type, dots: n };
+  });
 
   sim.setCount = (n) => {
     if (n > sim.agents.length) add(n - sim.agents.length);
@@ -115,4 +175,16 @@ export function createSim(opts = {}) {
 
   add(opts.count ?? 240);
   return sim;
+}
+
+// O copie a simulării, cu propriul generator aleator: folosită pentru „ce-ar fi dacă”.
+export function cloneSim(src, seed) {
+  const c = createSim({ count: 0, rng: seededRng(seed), startMinute: src.minute, speed: 1 });
+  c.agents = src.agents.map((a) => ({ ...a }));
+  c.mode = src.mode;
+  c.modifiers = src.modifiers;
+  c._modsKey = src._modsKey;
+  c.pois = src.pois.map((p) => ({ ...p }));
+  c._nextPoi = src._nextPoi;
+  return c;
 }
