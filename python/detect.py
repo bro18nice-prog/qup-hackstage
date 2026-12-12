@@ -86,6 +86,8 @@ class Detector:
             self.faces = cv2.CascadeClassifier(path) if base and os.path.exists(path) else None
             if self.faces is None or self.faces.empty():
                 raise RuntimeError("detectorul de fețe din OpenCV lipsește (instalează opencv-python 4)")
+            ub = os.path.join(base, "haarcascade_upperbody.xml")
+            self.upper = cv2.CascadeClassifier(ub) if os.path.exists(ub) else None  # cap + umeri: merge și din spate
             return
         if self.kind in ("sus", "densitate"):
             return
@@ -171,13 +173,31 @@ class Detector:
 
 
     def feet_faces(self, frame):
-        """Camera laptopului (demo live): numără oamenii după fețe; fețele sunt apoi acoperite în imagine."""
+        """Camera laptopului (demo live): oamenii după față SAU după cap și umeri (și cu spatele).
+        Fețele găsite sunt apoi acoperite cu pixeli în imagine; cine stă cu spatele are doar capul estompat."""
         h, w = frame.shape[:2]
-        s = 640 / w
-        g = cv2.equalizeHist(cv2.cvtColor(cv2.resize(frame, (640, int(h * s))), cv2.COLOR_BGR2GRAY))
-        found = self.faces.detectMultiScale(g, scaleFactor=1.1, minNeighbors=5, minSize=(36, 36))
-        self.boxes = [(x / s, y / s, bw / s, bh / s) for x, y, bw, bh in (found if len(found) else [])]
-        return [(x + bw / 2, y + bh / 2) for x, y, bw, bh in self.boxes]
+        s = 480 / w
+        g = cv2.equalizeHist(cv2.cvtColor(cv2.resize(frame, (480, int(h * s))), cv2.COLOR_BGR2GRAY))
+        faces = list(self.faces.detectMultiScale(g, scaleFactor=1.15, minNeighbors=5, minSize=(28, 28)))
+        bodies = []
+        if self.upper is not None and not self.upper.empty():
+            bodies = list(self.upper.detectMultiScale(g, scaleFactor=1.1, minNeighbors=3, minSize=(int(g.shape[1] * 0.18), int(g.shape[0] * 0.18))))
+        people = [("fata", f) for f in faces]
+        for b in bodies:  # un corp fără față în el = om cu spatele sau din profil
+            bx, by, bw, bh = b
+            if not any(bx - 10 <= fx + fw / 2 <= bx + bw + 10 and by - 10 <= fy + fh / 2 <= by + bh * 0.8 for fx, fy, fw, fh in faces):
+                people.append(("corp", b))
+        boxes, pts = [], []
+        for kind, (x, y, bw, bh) in people:
+            if kind == "fata":
+                boxes.append((x / s, y / s, bw / s, bh / s))
+                pts.append(((x + bw / 2) / s, (y + bh / 2) / s))
+            else:  # capul e în treimea de sus a casetei, la mijloc
+                hx, hy, hw, hh = x + bw * 0.3, y, bw * 0.4, bh * 0.45
+                boxes.append((hx / s, hy / s, hw / s, hh / s))
+                pts.append(((x + bw / 2) / s, (y + bh * 0.25) / s))
+        self.boxes = boxes
+        return pts
 
     def feet_density(self, frame):
         """Mulțimi dense: suprafața cu textură măruntă (capete, umeri) împărțită la locul unei persoane."""
@@ -265,7 +285,7 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
             x1, y1 = min(small.shape[1], int((x + bw * 1.15) * s)), min(small.shape[0], int((y + bh * 1.2) * s))
             if x1 > x0 and y1 > y0:
                 roi = small[y0:y1, x0:x1]
-                tiny = cv2.resize(roi, (max(1, (x1 - x0) // 10), max(1, (y1 - y0) // 10)), interpolation=cv2.INTER_AREA)
+                tiny = cv2.resize(roi, (max(1, (x1 - x0) // 7), max(1, (y1 - y0) // 7)), interpolation=cv2.INTER_AREA)
                 small[y0:y1, x0:x1] = cv2.resize(tiny, (x1 - x0, y1 - y0), interpolation=cv2.INTER_NEAREST)
     if sharp:
         # Imagine clară: oamenii de departe sunt prea mici ca să fie recunoscuți; zona din apropiere se estompează mai jos.
@@ -442,10 +462,26 @@ def main():
     except Exception:
         pass
     last_write, t0 = 0.0, time.time()
+    for c in cams:  # un prim cadru de la fiecare cameră, ca toate să aibă imagine de la început
+        c.step()
+    live = [c for c in cams if isinstance(c.source, int)]
+    rest = [c for c in cams if not isinstance(c.source, int)]
+    turn, last_live = 0, 0.0
     while True:
-        alive = [c for c in cams if c.step()]
+        # Camera live (laptopul) e citită la fiecare pas, ca imaginea ei să fie fluidă;
+        # clipurile înregistrate se iau pe rând, câte unul pe pas.
+        alive = [c for c in live if c.step()]
+        if rest:
+            c = rest[turn % len(rest)]; turn += 1
+            if c.step() or c.frame is not None: alive.append(c)
         if not alive:
             break
+        if live and time.time() - last_live >= 0.12:
+            last_live = time.time()
+            for c in live:
+                write_atomic_jpg(os.path.join(WEB_DATA, f"cam_{c.id}.jpg"),
+                                 privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur,
+                                               enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
 
         now = time.time()
         if now - last_write >= args.every:

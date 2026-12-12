@@ -292,6 +292,17 @@
       misses = ok ? 0 : misses + 1;
       setTimeout(poll, ok ? 1000 : Math.min(10000, 2000 + misses * 1000));
     }
+    // Camera live (laptopul) are imaginea reîmprospătată des, ca să fie fluidă.
+    let liveBusy = false;
+    setInterval(() => {
+      const cam = (last?.cameras || []).find((c) => c.id === selected);
+      if (!cam || cam.detector !== 'fete' || liveBusy) return;
+      liveBusy = true;
+      const img = new Image();
+      img.onload = () => { $('frame').src = img.src; liveBusy = false; };
+      img.onerror = () => { liveBusy = false; };
+      img.src = base + cam.frame + '?t=' + Date.now();
+    }, 150);
     $('cams').addEventListener('click', (e) => { const b = e.target.closest('.cam'); if (b) { selected = b.dataset.id; } });
     size();
     porneste();
