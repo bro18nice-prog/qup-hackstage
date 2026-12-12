@@ -54,6 +54,8 @@
     .heat .rl { background: none; text-align: left; color: var(--e-ink); }
     .small { font-size: 12px; color: var(--e-dim); line-height: 1.5; }
     td button { padding: 7px 10px; font-size: 13px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .answer { font-size: 22px; line-height: 1.4; }
     .legend { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--e-dim); }
     .legend i { width: 22px; height: 10px; border-radius: 2px; display: inline-block; }
   </style>
@@ -69,6 +71,7 @@
         <button role="tab" data-t="acum" aria-selected="true">Acum</button>
         <button role="tab" data-t="tarabe" aria-selected="false">Tarabe</button>
         <button role="tab" data-t="artisti" aria-selected="false">Artiști</button>
+        <button role="tab" data-t="intreaba" aria-selected="false">Întreabă</button>
       </nav>
       <div class="ctl" aria-label="Ceasul simulării">
         <select id="speed" aria-label="Viteza"><option value="0">Pauză</option><option value="1" selected>1 min/s</option><option value="3">3 min/s</option><option value="8">8 min/s</option></select>
@@ -111,11 +114,29 @@
         <p class="small"><b>Energia</b> = mișcare + aplauze, 0–100. <b>Rămași la final</b> = oamenii din fața scenei în ultimul minut ÷ vârful setului. <b>Barurile în set</b> = vânzările barurilor în set față de minutele fără concert; minus înseamnă că setul ține lumea în fața scenei. Rândul verde e REAL (sala de azi); celelalte sunt SIMULAT.</p>
       </div>
     </section>
+    <section id="t-intreaba" role="tabpanel" hidden>
+      <div class="grid2">
+        <div class="ad-card" style="align-content:start">
+          <h2>Întreabă datele</h2>
+          <form id="askF" class="row" style="flex-wrap:nowrap"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?" style="flex:1;font:inherit;color:inherit;background:#000;border:1px solid var(--e-line);border-radius:10px;padding:12px"><button class="go">Întreabă</button></form>
+          <div class="row" id="ready">
+            <button data-q="Unde pierdem bani acum?">Unde pierdem bani acum?</button>
+            <button data-q="Care artist a ținut lumea cel mai bine?">Care artist a ținut lumea cel mai bine?</button>
+            <button data-q="Când vine și când pleacă lumea?">Când vine și când pleacă lumea?</button>
+          </div>
+          <p class="small" id="aiState">Verific serverul AI…</p>
+          <ol class="small" id="hist" style="margin:0;padding-left:18px;display:grid;gap:4px"></ol>
+        </div>
+        <div class="ad-card" style="align-content:start" aria-live="polite" id="ans"><p class="dim">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
+      </div>
+    </section>
   </main>
 
   <script type="module">
     import { createFestival, capacity, HOURS, ASSUMED } from './js/panou/data.js';
     import { createLink } from './js/encore/link.js';
+    import { ENCORE } from './js/encore/settings.js';
+    import { createAsk } from './js/panou/ask.js';
     import { ZONES } from './js/config.js';
     import { currentAct, toMinute } from './js/schedule.js';
 
@@ -151,7 +172,7 @@
     document.querySelectorAll('[role=tab]').forEach((b) => b.onclick = () => {
       tab = b.dataset.t;
       document.querySelectorAll('[role=tab]').forEach((x) => x.setAttribute('aria-selected', x === b));
-      for (const t of ['acum', 'tarabe', 'artisti']) $('t-' + t).hidden = t !== tab;
+      for (const t of ['acum', 'tarabe', 'artisti', 'intreaba']) $('t-' + t).hidden = t !== tab;
       render();
     });
 
@@ -262,6 +283,39 @@
       if (tab === 'tarabe') renderTarabe(st);
       if (tab === 'artisti') renderArtisti();
     }
+    // ---- „Întreabă” ----
+    const realNow = () => { const xs = energy.map((e) => e.v); return { energyNow: energyLive() ? energy[energy.length - 1].v : null, energyAvg: xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null, votes: encore.total || 0, counts: encore.counts || {} }; };
+    let asker = createAsk({ fest: () => f, real: realNow, aiUrl: null });
+    (async () => {
+      const url = ENCORE.aiUrl;
+      try {
+        const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 1500);
+        const r = await fetch(url.replace(/\/$/, '') + '/api/ai/stare', { signal: ctrl.signal });
+        const j = await r.json();
+        if (!j.ok) throw new Error('fara cheie');
+        asker = createAsk({ fest: () => f, real: realNow, aiUrl: url });
+        $('aiState').textContent = `Claude e pornit (${j.model}). Dacă nu răspunde în 8 s, răspund din șablon, cu aceleași cifre.`;
+      } catch { $('aiState').textContent = 'Serverul AI e oprit: răspund din șablon, cu cifrele exacte din panou. Merge și fără internet.'; }
+    })();
+    const NAMES = { cozi: 'cozi()', vanzari: 'vanzari()', pierderi: 'pierderi()', zone: 'zone()', sosiri: 'sosiri()', artisti: 'artisti()', sala_reala: 'sala_reala()' };
+    async function doAsk(q) {
+      q = q.trim(); if (!q) return;
+      $('q').value = q;
+      const slow = setTimeout(() => { $('ans').innerHTML = '<p class="dim">Caut în date…</p>'; }, 600);
+      const r = await asker.ask(q);
+      clearTimeout(slow);
+      const main = r.used[0]?.out;
+      const g = main?.grafic;
+      const max = g ? Math.max(1, ...g.rows.map((x) => x[1] || 0)) : 1;
+      $('ans').innerHTML = `<p class="small">„${esc(q)}”</p>
+        <p class="answer">${esc(r.text)}</p>
+        ${g && g.rows.length ? `<div><h2 style="margin-bottom:10px">${esc(g.titlu)}</h2><div class="bars">${g.rows.slice(0, 6).map(([l, v], i) => `<div class="hb"><span>${esc(l)}</span><div class="track"><div class="fill" style="width:${(v || 0) / max * 100}%;${i === 0 ? 'background:var(--e-ink)' : ''}"></div></div><span class="r num">${fmt(v || 0)}${g.unitate ? ' ' + esc(g.unitate) : ''}</span></div>`).join('')}</div></div>` : ''}
+        <p class="small">${r.used.length ? `<b>Din ce date:</b> ${r.used.map((u) => `${NAMES[u.name] || esc(u.name)} · ${esc(u.out.interval)}`).join(' · ')} · ` : ''}${r.used.length ? badge(r.used.some((u) => u.out.sursa === 'REAL')) + ' · ' : ''}${r.din === 'ai' ? 'scris de Claude, cifre verificate' : r.din === 'sablon' ? 'răspuns din șablon' : 'fără date'}${r.motiv ? ' · ' + esc(r.motiv) : ''}</p>`;
+      const li = document.createElement('li'); li.textContent = q; $('hist').prepend(li);
+    }
+    $('askF').onsubmit = (e) => { e.preventDefault(); doAsk($('q').value); };
+    $('ready').querySelectorAll('[data-q]').forEach((b) => b.onclick = () => doAsk(b.dataset.q));
+
     // Pornește cu prima oră deja rulată, ca ecranele să nu fie goale.
     f.runTo(toMinute('20:30'));
     render();
