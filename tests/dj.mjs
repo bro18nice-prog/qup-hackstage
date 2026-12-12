@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ranked, percents, tally, drawLucky } from '../web/js/encore/link.js';
 import { ARTISTS } from '../web/js/config.js';
+import { readFileSync } from 'node:fs';
+import { MODE, FORCED_LOCAL } from '../web/js/encore/backend.js';
 
 // ---------- configurația: 10–20 piese, cel puțin un partener și unul fără ----------
 for (const a of ARTISTS) {
@@ -28,6 +30,23 @@ for (let i = 0; i < 20; i++) assert.notEqual(drawLucky(st, votes).device.slice(0
 assert.equal(drawLucky(st, votes, () => 0).device, 'tel-1', 'de preferat dintre cei care au ales primul loc');
 assert.equal(drawLucky(st, votes.filter((v) => v.sim)), null, 'fără voturi reale, nu se trage nimeni');
 console.log('DJ: logica de clasament și golden ticket e în regulă.');
+
+// ---------- paginile: fără scris sub 14px pe telefon și pe scenă; telefonul fără cod nu arată butoane ----------
+assert.equal(FORCED_LOCAL, false, 'fără ?mod=local, modul se alege singur');
+assert.ok(['local', 'server', 'supabase'].includes(MODE));
+for (const f of ['encore.html', 'scena.html']) {
+  const html = readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
+  const tiny = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].filter((m) => +m[1] < 14);
+  assert.deepEqual(tiny.map((m) => m[0]), [], `${f}: niciun font-size fix sub 14px`);
+}
+const ph = readFileSync(new URL('../web/encore.html', import.meta.url), 'utf8');
+assert.match(ph, /needScan\(\)/, 'telefonul are ecranul „Scanează codul QR”');
+const css = readFileSync(new URL('../web/css/encore.css', import.meta.url), 'utf8');
+for (const sel of ['.ph-top', '.opt small', '.ph-foot', '.lights-hint']) {
+  const m = css.match(new RegExp(sel.replace('.', '\\.') + '\\s*\\{[^}]*font-size:\\s*(\\d+)px'));
+  assert.ok(m && +m[1] >= 14, `encore.css ${sel}: cel puțin 14px`);
+}
+console.log('DJ: paginile (14px, ecranul fără cod) sunt în regulă.');
 
 // ---------- modul local (taburi): aceeași rundă, cu localStorage în memorie ----------
 {
