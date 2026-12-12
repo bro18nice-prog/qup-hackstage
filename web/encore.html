@@ -61,6 +61,54 @@
       render();
     }
 
+    // Acordul pentru vești: doar 16+ (vârsta de consimțământ digital în România). Stă pe telefon;
+    // cu serverul, se trimite ca eveniment fără nume, doar cu codul aleator al telefonului.
+    const FAN = 'qup-fan';
+    const fan = () => { try { return JSON.parse(localStorage.getItem(FAN) || '{}'); } catch { return {}; } };
+    const setFan = (f) => localStorage.setItem(FAN, JSON.stringify(f));
+
+    // Seria: câte runde la rând ai ales câștigătoarea (rundele dezvăluite, în ordine).
+    const HIST = 'qup-encore-hist';
+    function record() {
+      if (!state?.winner) return;
+      const h = JSON.parse(localStorage.getItem(HIST) || '[]');
+      const my = mine()[state.id];
+      if (!my || h.some((x) => x.id === state.id)) return;
+      h.push({ id: state.id, hit: my.option === state.winner });
+      localStorage.setItem(HIST, JSON.stringify(h));
+    }
+    function streak() {
+      const h = JSON.parse(localStorage.getItem(HIST) || '[]');
+      let n = 0; for (let i = h.length - 1; i >= 0 && h[i].hit; i--) n++;
+      return n;
+    }
+
+    // Cardul pentru story: 1080 x 1920, desenat pe telefon (nu pleacă nimic la server).
+    async function shareCard() {
+      const my = mine()[state.id];
+      const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+      const g = c.getContext('2d');
+      await document.fonts.ready;
+      const cond = '"Barlow Condensed", "Arial Narrow", sans-serif';
+      g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 1920);
+      g.fillStyle = '#00ff00'; g.font = `800 120px ${cond}`; g.fillText('QUP', 90, 220);
+      g.fillStyle = '#f4f4f0'; g.font = `800 150px ${cond}`;
+      ['EU AM ALES', state.kind === 'planB' ? 'CINE URCĂ' : 'ENCORE-UL'].forEach((t, i) => g.fillText(t, 90, 560 + i * 150));
+      g.fillStyle = '#9a9a92'; g.font = '400 46px Inter, system-ui, sans-serif';
+      g.fillText(state.artist || '', 90, 930);
+      g.fillStyle = '#00ff00'; g.font = `800 130px ${cond}`;
+      g.fillText((my?.option || '').toUpperCase(), 90, 1100);
+      g.fillStyle = '#f4f4f0'; g.font = '400 46px Inter, system-ui, sans-serif';
+      g.fillText(my?.option === state.winner ? 'Am ghicit câștigătoarea ✓' : `A câștigat: ${state.winner}`, 90, 1230);
+      g.fillText(`Seria mea: ${streak()} la rând`, 90, 1310);
+      g.fillStyle = '#9a9a92'; g.font = '400 36px Inter, system-ui, sans-serif';
+      g.fillText(new Date().toLocaleDateString('ro-RO'), 90, 1780);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const file = new File([blob], 'qup-encore.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Eu am ales encore-ul' }); return; } catch { } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qup-encore.png'; a.click();
+    }
+
     let lastHtml = '';
     function render() {
       updateNet();
@@ -83,8 +131,17 @@
         keepAwake(true);
       } else if (ph === 'dezvaluit') {
         const shown = now() >= (state.revealAt || 0);
+        if (shown) record();
+        const hit = my && state.winner && my.option === state.winner;
         html = shown
-          ? `<p class="dim">${state.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă'}</p><h1 class="cond ph-title acc">${esc(state.winner || '…')}</h1><p class="ph-sub" style="margin-top:12px">Ridică telefonul. Ecranul se aprinde odată cu toată sala.</p>`
+          ? `<p class="dim">${state.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă'}</p><h1 class="cond ph-title acc">${esc(state.winner || '…')}</h1>
+             <p class="ph-sub" style="margin-top:12px">${my ? (hit ? 'Ai ales câștigătoarea. ' : `Ai ales ${esc(my.option)}. `) : ''}Ridică telefonul: ecranul se aprinde odată cu toată sala.</p>
+             ${my ? `<p class="ph-sub">Seria ta: <b class="acc num">${streak()}</b> ${streak() === 1 ? 'ghicire' : 'ghiciri'} la rând.</p><button class="go opt" id="card" style="justify-content:center">Cardul meu pentru story</button>` : ''}
+             <div class="ad-card" style="padding:14px;gap:10px;margin-top:6px">
+               <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
+               <label style="display:flex;gap:10px;align-items:center;${fan().age ? '' : 'opacity:.45'}"><input type="checkbox" id="news" ${fan().news ? 'checked' : ''} ${fan().age ? '' : 'disabled'}> Vreau să aflu când revine ${esc(state.kind === 'planB' ? 'artistul' : state.artist || 'artistul')}</label>
+               <p class="dim" style="font-size:12px">Opțional. Sub 16 ani votezi la fel, dar nu intri pe nicio listă.</p>
+             </div>`
           : `<h1 class="cond ph-title">Urmăriți ecranul…</h1>`;
         keepAwake(true);
       }
@@ -92,7 +149,10 @@
       if (html !== lastHtml) {
         lastHtml = html;
         $('view').innerHTML = html;
-        $('view').querySelectorAll('.opt:not([disabled])').forEach((b) => b.onclick = () => cast(b.dataset.o));
+        $('view').querySelectorAll('.opt[data-o]:not([disabled])').forEach((b) => b.onclick = () => cast(b.dataset.o));
+        if ($('card')) $('card').onclick = shareCard;
+        if ($('age')) $('age').onchange = () => { setFan({ age: $('age').checked, news: $('age').checked && fan().news }); lastHtml = ''; render(); };
+        if ($('news')) $('news').onchange = () => setFan({ ...fan(), news: $('news').checked, artist: state.artist });
       }
       if ($('cd') && state?.endsAt) $('cd').textContent = Math.max(0, Math.ceil((state.endsAt - now()) / 1000));
       runLights();
