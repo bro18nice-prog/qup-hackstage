@@ -13,11 +13,8 @@
     .meter.sm { height: 14px; border-radius: 8px; }
     .pix { width: 256px; height: 192px; image-rendering: pixelated; border-radius: 10px; border: 1px solid var(--e-line); background: #111; }
     .energy-num { font-size: clamp(90px, 14vw, 220px); color: var(--e-acc); }
-    .duel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .duel div { border: 1px solid var(--e-line); border-radius: 14px; padding: 14px; }
-    .duel b { display: block; font-family: var(--e-cond); font-size: 54px; }
 
-    /* Finisaj: pașii în ordine (pornește → calibrează → duel), un singur buton verde aprins. */
+    /* Finisaj: pașii în ordine (pornește → calibrează → măsoară), un singur buton verde aprins. */
     .ad { max-width: 1180px; padding: 20px 24px 88px; gap: 16px; }
     .brand { display: flex; align-items: baseline; gap: 10px; }
     .brand .cond { font-size: 32px; }
@@ -54,12 +51,7 @@
     .meter.sm > div { background: #b5ffb5; }
     .pix-cap { font-size: 14px; line-height: 1.45; margin-top: 8px; max-width: 256px; }
 
-    #duelMsg { font-size: 16px; font-weight: 600; color: var(--e-ink); }
-    .duel div { background: #090908; }
-    .duel div .dim { font-size: 14px; overflow-wrap: anywhere; }
-    .duel:empty { display: none; }
-
-    /* Meniul „Ecrane” (din js/nav.js) trece în dreapta jos, ca să nu acopere „Pornește duelul”. */
+    /* Meniul „Ecrane” (din js/nav.js) trece în dreapta jos, ca să nu acopere butoanele. */
     body > div:has(> button[aria-expanded]) { left: auto !important; right: 16px !important; }
     body > div:has(> button[aria-expanded]) > nav { left: auto !important; right: 0 !important; }
 
@@ -100,25 +92,15 @@
       </div>
     </section>
 
-    <section class="ad-card">
-      <h2><span class="step">3</span>Votul cu aplauze (doar la egalitate)</h2>
-      <p class="dim">Decide doar dacă la vot diferența dintre primele două e sub 3%. A și B se măsoară pe rând, câte 5 s, în ordine trasă la sorți. Contează aplauzele care se țin, nu un strigăt. Dacă și aplauzele ies la mai puțin de 5 puncte, câștigă votul de pe telefoane.</p>
-      <div class="row"><button id="duel" disabled>Pornește duelul</button><span id="duelMsg"></span></div>
-      <div class="duel" id="duelBox"></div>
-    </section>
   </main>
 
   <script type="module">
-    import { createLink, tally, phaseOf } from './js/encore/link.js';
-    import { ENCORE } from './js/encore/settings.js';
     import { api } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const link = createLink({ live: true });
     const W = 64, H = 48, B = 8; // blocuri de 8 x 8 pixeli
     let video, ctx, analyser, freq, prev = null, prevMean = null;
     let base = { m: 0.02, a: -70 }, span = { m: 0.10, a: 30 }; // după calibrare
-    let energy = 0, mNow = 0, aNow = 0, calibrating = null, duel = null;
+    let energy = 0, mNow = 0, aNow = 0, calibrating = null;
 
     $('go').onclick = async () => {
       try {
@@ -133,7 +115,7 @@
         analyser = ac.createAnalyser(); analyser.fftSize = 2048;
         ac.createMediaStreamSource(stream).connect(analyser);
         freq = new Float32Array(analyser.frequencyBinCount);
-        $('go').disabled = true; $('cal').disabled = false; $('duel').disabled = false;
+        $('go').disabled = true; $('cal').disabled = false;
         $('msg').textContent = 'Merge. Calibrează în liniște înainte de demo.';
         loop();
       } catch (e) {
@@ -187,7 +169,6 @@
       const raw = 0.6 * mNow + 0.4 * aNow;
       energy = energy * 0.85 + raw * 0.15;
       if (calibrating) { calibrating.m.push(m ?? 0); calibrating.a.push(a); }
-      if (duel?.active) duel.samples.push(energy);
       $('num').textContent = Math.round(energy * 100);
       $('bar').style.width = energy * 100 + '%';
       $('mBar').style.width = mNow * 100 + '%';
@@ -218,45 +199,6 @@
       }, 10000);
     };
 
-    // Duelul: primele două opțiuni din runda curentă, ordine trasă la sorți, câte 5 s.
-    // Scena arată „Aplaudați pentru X” cât ține fiecare tură; la final, câștigătoarea aplauzelor decide egalitatea.
-    $('duel').onclick = async () => {
-      const r = await link.results();
-      const ph = phaseOf(r.state);
-      if (!r.state || ph === 'gol' || ph === 'pregatit') { $('duelMsg').textContent = 'Nu e nicio rundă de encore. Pornește întâi votul din panoul artistului.'; return; }
-      if (ph === 'vot') { $('duelMsg').textContent = 'Votul e încă deschis. Duelul vine după închidere.'; return; }
-      if (ph === 'dezvaluit') { $('duelMsg').textContent = 'Rezultatul e deja dezvăluit.'; return; }
-      const sorted = Object.entries(r.counts || {}).sort((a, b) => b[1] - a[1]);
-      if (sorted.length < 2) { $('duelMsg').textContent = 'Runda are o singură piesă.'; return; }
-      if (sorted[0][1] !== sorted[1][1] && !confirm(`Nu e egalitate (${sorted[0][1]} la ${sorted[1][1]}). Pornești duelul oricum? Câștigătoarea rămâne cea votată.`)) return;
-      const opts = sorted.slice(0, 2).map((x) => x[0]);
-      const order = Math.random() < 0.5 ? opts : [...opts].reverse();
-      const score = {};
-      $('duel').disabled = true;
-      for (const o of order) {
-        link.admin('duel', { piesa: o, secunde: 8 }).then((x) => { if (x?.ok === false) $('duelMsg').textContent = x.error; });
-        for (let k = 3; k > 0; k--) { $('duelMsg').textContent = `Pregătiți-vă pentru „${o}”… ${k}`; await new Promise((res) => setTimeout(res, 1000)); }
-        duel = { active: true, samples: [] };
-        $('duelMsg').textContent = `Aplaudați pentru „${o}”!`;
-        await new Promise((res) => setTimeout(res, 5000));
-        duel.active = false;
-        const s = [...duel.samples].sort((a, b) => a - b);
-        score[o] = Math.round((s[Math.floor(s.length * 0.7)] || 0) * 100); // tăria care se ține (percentila 70)
-        drawDuel(order, score);
-      }
-      const [x, y] = order;
-      const diff = Math.abs(score[x] - score[y]);
-      const win = score[x] > score[y] ? x : y;
-      if (diff < 5) { await link.admin('duel', { piesa: null }); $('duelMsg').textContent = `Aproape egal (${diff} puncte): rămâne ordinea votului. Poți repeta duelul.`; }
-      else {
-        const a = await link.admin('aplauze', { piesa: win, scores: score });
-        $('duelMsg').textContent = a?.ok === false ? (a.error || 'Nu am putut trimite rezultatul.') : `Câștigă aplauzele: „${win}”. Acum „Dezvăluie” din panoul artistului.`;
-      }
-      $('duel').disabled = false;
-    };
-    function drawDuel(order, score) {
-      $('duelBox').innerHTML = order.map((o) => `<div><span class="dim">${esc(o)}</span><b class="num">${score[o] ?? '…'}</b></div>`).join('');
-    }
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>

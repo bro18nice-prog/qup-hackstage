@@ -48,7 +48,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
       }
       case 'sala_reala': {
         const r = real();
-        return { sursa: 'REAL', interval: 'sala de azi', date: { energometru_pornit: r.energyNow != null, energie_acum: r.energyNow, energie_medie: r.energyAvg, voturi_encore: r.votes, pe_optiuni: r.counts },
+        return { sursa: 'REAL', interval: 'sala de azi', date: { energometru_pornit: r.energyNow != null, energie_acum: r.energyNow, energie_medie: r.energyAvg, voturi_dj: r.votes, pe_optiuni: r.counts },
           grafic: { titlu: 'Voturi pe opțiuni', unitate: '', rows: Object.entries(r.counts || {}).sort((a, b) => b[1] - a[1]).slice(0, 5) } };
       }
       default: return { eroare: 'funcție necunoscută' };
@@ -63,7 +63,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
     ['artisti', /artist|cine a tinut|set|fan|concert|cel mai bine/],
     ['sosiri', /pleac|vine|veni|sosi|intra|cand|ora|lumea/],
     ['zone', /zon|aglomer|capacit|plin|densit|scena/],
-    ['sala_reala', /sala|vot|encore|aplauz|energometru|juriu/],
+    ['sala_reala', /sala|vot|dj|aplauz|energometru|juriu/],
     ['vanzari', /vand|vanz|incas|lei|tarab|bar|mancare|food/],
   ];
   const route = (q) => (ROUTES.find(([, re]) => re.test(norm(q))) || [null])[0];
@@ -94,7 +94,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
         const held = bars && bars.barurile_in_set_procent < 0 ? ` La ${bars.artist} barurile au vândut cu ${-bars.barurile_in_set_procent}% mai puțin decât în minutele fără concert, deci setul a ținut lumea în fața scenei.` : '';
         return `${best.artist} a avut cea mai mare energie: ${best.energie_medie} din 100, cu ${best.fani_noi} fani noi.${held} (SIMULAT)`;
       }
-      case 'sala_reala': return `${d.energometru_pornit ? `Energia sălii acum: ${d.energie_acum}, media ${d.energie_medie}.` : 'Energometrul e oprit.'} ${d.voturi_encore ? `La encore au votat ${fmt(d.voturi_encore)} oameni (REAL).` : 'Nimeni n-a votat încă la encore de pe telefon (REAL).'}`;
+      case 'sala_reala': return `${d.energometru_pornit ? `Energia sălii acum: ${d.energie_acum}, media ${d.energie_medie}.` : 'Energometrul e oprit.'} ${d.voturi_dj ? `Pentru setul DJ-ului au votat ${fmt(d.voturi_dj)} oameni (REAL).` : 'Nimeni n-a votat încă pentru DJ de pe telefon (REAL).'}`;
     }
     return '';
   };
