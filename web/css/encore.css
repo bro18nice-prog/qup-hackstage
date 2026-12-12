@@ -35,6 +35,11 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .ph-sub { font-size: 16px; color: var(--e-dim); line-height: 1.4; }
 .opts { display: grid; gap: 12px; }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; text-align: left; font-family: var(--e-cond); font-weight: 800; font-size: 28px; text-transform: uppercase; border-width: 2px; }
+/* Nume lungi sau fără spații: se rup pe rânduri, butonul nu iese din ecran (altfel telefonul micșorează toată pagina). */
+.opts, .ph > section { min-width: 0; }
+.opt { min-width: 0; }
+.opt span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.ph-title, .ph-sub, .ph .dim { overflow-wrap: anywhere; }
 .opt[aria-pressed="true"] { border-color: var(--e-acc); color: var(--e-acc); }
 .opt small { font-family: var(--e-text); font-weight: 400; font-size: 13px; text-transform: none; color: var(--e-dim); }
 .ph-status { min-height: 24px; font-size: 15px; }
@@ -51,8 +56,9 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .st-count { font-size: clamp(28px, 3vw, 56px); margin-top: 3vh; }
 .st-count b { color: var(--e-acc); }
 .st-clock { font-family: var(--e-cond); font-weight: 800; font-size: clamp(90px, 14vw, 280px); line-height: .85; color: var(--e-acc); }
-.st-qr { background: #fff; padding: 14px; border-radius: 16px; width: clamp(200px, 20vw, 380px); aspect-ratio: 1; display: grid; place-items: center; }
-.st-qr canvas, .st-qr img { width: 100%; height: auto; display: block; }
+/* Codul QR: cât mai mare, dar încape și pe proiector 4:3 (biblioteca pune pe canvas o lățime fixă; o anulăm). */
+.st-qr { background: #fff; padding: 14px; border-radius: 16px; width: clamp(200px, min(30vw, 56vh), 460px); aspect-ratio: 1; display: grid; place-items: center; }
+.st-qr canvas, .st-qr img { width: 100% !important; height: auto !important; display: block; }
 .st-qr-cap { text-align: center; margin-top: 12px; font-size: clamp(14px, 1.2vw, 22px); color: var(--e-dim); }
 .st-status { position: fixed; left: 5vw; bottom: 3vh; font-size: clamp(14px, 1.3vw, 22px); color: var(--e-dim); }
 .st-sponsor { position: fixed; right: 5vw; bottom: 3vh; font-size: clamp(14px, 1.3vw, 22px); color: var(--e-dim); }
