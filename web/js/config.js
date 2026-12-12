@@ -15,7 +15,7 @@ export const THRESHOLD = 2.5;
 // boxes = construcțiile desenate (scene, tarabe), doar vizual
 export const ZONES = {
   main:  { n: 'Scena principală', spot: [220, 70, 240, 90],  m2: 3600, kind: 'stage',   boxes: [[230, 16, 220, 40, 'Scena principală']] },
-  s2:    { n: 'Scena 2',          spot: [500, 140, 95, 80],  m2: 1500,  kind: 'stage',   boxes: [[600, 140, 60, 80, 'Scena 2']] },
+  s2:    { n: 'Scena 2',          spot: [500, 140, 95, 80],  m2: 3000,  kind: 'stage',   boxes: [[600, 140, 60, 80, 'Scena 2']] },
   st:    { n: 'Tarabe',           spot: [95, 100, 45, 120],  m2: 900,  kind: 'vendor',  boxes: [[20, 100, 70, 30, 'Taraba 1'], [20, 145, 70, 30, 'Taraba 2'], [20, 190, 70, 30, 'Taraba 3']] },
   food:  { n: 'Food court',       spot: [20, 330, 130, 30],  m2: 1600,  kind: 'service', boxes: [[20, 282, 130, 40, 'Food court']] },
   bar:   { n: 'Bar central',      spot: [470, 250, 140, 28], m2: 1400,  kind: 'service', boxes: [[480, 286, 120, 38, 'Bar central']] },
@@ -29,19 +29,42 @@ export const MODES = {
   normal: { main: 3,  s2: 2,  st: 2,  food: 2, bar: 2.5, ent: 0.3, chill: 0.4, wc: 0.8 },
   A:      { main: 14, s2: 1,  st: 0.6, food: 1, bar: 1.5, ent: 0.1, chill: 0.2, wc: 0.5 },
   B:      { main: 2,  s2: 10, st: 0.6, food: 1, bar: 1.5, ent: 0.1, chill: 0.2, wc: 0.5 },
+  C:      { main: 7,  s2: 1.5, st: 1.2, food: 1.5, bar: 2, ent: 0.2, chill: 0.4, wc: 0.6 },
   P:      { main: 1,  s2: 1,  st: 2,  food: 5, bar: 6,   ent: 0.2, chill: 0.8, wc: 2.5 },
 };
 
-export const MODE_NAMES = { normal: 'Program normal', A: 'Concert Artist A', B: 'Concert Artist B', P: 'Pauză' };
+export const MODE_NAMES = { normal: 'Program normal', A: 'Concert Artist A', B: 'Concert Artist B', C: 'Concert Artist C', P: 'Pauză' };
 
 // Ce artist cântă în fiecare scenariu de concert.
-export const MODE_ARTIST = { A: 'a', B: 'b' };
+export const MODE_ARTIST = { A: 'a', B: 'b', C: 'c' };
+
+// Programul serii, rulat automat. Orele după miezul nopții continuă seara (00:30 = după 23:59).
+export const SCHEDULE = [
+  { at: '20:00', mode: 'normal', label: 'Porțile se deschid' },
+  { at: '20:30', mode: 'C', label: 'Artist C pe Scena principală' },
+  { at: '21:15', mode: 'P', label: 'Pauză' },
+  { at: '21:40', mode: 'B', label: 'Artist B pe Scena 2' },
+  { at: '22:20', mode: 'P', label: 'Pauză înainte de headliner' },
+  { at: '22:45', mode: 'A', label: 'Artist A (headliner) pe Scena principală' },
+  { at: '23:59', mode: 'normal', label: 'După concerte' },
+];
+
+// Câte puncte sunt pe teren în timpul serii (se interpolează între valori).
+export const CROWD_CURVE = [['20:00', 120], ['21:00', 220], ['22:30', 320], ['23:59', 320], ['01:00', 180]];
+
+// Incidente de test. Modifică atracția zonelor; AI-ul NU le primește, trebuie să le descopere din cifre.
+// mul = înmulțește atracția zonei, add = adaugă atracție.
+export const INCIDENTS = [
+  { at: '20:50', minutes: 14, label: 'Val de sosiri la intrare', effect: { ent: { add: 5 } } },
+  { at: '21:50', minutes: 14, label: 'Happy hour la Bar central', effect: { bar: { add: 12 } } },
+  { at: '23:10', minutes: 10, label: 'Problemă de sunet la Scena principală', effect: { main: { mul: 0.3 }, bar: { add: 3 }, chill: { add: 2 } } },
+];
 
 // O cameră virtuală: poziție, direcție (grade), unghi de vedere, rază și zona pe care o acoperă.
 // Pentru un festival nou se schimbă doar lista asta.
 export const CAMERAS = [
   { n: 'Cam 1', z: 'main',  x: 340, y: 205, a: -90, f: 140, r: 185 },
-  { n: 'Cam 2', z: 's2',    x: 548, y: 250, a: -90, f: 120, r: 122, lx: -50, ly: 1 },
+  { n: 'Cam 2', z: 's2',    x: 548, y: 250, a: -90, f: 120, r: 122, lx: -50, ly: -10 },
   { n: 'Cam 3', z: 'st',    x: 200, y: 160, a: 180, f: 100, r: 125, lx: -14, ly: 16 },
   { n: 'Cam 4', z: 'food',  x: 172, y: 345, a: 180, f: 70,  r: 160 },
   { n: 'Cam 5', z: 'bar',   x: 634, y: 264, a: 180, f: 40,  r: 175 },

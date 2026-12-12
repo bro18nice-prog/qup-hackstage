@@ -106,3 +106,6 @@ tr:last-child td { border-bottom: 0; }
 .stage-screen .bars { width: min(900px, 90vw); display: grid; gap: 14px; text-align: left; }
 .stage-screen .bar-row { display: grid; grid-template-columns: 180px 1fr 80px; align-items: center; gap: 14px; font-size: 22px; }
 .stage-screen .bar-row .track { height: 18px; border-radius: 9px; }
+
+.incident { border: 1px solid rgba(255, 181, 71, .45); background: rgba(255, 181, 71, .08); color: var(--amber); border-radius: 12px; padding: 10px 14px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.slider.auto { color: var(--text); font-weight: 600; }

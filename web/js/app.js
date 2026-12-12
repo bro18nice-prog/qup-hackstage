@@ -4,13 +4,15 @@ import { createSim } from './sim.js';
 import { snapshot, createMetrics } from './metrics.js';
 import { ruleInsights, llmInsights, CATEGORY_LABELS } from './insights.js';
 import { createVotes, topSongs } from './votes.js';
+import { currentAct, nextAct, crowdTarget, activeIncidents, modifiersAt } from './schedule.js';
 import { drawMap, drawTimeline, fitCanvas, heat } from './render.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const sim = createSim({ count: 240, speed: 2 });
+const sim = createSim({ count: 120, speed: 2 });
+let auto = true;
 const metrics = createMetrics();
 let lastSnap = null;
 let tally = {};
@@ -27,12 +29,43 @@ function resize() {
 window.addEventListener('resize', resize);
 
 // Controalele.
+function markMode(mode) {
+  document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === mode)));
+}
+function setAuto(on) {
+  auto = on;
+  $('auto').checked = on;
+  if (!on) { sim.setModifiers({}); }
+}
+// Un buton apăsat de mână oprește programul automat (pentru demo controlat).
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  setAuto(false);
   sim.setMode(b.dataset.mode);
-  document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  markMode(b.dataset.mode);
 }));
+$('auto').addEventListener('change', (e) => setAuto(e.target.checked));
 $('speed').addEventListener('input', (e) => { sim.speed = +e.target.value; $('speedVal').textContent = sim.speed + 'x'; });
-$('crowd').addEventListener('input', (e) => { sim.setCount(+e.target.value); $('crowdVal').textContent = fmt(+e.target.value * 50); });
+$('crowd').addEventListener('input', (e) => { setAuto(false); sim.setCount(+e.target.value); $('crowdVal').textContent = fmt(+e.target.value * 50); });
+$('restart').addEventListener('click', () => location.reload());
+
+// Programul automat: actul curent, numărul de oameni și incidentele de test.
+function applySchedule() {
+  if (!auto) return;
+  const act = currentAct(sim.minute);
+  if (act.mode !== sim.mode) { sim.setMode(act.mode); markMode(act.mode); }
+  sim.setModifiers(modifiersAt(sim.minute));
+  sim.approachCount(crowdTarget(sim.minute));
+}
+
+function updateProgram() {
+  const next = nextAct(sim.minute);
+  $('next').textContent = auto ? (next ? `Urmează la ${next.at}: ${next.label}` : 'Ultimul act al serii') : 'Control manual';
+  const inc = auto ? activeIncidents(sim.minute) : [];
+  $('incident').hidden = !inc.length;
+  $('incidentText').textContent = inc.map((i) => i.label).join(' · ');
+  $('crowd').value = sim.agents.length;
+  $('crowdVal').textContent = fmt(sim.agents.length * 50);
+}
 $('runInsights').addEventListener('click', () => runInsights(true));
 
 // Lista camerelor, construită o singură dată.
@@ -62,7 +95,7 @@ function updatePanel(snap, f) {
     bar.style.background = heat(z.density);
   });
 
-  renderArtists(f);
+  renderArtists(withVotes(f));
 }
 
 function renderArtists(f) {
@@ -94,9 +127,14 @@ async function refreshVotes() {
   if (lastSnap) renderArtists(withVotes(metrics.facts()));
 }
 
+// Contextul pe care îl știe și organizatorul: programul și voturile. Incidentele de test NU intră aici.
 function withVotes(f) {
   if (!f) return f;
   f.votes = ARTISTS.map((a) => ({ artist: a.name, topSongs: topSongs(tally, a, 3).filter((t) => t.votes > 0) }));
+  if (auto) {
+    const next = nextAct(sim.minute);
+    f.program = { now: currentAct(sim.minute).label, next };
+  }
   return f;
 }
 
@@ -167,10 +205,12 @@ let last = performance.now(), lastMinute = -1;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  applySchedule();
   sim.step(dt);
   const minute = Math.floor(sim.minute);
   if (minute !== lastMinute) {
     lastMinute = minute;
+    updateProgram();
     lastSnap = snapshot(sim);
     metrics.push(lastSnap);
     updatePanel(lastSnap, metrics.facts());

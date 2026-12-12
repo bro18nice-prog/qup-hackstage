@@ -65,6 +65,7 @@ web/
   css/style.css
   js/config.js      zone, camere, artiști, setări  ← aici se configurează un festival nou
   js/sim.js         simularea mulțimii + camerele virtuale
+  js/schedule.js    programul automat al serii, numărul de oameni, incidentele de test
   js/metrics.js     indicatorii (densitate, vârfuri, retenție, fluxuri, cozi)
   js/insights.js    LLM local + verificarea cifrelor + reguli de rezervă
   js/votes.js       vot (Supabase sau local)
@@ -76,6 +77,17 @@ python/
 supabase/schema.sql
 tests/smoke.mjs     node tests/smoke.mjs
 ```
+
+## Programul automat și incidentele de test
+
+Seara rulează singură de la 20:00 (`SCHEDULE` în `config.js`): Artist C 20:30, pauză 21:15, Artist B 21:40, pauză 22:20, Artist A 22:45. Numărul de oameni crește pe parcursul serii (`CROWD_CURVE`).
+
+Trei incidente de test (`INCIDENTS`), pe care AI-ul NU le primește și trebuie să le descopere din cifre:
+- 20:50 val de sosiri la intrare → alertă la Intrare
+- 21:50 happy hour la bar → coadă la Bar central
+- 23:10 problemă de sunet la Scena principală → retenția la Artist A scade, flux spre bar
+
+Un buton de scenariu apăsat de mână trece pe control manual. „Reia seara de la 20:00” repornește tot.
 
 ## Formatul datelor (simulare → dashboard → LLM)
 

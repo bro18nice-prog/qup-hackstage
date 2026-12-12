@@ -59,7 +59,8 @@ export function createMetrics() {
 
     const artistId = MODE_ARTIST[snap.mode];
     if (!current || current.artistId !== artistId) {
-      if (current) closeSet(snap);
+      // Setul se închide cu ultimul minut în care încă rula, nu cu primul minut de după.
+      if (current) closeSet(prev || snap);
       if (artistId) {
         const a = artistById(artistId);
         current = {

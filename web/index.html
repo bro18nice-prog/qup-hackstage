@@ -20,21 +20,31 @@
       <div>
         <div class="time" id="clock">20:00</div>
         <div class="muted" id="scenario">Program normal</div>
+        <div class="muted" id="next"></div>
       </div>
     </div>
   </header>
 
   <main>
     <section class="controls" aria-label="Scenarii">
+      <label class="slider auto"><input id="auto" type="checkbox" checked> Program automat</label>
+      <button id="restart">Reia seara de la 20:00</button>
+      <span class="sep"></span>
       <button data-mode="normal" aria-pressed="true">Program normal</button>
-      <button data-mode="A" aria-pressed="false">Concert Artist A</button>
+      <button data-mode="C" aria-pressed="false">Concert Artist C</button>
       <button data-mode="B" aria-pressed="false">Concert Artist B</button>
+      <button data-mode="A" aria-pressed="false">Concert Artist A</button>
       <button data-mode="P" aria-pressed="false">Pauză</button>
       <span class="sep"></span>
       <label class="slider">Viteză <input id="speed" type="range" min="1" max="6" step="1" value="2"> <span id="speedVal">2x</span></label>
-      <label class="slider">Mulțime <input id="crowd" type="range" min="100" max="400" step="20" value="240"> <span id="crowdVal">12.000</span></label>
+      <label class="slider">Mulțime <input id="crowd" type="range" min="60" max="400" step="1" value="120"> <span id="crowdVal">6.000</span></label>
       <label class="slider"><input id="cones" type="checkbox" checked> Câmpul camerelor</label>
     </section>
+
+    <div class="incident" id="incident" hidden>
+      <strong>Incident de test (simulat):</strong> <span id="incidentText"></span>
+      <span class="muted">AI-ul nu primește această informație, trebuie să-l descopere din cifre.</span>
+    </div>
 
     <section class="grid">
       <div class="card">
