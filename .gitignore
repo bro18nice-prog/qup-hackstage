@@ -14,3 +14,4 @@ server/.qup-secret
 web/data/live_frame.jpg
 web/data/*.tmp.jpg
 python/video/sursa.txt
+web/data/server-check.txt

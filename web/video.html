@@ -131,40 +131,39 @@
       });
     }
 
-    // Datele vin de la python/detect.py, care scrie în web/data/ pe laptop. Online (Vercel) nu există:
-    // acolo nu cerem nimic și arătăm unde rulează analiza.
+    // Datele vin de la python/detect.py pe laptop. Online (Vercel) nu există: acolo nu cerem nimic
+    // și arătăm unde rulează analiza.
     const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)?$/.test(location.hostname);
-    // Pe laptop, cât timp scriptul nu rulează, fișierul lipsește. Cu „py -m http.server” ne uităm întâi în lista
-    // folderului data/ (fără 404 în consolă); cu alt server întrebăm direct, dar rar.
-    let listing = null; // null = încă nu știm; true = serverul arată lista folderului; false = nu o arată
-    async function fileExists() {
-      if (listing === false) return true;
-      try {
-        const r = await fetch('data/?t=' + Date.now(), { cache: 'no-store' });
-        const html = r.ok && (r.headers.get('content-type') || '').includes('text/html') ? await r.text() : '';
-        listing = html.includes('Directory listing for');
-        return listing ? html.includes('live_counts.json') : true;
-      } catch { listing = false; return true; }
-    }
+    // Cât timp camera nu trimite (fișierul lipsește: 404), întrebăm mai rar, ca să nu umplem consola.
+    const BASES = ['', 'http://localhost:5174/'];
+    let base = '';
     let misses = 0;
     async function poll() {
       let ok = false;
       try {
-        if (!(await fileExists())) throw new Error();
-        const res = await fetch(SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
+        // Datele vin de la serverul paginii sau, dacă lipsesc aici, direct de la analiză (portul 5174).
+        let data = null;
+        for (const b of [base, ...BASES.filter((x) => x !== base)]) {
+          try {
+            const res = await fetch(b + SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) continue;
+            data = await res.json();
+            base = b;
+            break;
+          } catch {}
+        }
+        if (!data) throw new Error();
         const age = Date.now() / 1000 - (data.timestamp || 0);
-        if (age > 10) throw new Error();
+        if (age > 30) throw new Error();
         last = data;
         $('help').hidden = true;
         $('rec').hidden = false;
         $('frame').hidden = false; $('empty').hidden = true; $('det').hidden = false;
-        $('frame').src = 'data/live_frame.jpg?t=' + Date.now();
+        $('frame').src = base + 'data/live_frame.jpg?t=' + Date.now();
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
         $('source').textContent = data.source || '';
-        $('det').textContent = data.detector === 'yolo' ? 'Detector YOLO' : 'Detector OpenCV (HOG)';
+        $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Cameră de sus (OpenCV)', hog: 'Detector OpenCV (HOG)' })[data.detector] || data.detector;
         $('kNow').textContent = data.detected;
         $('kFps').textContent = String(data.fps).replace('.', ',');
         const zs = Object.entries(data.zones || {});
@@ -189,7 +188,7 @@
         $('status').textContent = 'Camera nu trimite date';
       }
       misses = ok ? 0 : misses + 1;
-      setTimeout(poll, ok ? 1000 : listing === false ? Math.min(15000, 5000 + misses * 1000) : 2000);
+      setTimeout(poll, ok ? 1000 : Math.min(10000, 2000 + misses * 1000));
     }
     size();
     if (LOCAL) poll();
