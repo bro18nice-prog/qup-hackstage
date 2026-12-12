@@ -1,0 +1,81 @@
+{
+  "voce": {
+    "s1": {
+      "f": "voce-en-s1.mp3",
+      "ms": 5944
+    },
+    "s2": {
+      "f": "voce-en-s2.mp3",
+      "ms": 7941
+    },
+    "s3": {
+      "f": "voce-en-s3.mp3",
+      "ms": 5433
+    },
+    "s4": {
+      "f": "voce-en-s4.mp3",
+      "ms": 5387
+    },
+    "s5": {
+      "f": "voce-en-s5.mp3",
+      "ms": 8591
+    },
+    "s6": {
+      "f": "voce-en-s6.mp3",
+      "ms": 5108
+    },
+    "s7": {
+      "f": "voce-en-s7.mp3",
+      "ms": 4830
+    },
+    "s8": {
+      "f": "voce-en-s8.mp3",
+      "ms": 5480
+    },
+    "s9": {
+      "f": "voce-en-s9.mp3",
+      "ms": 4505
+    },
+    "s10": {
+      "f": "voce-en-s10.mp3",
+      "ms": 11146
+    },
+    "s11": {
+      "f": "voce-en-s11.mp3",
+      "ms": 2833
+    }
+  },
+  "sfx": {
+    "tranzitie": {
+      "f": "sfx-tranzitie.mp3",
+      "ms": 800
+    },
+    "public": {
+      "f": "sfx-public.mp3",
+      "ms": 2480
+    },
+    "impact": {
+      "f": "sfx-impact.mp3",
+      "ms": 1600
+    },
+    "alerta": {
+      "f": "sfx-alerta.mp3",
+      "ms": 800
+    },
+    "tap": {
+      "f": "sfx-tap.mp3",
+      "ms": 480
+    },
+    "succes": {
+      "f": "sfx-succes.mp3",
+      "ms": 1000
+    }
+  },
+  "vocea": "IKne3meq5aSn9XLyUdCD",
+  "model": "eleven_multilingual_v2",
+  "muzica": {
+    "f": "muzica.mp3",
+    "vol": 0.14,
+    "ms": 22000
+  }
+}

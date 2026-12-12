@@ -4,25 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Crowd Analytics · Start</title>
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
     /* Loc sub ultimul card pentru butonul „Ecrane” din colț. */
     main { padding-bottom: 96px; }
     .hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-    .tile { display: block; text-decoration: none; color: var(--text); background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; transition: border-color .15s cubic-bezier(.23, 1, .32, 1), transform .15s cubic-bezier(.23, 1, .32, 1); }
-    @media (hover: hover) { .tile:hover { border-color: var(--violet); transform: translateY(-2px); } }
+    /* Pitch + cele 4 demo-uri pe un singur rând la 1280 (nu 4 + unul rămas singur). */
+    .hub-demo { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    .tile { display: block; text-decoration: none; color: var(--text); background: var(--n-card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; transition: border-color .15s cubic-bezier(.23, 1, .32, 1), transform .15s cubic-bezier(.23, 1, .32, 1); }
+    @media (hover: hover) and (pointer: fine) { .tile:hover { border-color: rgba(255, 79, 163, .5); transform: translateY(-2px); } }
     .tile:active { transform: scale(.98); }
     @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover, .tile:active { transform: none; } }
-    .tile h4 { font-size: 16px; margin-bottom: 6px; }
+    .tile h2 { font-size: 16px; margin-bottom: 6px; }
     .tile p { font-size: 14px; color: var(--muted); line-height: 1.5; }
-    .tile .k { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--green); margin-bottom: 8px; }
-    .tile.main { border-color: rgba(167, 139, 250, .5); }
+    .tile .k { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--n-dim); margin-bottom: 8px; }
+    .tile.main { border-color: var(--n-line-2); }
     .grp { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 8px 0 -4px; }
     ol.demo { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
-    ol.demo b { color: var(--violet); }
+    ol.demo b { color: var(--n-ink); font-weight: 600; }
+    .tile:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
+    code.f { font: 600 14px/1.4 var(--n-font); color: var(--n-ink); }
   </style>
 </head>
-<body>
+<body class="noapte">
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
@@ -31,29 +37,30 @@
     <span class="privacy">Fără fețe · fără identificare · doar numere</span>
   </header>
   <main>
-    <section class="hub">
-      <a class="tile main" href="slides.html"><div class="k">Pitch</div><h4>Slide-uri</h4><p>4 minute. F pentru tot ecranul, săgeți pentru navigare, T pentru cronometru.</p></a>
-      <a class="tile main" href="index.html"><div class="k">Demo 1 · produsul principal</div><h4>Camere: simulare și măsuri</h4><p>Harta, camerele care numără, alertele, concluziile din cifre, „+ Bar nou / + Umbrele”.</p></a>
-      <a class="tile main" href="video.html"><div class="k">Demo 2</div><h4>Camere: video real</h4><p>Imagine estompată, doar puncte și numere.</p></a>
-      <a class="tile" href="panou.html"><div class="k">Demo 3</div><h4>Panoul organizatorului</h4><p>Cozi, bani, agentul care propune, omul care aprobă.</p></a>
-      <a class="tile" href="scena.html"><div class="k">Demo 4</div><h4>Vot pentru DJ</h4><p>Publicul votează piesele DJ-ului înainte de set; DJ-ul vede clasamentul. Telefonul: <span style="color:var(--violet)">encore.html</span>, DJ-ul: <span style="color:var(--violet)">artist.html</span>.</p></a>
+    <section class="hub hub-demo">
+      <a class="tile main" href="slides.html"><div class="k">Pitch</div><h2>Slide-uri</h2><p>4 minute. F pentru tot ecranul, săgeți pentru navigare, T pentru cronometru.</p></a>
+      <a class="tile main" href="index.html"><div class="k">Demo 1 · produsul principal</div><h2>Camere: simulare și măsuri</h2><p>Harta, camerele care numără, alertele, concluziile din cifre, „+ Bar nou / + Umbrele”.</p></a>
+      <a class="tile main" href="video.html"><div class="k">Demo 2</div><h2>Camere: video real</h2><p>Mai multe camere deodată, imagine estompată, doar puncte și numere.</p></a>
+      <a class="tile" href="panou.html"><div class="k">Demo 3</div><h2>Panoul organizatorului</h2><p>Cozi, zone pline și goale, QUP propune, omul aprobă de pe telefon.</p></a>
+      <a class="tile" href="scena.html"><div class="k">Demo 4</div><h2>Vot pentru DJ</h2><p>Publicul votează piesele DJ-ului înainte de set; DJ-ul vede clasamentul. Telefonul: <code class="f">encore.html</code>, DJ-ul: <code class="f">artist.html</code>.</p></a>
     </section>
     <div class="grp">Alte ecrane</div>
     <section class="hub">
-      <a class="tile" href="demo.html"><h4>Înainte de pitch</h4><p>Bifele de verificare și „Resetează tot”.</p></a>
-      <a class="tile" href="artist.html"><h4>Panoul DJ-ului</h4><p>Pune 10–20 de piese, deschide votul, vede clasamentul.</p></a>
-      <a class="tile" href="aprobare.html"><h4>Aprobare pe telefon</h4><p>Omul aprobă sau refuză propunerile agentului.</p></a>
-      <a class="tile" href="echipa.html"><h4>Raportul echipei artistului</h4><p>După concert: publicul, piesele, votul dinainte de set, fanii noi.</p></a>
-      <a class="tile" href="zona.html"><h4>Cozi acum</h4><p>Unde e coada cea mai scurtă.</p></a>
-      <a class="tile" href="energometru.html"><h4>Energometrul</h4><p>Energia sălii, doar ca cifră.</p></a>
+      <a class="tile" href="film.html"><h2>QUP într-un minut</h2><p>Video-ul de prezentare, cu voce: rulează singur. Spațiu = pauză, F = tot ecranul, M = fără sunet. În engleză: <code>film.html?voce=en</code>.</p></a>
+      <a class="tile" href="demo.html"><h2>Înainte de pitch</h2><p>Bifele de verificare și „Resetează tot”.</p></a>
+      <a class="tile" href="artist.html"><h2>Panoul DJ-ului</h2><p>Pune 10–20 de piese, deschide votul, vede clasamentul.</p></a>
+      <a class="tile" href="aprobare.html"><h2>Aprobare pe telefon</h2><p>Omul aprobă sau refuză propunerile agentului.</p></a>
+      <a class="tile" href="echipa.html"><h2>Raportul echipei artistului</h2><p>După concert: publicul, piesele, votul dinainte de set, fanii noi.</p></a>
+      <a class="tile" href="zona.html"><h2>Cozi acum</h2><p>Unde e coada cea mai scurtă.</p></a>
+      <a class="tile" href="energometru.html"><h2>Energometrul</h2><p>Energia sălii, doar ca cifră.</p></a>
     </section>
     <section class="card">
       <h3>Demo-ul în 4 minute</h3>
       <ol class="demo">
-        <li><b>0:00 Deschiderea și problema (40 s).</b> <a href="slides.html" style="color:var(--violet)">Slide-urile</a>: festivalurile decid aglomerarea, barurile și programul după intuiție.</li>
+        <li><b>0:00 Deschiderea și problema (40 s).</b> <a href="slides.html" style="color:var(--n-acc)">Slide-urile</a>: festivalurile decid aglomerarea, barurile și programul după intuiție.</li>
         <li><b>0:40 Camerele (60 s).</b> Simularea, „Sari la 23:07”: problema de sunet, publicul pleacă spre bar, sistemul o vede din cifre. Apoi „+ Bar nou” sau „+ Umbrele” și efectul.</li>
-        <li><b>1:40 Video real (20 s).</b> Imagine estompată, doar puncte și numere.</li>
-        <li><b>2:00 Panoul lui Selly (40 s).</b> Agentul propune, juratul aprobă de pe telefon.</li>
+        <li><b>1:40 Video real (20 s).</b> Mai multe camere deodată; imagine estompată, doar puncte și numere.</li>
+        <li><b>2:00 Panoul lui Shelly (40 s).</b> O zonă plină, alta goală: QUP propune meet &amp; greet sau reduceri la bar în zona goală; juratul aprobă de pe telefon.</li>
         <li><b>2:40 Votul pentru DJ (35 s).</b> Înainte de set, publicul votează piesele DJ-ului; DJ-ul vede clasamentul pe panoul lui.</li>
         <li><b>3:15 Intimitatea, prețul, pilotul (45 s).</b></li>
       </ol>

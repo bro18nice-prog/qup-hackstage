@@ -2,7 +2,7 @@
   "name": "qup-intreaba",
   "private": true,
   "type": "module",
-  "description": "Serverul care ține cheia Claude pentru „Întreabă” din panoul lui Selly.",
+  "description": "Serverul care ține cheia Claude pentru „Întreabă” din panoul lui Shelly.",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs"
   },

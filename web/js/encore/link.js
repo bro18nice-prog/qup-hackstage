@@ -3,7 +3,7 @@
 // Mod local (fără server): stare în localStorage + BroadcastChannel între taburi.
 // Mod server: adresele din contract (shared/contract.md). Același API în ambele moduri.
 import { ENCORE } from './settings.js';
-import { MODE, rpc, adminKey } from './backend.js';
+import { MODE, rpc, adminKey, timeout } from './backend.js';
 
 const STATE_KEY = 'qup-encore-state';
 const VOTES_KEY = 'qup-encore-votes';
@@ -132,13 +132,26 @@ export function createLocal() {
   return api;
 }
 
+// Cel mult o cerere de rezultate pe drum și una la rând după ea. Pe date mobile lente, întrebările
+// de la câteva secunde nu se mai adună, iar un răspuns vechi nu mai poate veni după unul nou
+// (altfel ecranul ar sări înapoi, de ex. din „setul a început” în „vot deschis”).
+export function coalesce(fn) {
+  let cur = null, queued = null;
+  const run = () => (cur = Promise.resolve().then(fn).finally(() => { cur = null; }));
+  return () => {
+    if (!cur) return run();
+    if (!queued) queued = cur.catch(() => {}).then(() => { queued = null; return run(); });
+    return queued;
+  };
+}
+
 // ---------- mod server (contractul din shared/contract.md) ----------
 function createRemote(base, live) {
   const listeners = new Set();
   let last = null, offset = 0;
   const notify = () => listeners.forEach((cb) => cb());
-  const get = (p) => fetch(base + p, { cache: 'no-store' }).then((r) => r.json());
-  const post = (p, body, headers = {}) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }).then((r) => r.json());
+  const get = (p) => fetch(base + p, { cache: 'no-store', signal: timeout() }).then((r) => { if (!r.ok && r.status >= 500) throw new Error('server ' + r.status); return r.json(); });
+  const post = (p, body, headers = {}) => fetch(base + p, { method: 'POST', signal: timeout(), headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }).then((r) => r.json());
   // Ecranele mari: SSE. Telefoanele: întreabă la câteva secunde (mai ieftin pentru server).
   if (live && 'EventSource' in window) {
     try {
@@ -148,12 +161,13 @@ function createRemote(base, live) {
     } catch { /* rămâne întrebarea periodică */ }
   }
   setInterval(notify, ENCORE.pollSec * 1000);
+  const results = coalesce(() => get('/api/results'));
   return {
     mode: 'server',
     // Ora serverului (după serverNow), ca votul să poarte ora corectă chiar dacă ceasul telefonului e decalat.
     now() { return Date.now() + offset; },
-    async state() { last = (await get('/api/results')).state; return last; },
-    async results() { const r = await get('/api/results'); last = r.state; return r; },
+    async state() { last = (await results()).state; return last; },
+    async results() { const r = await results(); last = r.state; return r; },
     on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async serverNow() {
       // 3 cereri scurte; o păstrăm pe cea mai rapidă (cea mai mică întârziere).
@@ -185,11 +199,12 @@ function createSupabase(live) {
   let offset = 0;
   const notify = () => listeners.forEach((cb) => cb());
   setInterval(notify, live ? 1000 : ENCORE.pollSec * 1000);
+  const results = coalesce(() => rpc('qup_results'));
   return {
     mode: 'supabase',
     now() { return Date.now() + offset; },
-    async state() { return (await rpc('qup_results')).state; },
-    async results() { return rpc('qup_results'); },
+    async state() { return (await results()).state; },
+    async results() { return results(); },
     on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async serverNow() {
       let best = null;
@@ -222,20 +237,30 @@ export function createLink({ live = false } = {}) {
 }
 
 // ---------- coada telefonului: votul se scrie întâi aici, apoi se trimite ----------
+// O singură trimitere pe rând (online, revenirea în pagină și reîncercarea pot porni deodată);
+// la final se scot din coadă doar voturile terminate, nu și unul pus în coadă între timp.
 export function createOutbox(link, onUpdate = () => {}) {
   const list = () => read(OUTBOX_KEY, []);
-  async function flush() {
+  async function flushOnce() {
     const items = list();
     if (!items.length) return;
-    const keep = [];
+    const done = new Set();
     for (const v of items) {
-      const r = await link.submit(v);
-      if (r.ok) onUpdate({ voteId: v.voteId, status: 'trimis' });
-      else if (r.final) onUpdate({ voteId: v.voteId, status: 'respins', error: r.error });
-      else keep.push(v);
+      let r;
+      try { r = await link.submit(v); } catch { r = { ok: false, final: false }; }
+      if (r.ok) { done.add(v.voteId); onUpdate({ voteId: v.voteId, status: 'trimis' }); }
+      else if (r.final) { done.add(v.voteId); onUpdate({ voteId: v.voteId, status: 'respins', error: r.error }); }
+      else onUpdate({ voteId: v.voteId, status: 'asteapta' });
     }
+    const keep = list().filter((v) => !done.has(v.voteId));
     write(OUTBOX_KEY, keep);
     onUpdate({ pending: keep.length });
+  }
+  let running = null, again = false;
+  function flush() {
+    if (running) { again = true; return running; }
+    running = (async () => { do { again = false; await flushOnce(); } while (again); })().finally(() => { running = null; });
+    return running;
   }
   window.addEventListener('online', flush);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
@@ -243,12 +268,15 @@ export function createOutbox(link, onUpdate = () => {}) {
   flush();
   return {
     pending: () => list().length,
-    async cast(round, option, ticket) {
+    sending: () => !!running,
+    flush,
+    // onQueued(v) rulează imediat după ce votul e pe telefon, înainte de trimitere (ecranul arată „Ai votat” pe loc).
+    cast(round, option, ticket, onQueued = () => {}) {
       const v = { voteId: uuid(), round, option, device: deviceId(), castAt: link.now ? link.now() : Date.now(), ticket };
       write(OUTBOX_KEY, [...list(), v]);
+      onQueued(v);
       onUpdate({ voteId: v.voteId, status: 'salvat' });
-      await flush();
-      return v;
+      return { vote: v, sent: flush() };
     },
   };
 }

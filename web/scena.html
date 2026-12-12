@@ -4,40 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Votul pentru DJ · ecranul de scenă · QUP</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
     /* Finisajul ecranului de proiector: lizibil din fundul sălii, pe 4:3 și pe 16:9.
        Mărimile folosesc min(vw, vh), ca să încapă pe ambele formate. Doar aspect; logica e mai jos. */
-    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+0218-021B, U+1E00-1E9F; }
-    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
-    :root { --st-text: "Archivo", system-ui, sans-serif; --st-soft: #c8c8c0; --st-ease: cubic-bezier(.16, 1, .3, 1); }
-    body[data-kiosk] { font-family: var(--st-text); min-height: 100vh; background: radial-gradient(110% 80% at 0% 100%, rgba(0, 255, 0, .07), transparent 60%), var(--e-bg); }
+    /* Tema Noapte (negru + roz, Archivo) din css/tema-noapte.css. Textul secundar e mai deschis decât în panouri
+       (#d4d4dc, 13:1), fiindcă proiectorul spală contrastul. */
+    :root { --st-soft: #d4d4dc; --st-ease: cubic-bezier(.16, 1, .3, 1); }
+    body[data-kiosk] { font-family: var(--n-font); min-height: 100vh; background: radial-gradient(110% 80% at 0% 100%, rgba(255, 79, 163, .09), transparent 60%), var(--e-bg); }
     ::selection { background: var(--e-acc); color: var(--e-acc-ink); }
     .st { gap: 5vw; padding: 7vh 6vw 13vh; }
     #main { min-width: 0; }
 
-    /* Artistul, deasupra titlului: clar, cu punctul verde de „în direct”. */
-    .st-kicker { display: flex; align-items: center; gap: .65em; font-family: var(--st-text); font-weight: 600; font-size: clamp(18px, min(2vw, 3.2vh), 38px); letter-spacing: .16em; color: var(--st-soft); margin-bottom: 3vh; }
+    /* Artistul, deasupra titlului: clar, cu punctul roz de „în direct”. */
+    .st-kicker { display: flex; align-items: center; gap: .65em; font-family: var(--n-font); font-weight: 600; font-size: clamp(18px, min(2vw, 3.2vh), 38px); letter-spacing: .16em; color: var(--st-soft); margin-bottom: 3vh; }
     .st-kicker::before { content: ""; flex: none; width: .55em; height: .55em; border-radius: 50%; background: var(--e-acc); }
 
     /* Titlul: mare pe ambele formate; rândurile mai aerisite, ca virgula din Ș/Ț să nu atingă rândul următor. */
-    .st-title { font-size: clamp(56px, min(10.5vw, 17vh), 230px); line-height: 1; letter-spacing: 0; text-wrap: balance; }
-    .st-count { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1; font-size: clamp(30px, min(3.8vw, 6.4vh), 80px); color: var(--st-soft); }
+    .st-title { font-size: clamp(52px, min(8.4vw, 15vh), 200px); line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; }
+    .st-count { font-family: var(--n-font); font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; font-size: clamp(28px, min(3.4vw, 6vh), 72px); color: var(--st-soft); }
     .st-count b { color: var(--e-acc); }
     .st-clock { font-size: clamp(110px, min(16vw, 30vh), 360px); letter-spacing: -.01em; }
     .st-clock::after { content: "s"; font-size: .3em; margin-left: .06em; color: var(--e-dim); letter-spacing: 0; }
 
     /* Codul QR: mai mare, cu legenda citibilă de departe. */
     .st-qr { width: clamp(220px, min(32vw, 58vh), 540px); padding: clamp(12px, 1.4vw, 22px); border-radius: clamp(16px, 1.6vw, 28px); box-shadow: 0 2vh 6vh -2vh rgba(0, 0, 0, .8); }
-    .st-qr-cap { margin-top: 2.6vh; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; font-size: clamp(20px, min(2.3vw, 3.8vh), 44px); color: var(--e-ink); }
+    .st-qr-cap { margin-top: 2.6vh; font-family: var(--n-font); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; font-size: clamp(20px, min(2.3vw, 3.8vh), 44px); color: var(--e-ink); }
 
     /* Rândul de jos: starea, discretă dar citibilă. */
     .st-status { bottom: 4.5vh; font-size: clamp(16px, min(1.6vw, 2.6vh), 30px); color: var(--st-soft); }
     .st-status { left: 6vw; right: 40vw; }
 
-    /* Dezvăluirea: fiecare rând își umple bara cu procentul lui; câștigătoarea, mare și verde. */
+    /* Dezvăluirea: fiecare rând își umple bara cu procentul lui; câștigătoarea, mare și roz. */
     .reveal { gap: 1.4vh; margin-top: 3.5vh; max-width: 1600px; }
     .rv-row { position: relative; isolation: isolate; grid-template-columns: 1.5em minmax(0, 1fr) auto; gap: 1.6vw; padding: .14em .35em; line-height: 1.05; font-size: clamp(24px, min(3.4vw, 6vh), 80px); }
     .rv-row::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: .1em; background: rgba(255, 255, 255, .1); transform: scaleX(0); transform-origin: left; }
@@ -48,13 +48,13 @@
     .rv-row.win { padding-block: .22em; }
     .rv-row.win span:nth-child(2) { font-size: min(1.4em, 5.4vw, 9.5vh); line-height: .95; }
     .rv-row.win .pct { font-size: 1em; }
-    .rv-row.win::before { background: rgba(0, 255, 0, .16); }
+    .rv-row.win::before { background: color-mix(in srgb, var(--e-acc) 18%, transparent); }
     .rv-row.win .pos { color: var(--e-acc); }
     .rv-row.win::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: .1em; background: var(--e-acc); opacity: 0; }
 
     /* Clasamentul live (vot deschis): rânduri mai mici, bara crește pe loc. */
     /* Locul pentru 6 rânduri e păstrat de la început: când vin voturile, titlul și restul nu sar. */
-    .live-rank { display: grid; gap: .8vh; align-content: start; margin-top: 2.4vh; max-width: 1500px; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; line-height: 1.05; font-size: clamp(20px, min(2.4vw, 4vh), 56px); min-height: calc(6 * 1.29em + 5 * .8vh); }
+    .live-rank { display: grid; gap: .8vh; align-content: start; margin-top: 2.4vh; max-width: 1500px; font-family: var(--n-font); font-weight: 800; text-transform: uppercase; line-height: 1.05; font-size: clamp(20px, min(2.4vw, 4vh), 56px); min-height: calc(6 * 1.29em + 5 * .8vh); }
     .live-rank .rk { border-radius: .1em; padding: .12em .35em; }
     .live-rank .rk-c { grid-template-columns: 1.6em minmax(0, 1fr) 3.4em; gap: 1.4vw; }
     .live-rank .pos { color: var(--st-soft); }
@@ -76,6 +76,10 @@
     #main > * { animation: st-rise 280ms var(--st-ease) both; }
     #main > .st-kicker { animation-name: st-fade; }
     #main > :nth-child(n+3) { animation-delay: 70ms; }
+    /* QR fără cod proaspăt: estompat, ca nimeni să nu scaneze un cod pe cale să expire. */
+    #qrBox .st-qr { transition: opacity 300ms var(--st-ease); }
+    #qrBox.stale .st-qr { opacity: .25; }
+    #qrBox.stale .st-qr-cap { color: var(--e-warn); }
     #side { animation: st-fade 280ms var(--st-ease) both; }
 
     /* Rezultatul la start: rândurile apar de jos în sus, apoi primul loc, cea mai mare mișcare. */
@@ -102,12 +106,12 @@
     }
   </style>
 </head>
-<body data-kiosk>
+<body class="noapte" data-kiosk>
   <main class="st">
     <section id="main" aria-live="polite"></section>
     <aside id="side">
       <div id="qrBox"><div class="st-qr" id="qr" aria-label="Cod QR pentru vot"></div>
-      <p class="st-qr-cap">Scanează · fără aplicație</p></div>
+      <p class="st-qr-cap" id="qrCap">Scanează · fără aplicație</p></div>
     </aside>
   </main>
   <p class="st-status" id="status" role="status"></p>
@@ -125,20 +129,30 @@
     try { offset = (await link.serverNow()) - Date.now(); } catch { }
     const now = () => Date.now() + offset;
 
-    // Codul QR: în modul server se schimbă la 30 s (dovedește că ești în sală); local e fix.
-    let lastUrl = '';
+    // Codul QR: în modul server/Supabase se schimbă la 30 s (dovedește că ești în sală); local e fix.
+    // Dacă cererea codului pică, rămâne codul vechi (e primit încă 90 s); niciodată un QR fără cod,
+    // care ar trimite telefoanele la „Scanează din nou”.
+    let lastUrl = '', qrOkAt = 0;
     async function drawQr() {
       let url = new URL('encore.html', location.href);
       url.searchParams.set('z', zona);
       if (api) {
         // Serverul dă și adresa din rețea: dacă ecranul e deschis pe „localhost”, telefoanele primesc IP-ul laptopului.
-        try { const r = await api.qr(zona); if (r.adresa) url = new URL('encore.html?z=' + encodeURIComponent(zona), r.adresa + '/'); url.searchParams.set('c', r.cod); } catch { }
+        try { const r = await api.qr(zona); if (!r?.cod) throw new Error('fără cod'); if (r.adresa) url = new URL('encore.html?z=' + encodeURIComponent(zona), r.adresa + '/'); url.searchParams.set('c', r.cod); }
+        catch { qrStale(); return; }
       }
+      qrOkAt = Date.now(); qrStale();
       if (url.href === lastUrl) return;
       lastUrl = url.href;
       const c = document.createElement('canvas');
       await QRCode.toCanvas(c, url.href, { margin: 1, width: 600, color: { dark: '#000000', light: '#ffffff' } });
       $('qr').replaceChildren(c);
+    }
+    // Codul vechi expiră după 90 s: după 60 s fără cod nou, QR-ul se estompează și scrie de ce.
+    function qrStale() {
+      const old = !api ? false : !lastUrl || Date.now() - qrOkAt > 60_000;
+      $('qrBox').classList.toggle('stale', old);
+      $('qrCap').textContent = old ? (lastUrl ? 'Codul se reîncarcă…' : 'Se încarcă codul…') : 'Scanează · fără aplicație';
     }
 
     // Un ecran se pune în pagină doar când se schimbă (cheia lui); altfel se actualizează pe loc
@@ -160,8 +174,9 @@
 
     // Româna: 1 vot, 2–19 voturi, 20+ „de voturi” (101 voturi, 120 de voturi).
     const de = (n) => n === 0 || n % 100 === 0 || n % 100 >= 20;
-    const votes = (n) => `<b>${n}</b> ${n === 1 ? 'vot' : de(n) ? 'de voturi' : 'voturi'}`;
-    const people = (n) => n === 1 ? '<b class="tick">1</b> om a votat' : `<b class="tick">${n}</b> ${de(n) ? 'de oameni au' : 'oameni au'} votat`;
+    const fmt = (n) => Number(n).toLocaleString('ro-RO'); // 5.000, ca pe panoul DJ-ului
+    const votes = (n) => `<b>${fmt(n)}</b> ${n === 1 ? 'vot' : de(n) ? 'de voturi' : 'voturi'}`;
+    const people = (n) => n === 1 ? '<b class="tick">1</b> om a votat' : `<b class="tick">${fmt(n)}</b> ${de(n) ? 'de oameni au' : 'oameni au'} votat`;
     const MAX_LIVE = 6;
     function liveRank(s) {
       const box = $('lr'); if (!box) return;
@@ -186,7 +201,7 @@
         key = 'idle|' + (s?.artist || '');
         status = s ? `Lista e gata: ${s.options.length} piese. Votul se deschide în curând.` : 'Așteptăm lista DJ-ului.';
       } else if (ph === 'vot') {
-        html = `<p class="st-kicker"><span>${esc(s.artist || 'DJ')} · votul e deschis</span></p><h1 class="cond st-title" style="font-size:clamp(44px, min(6vw, 9.5vh), 150px)">Ce vreți<br>să <span class="acc">auziți?</span></h1>
+        html = `<p class="st-kicker"><span>${esc(s.artist || 'DJ')} · votul e deschis</span></p><h1 class="cond st-title" style="font-size:clamp(40px, min(5vw, 8.5vh), 130px)">Ce vreți<br>să <span class="acc">auziți?</span></h1>
           <p class="st-count num" data-live>${res.total ? people(res.total) : 'Fiți primii care votează'}</p>
           <div class="live-rank" id="lr"></div>
           <p class="lv-more" data-live>${(() => { const on = Math.min(MAX_LIVE, Object.values(res.counts).filter((n) => n > 0).length), rest = s.options.length - on; return res.total && rest > 0 ? `+ încă ${rest} ${rest === 1 ? 'piesă' : 'piese'} pe telefon · votul ține până începe setul` : `${s.options.length} piese din care DJ-ul poate cânta`; })()}</p>`;
@@ -200,7 +215,9 @@
       if (ph === 'vot') { liveRank(s); bump(); } else lastTotal = null;
       finish(status);
     }
-    function finish(status) { $('status').textContent = status; }
+    // Fără legătură: ecranul păstrează ce arăta și spune discret, jos, că reîncearcă.
+    let fails = 0;
+    function finish(status) { const t = fails >= 3 ? 'Reconectare la server… ecranul arată ultimele date primite.' : status; if ($('status').textContent !== t) $('status').textContent = t; }
 
     // Rezultatul la start: de la ultimul loc spre primul; primul loc la final, mare.
     const MAX_RESULT = 5; // pe ecranul mare primele 5; lista întreagă e pe panoul DJ-ului și pe telefoane
@@ -227,7 +244,7 @@
     }
 
     async function refresh() {
-      try { res = await link.results(); } catch { }
+      try { res = await link.results(); fails = 0; } catch { fails++; }
       render();
     }
     link.on(refresh);

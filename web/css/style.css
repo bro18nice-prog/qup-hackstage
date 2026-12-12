@@ -1,4 +1,8 @@
+/* Fontul comun: Archivo, local (același ca în css/tema-noapte.css), cu diacriticele românești (ș, ț, ă). */
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
+  --font: "Archivo", system-ui, sans-serif;
   --bg: #070b18;
   --panel: #0f1629;
   --panel-2: #141d36;
@@ -12,11 +16,13 @@
   --radius: 14px;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
 body { background: radial-gradient(1200px 600px at 80% -10%, rgba(139, 92, 246, .18), transparent 60%), radial-gradient(900px 500px at -10% 10%, rgba(46, 230, 166, .08), transparent 60%), var(--bg); min-height: 100vh; }
 h1, h2, h3, h4, p { margin: 0; }
 button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background .15s, border-color .15s; }
-button:hover { border-color: rgba(167, 139, 250, .5); }
+@media (hover: hover) { button:hover { border-color: rgba(167, 139, 250, .5); } }
+/* Pe ecran tactil (telefon, tabletă) butoanele au cel puțin 44 px, ca să nimerești din prima. */
+@media (pointer: coarse) { button, details.manual summary { min-height: 44px; } details.manual summary { display: inline-flex; align-items: center; } }
 button[aria-pressed="true"] { background: rgba(167, 139, 250, .18); border-color: var(--violet); color: #fff; }
 button:disabled { opacity: .6; cursor: wait; }
 button.primary { background: var(--violet); border-color: var(--violet); color: #0b0820; font-weight: 600; }
@@ -187,3 +193,32 @@ details.manual { margin-left: auto; }
 details.manual summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; list-style: none; }
 details.manual[open] { flex-basis: 100%; }
 details.manual[open] summary { margin-bottom: 10px; display: inline-block; }
+
+/* ===== Tema Noapte (css/tema-noapte.css) pe paginile cu <body class="noapte">: negru + roz, fără violet.
+   Variabilele vechi trec pe --n-*; verdele, galbenul și roșul rămân doar pentru stări (densitate, alerte).
+   Paginile fără .noapte (screen.html, vote.html) rămân cum erau. */
+body.noapte {
+  --bg: var(--n-bg); --panel: var(--n-card); --panel-2: var(--n-card-2); --line: var(--n-line); --text: var(--n-ink); --muted: var(--n-dim);
+  --violet: var(--n-acc); --green: var(--n-good); --amber: var(--n-warn); --red: var(--n-bad); --font: var(--n-font);
+  background: var(--n-bg);
+}
+body.noapte ::selection { background: var(--n-acc); color: var(--n-acc-ink); }
+html:has(body.noapte) { scrollbar-color: #2a2a30 transparent; }
+body.noapte .log { scrollbar-color: #2a2a30 transparent; }
+/* Butoanele fără clasa comună (rămase în pagini vechi) urmează tot tema: pastilă, roz doar când sunt alese. */
+body.noapte button:not([class*="n-btn"]):not(.cam):not(.x) { border-radius: 999px; }
+@media (hover: hover) { body.noapte button:not([class*="n-btn"]):hover { border-color: rgba(255, 79, 163, .5); } }
+body.noapte button[aria-pressed="true"]:not([class*="n-btn"]) { background: var(--n-acc); border-color: var(--n-acc); color: var(--n-acc-ink); }
+body.noapte button.primary:not([class*="n-btn"]) { background: var(--n-acc); border-color: var(--n-acc); color: var(--n-acc-ink); }
+body.noapte .logo { background: var(--n-acc); }
+body.noapte .tag { background: var(--n-acc-bg); color: var(--n-acc); }
+body.noapte .song.checked { background: var(--n-acc-bg); }
+body.noapte .toast { background: var(--n-card-2); }
+/* Butoanele comune în rândurile de control: aceeași înălțime ca restul. */
+body.noapte .controls .n-btn-2, body.noapte .controls .n-btn { flex: none; }
+/* Verdele rămâne doar pentru stări (densitate mică, „ok”, creștere); restul devine neutru sau roz.
+   :where() = aceeași greutate ca regula din pagină, deci o pagină care își alege singură culoarea (video.html) o păstrează. */
+:where(body.noapte) .privacy { color: var(--n-dim); border-color: var(--n-line-2); }
+:where(body.noapte) .cam-name { color: var(--n-ink); }
+:where(body.noapte) .ins .act { color: var(--n-ink); }
+:where(body.noapte) .pill.live { background: var(--n-acc-bg); color: var(--n-acc); }

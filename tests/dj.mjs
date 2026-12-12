@@ -84,8 +84,38 @@ console.log('DJ: paginile (14px, ecranul fără cod) sunt în regulă.');
     assert.equal((await L.admin('norocos')).ok, false, 'local: comanda veche de tragere e necunoscută');
     await L.admin('reset');
   }
+  // Coada telefonului: trimiteri pornite deodată (online + revenire în pagină + reîncercare) trimit votul o singură dată,
+  // iar un vot fără semnal rămâne în coadă și pleacă la revenire.
+  {
+    globalThis.document = { addEventListener() {}, hidden: false };
+    const { createOutbox } = await import('../web/js/encore/link.js');
+    let calls = 0, online = false;
+    const seen = [];
+    const fake = { submit: async (v) => { calls++; await new Promise((r) => setTimeout(r, 5)); return online ? { ok: true } : { ok: false, final: false }; } };
+    const SI = globalThis.setInterval; globalThis.setInterval = () => 0; // reîncercarea periodică ar ține testul pornit
+    const ob = createOutbox(fake, (u) => u.status && seen.push(u.status));
+    globalThis.setInterval = SI;
+    const { sent } = ob.cast('r1', 'X', null);
+    await sent;
+    assert.equal(ob.pending(), 1, 'fără semnal: votul rămâne pe telefon');
+    online = true; calls = 0;
+    await Promise.all([ob.flush(), ob.flush(), ob.flush()]);
+    assert.equal(calls, 1, 'trei trimiteri deodată = un singur vot trimis');
+    assert.equal(ob.pending(), 0);
+    assert.ok(seen.includes('trimis'));
+    delete globalThis.document;
+  }
+  // Cereri de rezultate: cel mult una pe drum + una la rând; răspunsurile vin în ordine.
+  {
+    const { coalesce } = await import('../web/js/encore/link.js');
+    let n = 0, live = 0, maxLive = 0;
+    const slow = coalesce(async () => { live++; maxLive = Math.max(maxLive, live); const k = ++n; await new Promise((r) => setTimeout(r, 10)); live--; return k; });
+    const got = await Promise.all([slow(), slow(), slow(), slow()]);
+    assert.equal(maxLive, 1, 'niciodată două cereri deodată');
+    assert.deepEqual(got, [1, 2, 2, 2], 'cererile cerute în timpul uneia primesc răspunsul următor, nu unul vechi');
+  }
   delete globalThis.window; globalThis.BroadcastChannel = BC;
-  console.log('DJ: modul local (taburi) e în regulă.');
+  console.log('DJ: modul local (taburi), coada telefonului și cererile fără suprapunere sunt în regulă.');
 }
 
 // ---------- rundă cap-coadă pe server/server.mjs ----------

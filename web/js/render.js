@@ -152,7 +152,7 @@ function drawStatic(ctx) {
   ctx.fillStyle = '#26262f'; rr(ctx, e[0], e[1] + 8, e[2], e[3] - 8, 4); ctx.fill();
   ctx.strokeStyle = '#8b93b8'; ctx.lineWidth = 2;
   for (let i = 1; i < 7; i++) { ctx.beginPath(); ctx.moveTo(e[0] + i * 20, e[1] + 10); ctx.lineTo(e[0] + i * 20, e[1] + e[3]); ctx.stroke(); }
-  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ff4fa3'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(e[0] - 4, e[1] + e[3]); ctx.lineTo(e[0] - 4, e[1]); ctx.lineTo(e[0] + e[2] + 4, e[1]); ctx.lineTo(e[0] + e[2] + 4, e[1] + e[3]); ctx.stroke();
 
   // Toaletele: cabine.
@@ -252,13 +252,13 @@ function drawPoi(ctx, p, t, fresh, count) {
     ctx.fillStyle = '#60a5fa';
     ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.quadraticCurveTo(p.x + 8, p.y + 1, p.x, p.y + 6); ctx.quadraticCurveTo(p.x - 8, p.y + 1, p.x, p.y - 10); ctx.fill();
   }
-  ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+  ctx.font = `600 ${LBL}px Archivo, system-ui, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const label = p.name + (count != null ? ` · ${count * 50}` : '');
   const tw = ctx.measureText(label).width + LBL, bh = LBL * 1.45;
   const ly = free(p.x, sp[1] - 6 - bh / 2, tw, bh);
   later.push(() => {
-    ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `600 ${LBL}px Archivo, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(10,12,24,.75)'; rr(ctx, p.x - tw / 2, ly - bh / 2, tw, bh, bh / 2); ctx.fill();
     ctx.fillStyle = type.color; ctx.fillText(label, p.x, ly);
   });
@@ -286,11 +286,11 @@ function free(x, y, w, h) {
 }
 
 function pill(ctx, x, y, text, color) {
-  ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+  ctx.font = `600 ${LBL}px Archivo, system-ui, sans-serif`;
   const tw = ctx.measureText(text).width + LBL * 1.2, bh = LBL * 1.45;
   y = free(x, y, tw, bh);
   later.push(() => {
-    ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+    ctx.font = `600 ${LBL}px Archivo, system-ui, sans-serif`;
     ctx.fillStyle = 'rgba(10,12,24,.72)'; rr(ctx, x - tw / 2, y - bh / 2, tw, bh, bh / 2); ctx.fill();
     ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
   });
@@ -446,12 +446,12 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
     ctx.restore();
     ctx.fillStyle = 'rgba(46,230,166,.95)';
     ctx.beginPath(); ctx.arc(c.x - 5, c.y - 6, 1.6 + (Math.sin(t * 4 + c.x) > 0 ? 0.6 : 0), 0, 7); ctx.fillStyle = '#ff5470'; ctx.fill();
-    ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+    ctx.font = `600 ${LBL}px Archivo, system-ui, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(46,230,166,.9)';
     const cx = c.x + (c.lx ?? 0) * 0.3, cy = free(cx, c.y + 8 + LBL * 0.6, ctx.measureText(c.n).width, LBL * 1.1);
     later.push(() => {
-      ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `600 ${LBL}px Archivo, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(46,230,166,.9)'; ctx.fillText(c.n, cx, cy);
     });
   }
@@ -470,7 +470,7 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
   ctx.textAlign = 'left';
 }
 
-const SERIES = [['main', '#a78bfa'], ['s2', '#2ee6a6'], ['bar', '#ffb547'], ['food', '#ff8050']];
+const SERIES = [['main', '#ff4fa3'], ['s2', '#d4d4d8'], ['bar', '#ffb547'], ['food', '#ff8050']];
 
 export function drawTimeline(ctx, canvas, hist) {
   const d = window.devicePixelRatio || 1;
@@ -479,7 +479,7 @@ export function drawTimeline(ctx, canvas, hist) {
   ctx.clearRect(0, 0, w, h);
   const pl = 30, pb = 20, pt = 8, max = 4;
   const y = (v) => h - pb - (Math.min(v, max) / max) * (h - pb - pt);
-  ctx.font = '14px Inter, system-ui, sans-serif';
+  ctx.font = '14px Archivo, system-ui, sans-serif';
   ctx.fillStyle = 'rgba(203,213,225,.6)';
   ctx.strokeStyle = 'rgba(148,163,184,.2)';
   ctx.lineWidth = 1;

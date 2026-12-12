@@ -1,0 +1,400 @@
+{
+ "sursa": "rezervă offline",
+ "loc": {
+  "nume": "Costinești (Beach, Please! 2026)",
+  "lat": 43.95,
+  "lon": 28.64
+ },
+ "zi": "2026-07-08",
+ "zile": [
+  {
+   "data": "2026-07-08",
+   "tmax": 30.9,
+   "tmin": 20.5,
+   "ploaie_mm": 1.6,
+   "vant_kmh": 22.1,
+   "uv": 7.2,
+   "aparenta_max": 33
+  },
+  {
+   "data": "2026-07-09",
+   "tmax": 24.2,
+   "tmin": 18.7,
+   "ploaie_mm": 0.9,
+   "vant_kmh": 15.1,
+   "uv": 6,
+   "aparenta_max": 24.8
+  },
+  {
+   "data": "2026-07-10",
+   "tmax": 26.7,
+   "tmin": 15.5,
+   "ploaie_mm": 0,
+   "vant_kmh": 14.8,
+   "uv": 7.1,
+   "aparenta_max": 27.4
+  },
+  {
+   "data": "2026-07-11",
+   "tmax": 30.5,
+   "tmin": 16.1,
+   "ploaie_mm": 0,
+   "vant_kmh": 10.4,
+   "uv": 7.25,
+   "aparenta_max": 30.7
+  },
+  {
+   "data": "2026-07-12",
+   "tmax": 27.3,
+   "tmin": 17.3,
+   "ploaie_mm": 0.1,
+   "vant_kmh": 19.9,
+   "uv": 7.25,
+   "aparenta_max": 29.9
+  }
+ ],
+ "ore": [
+  {
+   "ora": "18:00",
+   "temp": 27.8,
+   "umiditate": 42,
+   "aparenta": 27.6
+  },
+  {
+   "ora": "19:00",
+   "temp": 26,
+   "umiditate": 50,
+   "aparenta": 26.1
+  },
+  {
+   "ora": "20:00",
+   "temp": 24.4,
+   "umiditate": 61,
+   "aparenta": 25.5
+  },
+  {
+   "ora": "21:00",
+   "temp": 23.8,
+   "umiditate": 64,
+   "aparenta": 25
+  },
+  {
+   "ora": "22:00",
+   "temp": 23,
+   "umiditate": 68,
+   "aparenta": 24
+  },
+  {
+   "ora": "23:00",
+   "temp": 22,
+   "umiditate": 71,
+   "aparenta": 23.2
+  },
+  {
+   "ora": "00:00",
+   "temp": 20.8,
+   "umiditate": 75,
+   "aparenta": 22.2
+  },
+  {
+   "ora": "01:00",
+   "temp": 20.3,
+   "umiditate": 77,
+   "aparenta": 21.6
+  },
+  {
+   "ora": "02:00",
+   "temp": 19.2,
+   "umiditate": 77,
+   "aparenta": 19.7
+  }
+ ],
+ "ore_pe_zi": {
+  "2026-07-08": [
+   {
+    "ora": "18:00",
+    "temp": 27.8,
+    "umiditate": 42,
+    "aparenta": 27.6
+   },
+   {
+    "ora": "19:00",
+    "temp": 26,
+    "umiditate": 50,
+    "aparenta": 26.1
+   },
+   {
+    "ora": "20:00",
+    "temp": 24.4,
+    "umiditate": 61,
+    "aparenta": 25.5
+   },
+   {
+    "ora": "21:00",
+    "temp": 23.8,
+    "umiditate": 64,
+    "aparenta": 25
+   },
+   {
+    "ora": "22:00",
+    "temp": 23,
+    "umiditate": 68,
+    "aparenta": 24
+   },
+   {
+    "ora": "23:00",
+    "temp": 22,
+    "umiditate": 71,
+    "aparenta": 23.2
+   },
+   {
+    "ora": "00:00",
+    "temp": 20.8,
+    "umiditate": 75,
+    "aparenta": 22.2
+   },
+   {
+    "ora": "01:00",
+    "temp": 20.3,
+    "umiditate": 77,
+    "aparenta": 21.6
+   },
+   {
+    "ora": "02:00",
+    "temp": 19.2,
+    "umiditate": 77,
+    "aparenta": 19.7
+   }
+  ],
+  "2026-07-09": [
+   {
+    "ora": "18:00",
+    "temp": 22.8,
+    "umiditate": 58,
+    "aparenta": 22.8
+   },
+   {
+    "ora": "19:00",
+    "temp": 22.1,
+    "umiditate": 63,
+    "aparenta": 22.9
+   },
+   {
+    "ora": "20:00",
+    "temp": 20.9,
+    "umiditate": 66,
+    "aparenta": 22.2
+   },
+   {
+    "ora": "21:00",
+    "temp": 20.1,
+    "umiditate": 69,
+    "aparenta": 21.2
+   },
+   {
+    "ora": "22:00",
+    "temp": 19.9,
+    "umiditate": 69,
+    "aparenta": 20.6
+   },
+   {
+    "ora": "23:00",
+    "temp": 19.5,
+    "umiditate": 71,
+    "aparenta": 19.9
+   },
+   {
+    "ora": "00:00",
+    "temp": 19,
+    "umiditate": 73,
+    "aparenta": 19.6
+   },
+   {
+    "ora": "01:00",
+    "temp": 18.4,
+    "umiditate": 76,
+    "aparenta": 18.8
+   },
+   {
+    "ora": "02:00",
+    "temp": 16.6,
+    "umiditate": 79,
+    "aparenta": 15.6
+   }
+  ],
+  "2026-07-10": [
+   {
+    "ora": "18:00",
+    "temp": 25.5,
+    "umiditate": 38,
+    "aparenta": 25
+   },
+   {
+    "ora": "19:00",
+    "temp": 23.9,
+    "umiditate": 49,
+    "aparenta": 23.2
+   },
+   {
+    "ora": "20:00",
+    "temp": 21.8,
+    "umiditate": 69,
+    "aparenta": 22.2
+   },
+   {
+    "ora": "21:00",
+    "temp": 21.4,
+    "umiditate": 71,
+    "aparenta": 22.2
+   },
+   {
+    "ora": "22:00",
+    "temp": 20.8,
+    "umiditate": 74,
+    "aparenta": 22
+   },
+   {
+    "ora": "23:00",
+    "temp": 20.1,
+    "umiditate": 77,
+    "aparenta": 20.9
+   },
+   {
+    "ora": "00:00",
+    "temp": 19.4,
+    "umiditate": 79,
+    "aparenta": 20
+   },
+   {
+    "ora": "01:00",
+    "temp": 18.8,
+    "umiditate": 80,
+    "aparenta": 19.2
+   },
+   {
+    "ora": "02:00",
+    "temp": 17.9,
+    "umiditate": 77,
+    "aparenta": 17.7
+   }
+  ],
+  "2026-07-11": [
+   {
+    "ora": "18:00",
+    "temp": 28.8,
+    "umiditate": 30,
+    "aparenta": 27.8
+   },
+   {
+    "ora": "19:00",
+    "temp": 26.6,
+    "umiditate": 46,
+    "aparenta": 26.7
+   },
+   {
+    "ora": "20:00",
+    "temp": 24.6,
+    "umiditate": 53,
+    "aparenta": 24.6
+   },
+   {
+    "ora": "21:00",
+    "temp": 23.3,
+    "umiditate": 60,
+    "aparenta": 23.8
+   },
+   {
+    "ora": "22:00",
+    "temp": 22.1,
+    "umiditate": 66,
+    "aparenta": 22.8
+   },
+   {
+    "ora": "23:00",
+    "temp": 20.9,
+    "umiditate": 74,
+    "aparenta": 21.8
+   },
+   {
+    "ora": "00:00",
+    "temp": 20.3,
+    "umiditate": 78,
+    "aparenta": 21.2
+   },
+   {
+    "ora": "01:00",
+    "temp": 19.7,
+    "umiditate": 73,
+    "aparenta": 20
+   },
+   {
+    "ora": "02:00",
+    "temp": 18.6,
+    "umiditate": 72,
+    "aparenta": 18.4
+   }
+  ],
+  "2026-07-12": [
+   {
+    "ora": "18:00",
+    "temp": 26.9,
+    "umiditate": 56,
+    "aparenta": 27
+   },
+   {
+    "ora": "19:00",
+    "temp": 25.6,
+    "umiditate": 62,
+    "aparenta": 26.3
+   },
+   {
+    "ora": "20:00",
+    "temp": 24.9,
+    "umiditate": 58,
+    "aparenta": 25.1
+   },
+   {
+    "ora": "21:00",
+    "temp": 24.2,
+    "umiditate": 62,
+    "aparenta": 24.5
+   },
+   {
+    "ora": "22:00",
+    "temp": 23.5,
+    "umiditate": 69,
+    "aparenta": 24.5
+   },
+   {
+    "ora": "23:00",
+    "temp": 22.5,
+    "umiditate": 77,
+    "aparenta": 24.9
+   },
+   {
+    "ora": "00:00",
+    "temp": 22.3,
+    "umiditate": 78,
+    "aparenta": 23.9
+   },
+   {
+    "ora": "01:00",
+    "temp": 19.7,
+    "umiditate": 92,
+    "aparenta": 20.6
+   },
+   {
+    "ora": "02:00",
+    "temp": 19,
+    "umiditate": 97,
+    "aparenta": 20.4
+   }
+  ]
+ },
+ "alerta": {
+  "nivel": "galben",
+  "text": "Cald (33 °C resimțite): apă gratuită + umbră"
+ },
+ "descarcat": "2026-12-12",
+ "atribuire": "Weather data by Open-Meteo.com (CC BY 4.0): archive-api (ERA5) + historical-forecast-api pentru UV"
+}
