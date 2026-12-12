@@ -78,7 +78,8 @@
     .g2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
     .g2.eq { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
-    /* Cifrele: un singur card, patru coloane; cele patru valori mari sunt roz (tema le colorează prin [data-urca]) */
+    /* Cifrele: un singur card, patru coloane; cele patru valori mari sunt roz */
+    body.noapte .stat .v { color: var(--n-acc); }
     .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; }
     .stat { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; align-content: start; min-width: 0; }
     .stat .l { align-self: end; font-size: 16px; color: var(--ink-2); }
