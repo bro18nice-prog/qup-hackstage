@@ -224,24 +224,28 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 
 /* ——— Panoul bogat al lui Shelly (panou.html, js/panou/bogat.js): bara lipicioasă din stânga, ca în Delfi,
    și secțiunile de sub agent. Clasele sunt doar în panou.html (.layout, .lat, .bg-*), aprobare/demo nu le au. ——— */
-.delfi .layout { display: grid; grid-template-columns: 288px minmax(0, 1fr); gap: 24px; align-items: start; }
+.delfi .layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 24px; align-items: start; }
 .delfi .layout > .col { display: grid; gap: 24px; min-width: 0; }
 /* Un tabel lat nu mai lățește cardul: rămâne în cardul lui și se derulează orizontal. */
 .delfi .layout .ad-card { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.delfi .lat { position: sticky; top: 24px; display: grid; gap: 16px; padding: 20px 22px; background: var(--n-card); border: 1px solid var(--n-line); border-radius: 28px; box-shadow: var(--n-shadow); max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
-.delfi .lat-h { display: grid; gap: 2px; }
-.delfi .lat-h b { font-size: 19px; letter-spacing: -.01em; color: var(--n-ink); }
-.delfi .lat-h span { font-size: 14px; color: var(--n-dim); }
-.delfi .lat ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.delfi .lat li { display: grid; gap: 0; min-width: 0; }
-.delfi .lat .l { font-size: 15px; color: var(--n-dim); }
-.delfi .lat .v { font-size: 28px; font-weight: 600; letter-spacing: -.035em; line-height: 1.15; color: var(--n-acc); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.delfi .lat .v .u, .delfi .bg-mini .u { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--n-dim); margin-left: 6px; }
-.delfi .lat .lv { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-.delfi .lat .d { font-size: 14px; color: var(--n-dim); line-height: 1.4; }
-.delfi .lat .d b, .delfi .bg-mini .d b { font-weight: 600; }
-.delfi .lat .up, .delfi .bg-mini .up { color: var(--n-good-ink, #86efac); } .delfi .lat .dn { color: var(--n-bad-ink, #fca5a5); }
-.delfi .lat .foot { margin: 0; font-size: 14px; color: var(--n-faint); line-height: 1.45; }
+.delfi .layout .ad-card[id] { scroll-margin-top: 24px; }
+/* Bara din stânga: butoane spre secțiuni, lipicioasă (ca în Delfi). */
+.delfi .lat { position: sticky; top: 24px; padding: 12px; background: var(--n-card); border: 1px solid var(--n-line); border-radius: 24px; box-shadow: var(--n-shadow); max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
+.delfi .lat-nav { display: grid; gap: 2px; }
+.delfi .lat-g { padding: 12px 12px 4px; font-size: 14px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--n-faint); }
+.delfi .lat-b { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--n-dim); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .2s var(--ease), color .2s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .delfi .lat-b:hover { background: var(--n-card-2); color: var(--n-ink); } }
+.delfi .lat-b[aria-current] { background: var(--n-card-2); color: var(--n-ink); box-shadow: inset 3px 0 0 var(--n-ink); }
+.delfi .lat-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: -2px; }
+/* Cifrele mari ale festivalului: plăci ca cele de sus, cu ▲/▼ dedesubt. */
+.delfi .bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.delfi .bg-tiles .tile { background: var(--n-card-2); box-shadow: none; }
+.delfi .bg-tiles .tile .l { font-size: 15px; }
+.delfi .bg-tiles .tile .v { font-size: 44px; }
+.delfi .bg-tiles .tile .v .u, .delfi .bg-mini .u { font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--n-dim); margin-left: 6px; }
+.delfi .bg-tiles .d { font-size: 14px; color: var(--n-dim); line-height: 1.4; }
+.delfi .bg-tiles .d b, .delfi .bg-mini .d b { font-weight: 600; }
+.delfi .bg-tiles .up, .delfi .bg-mini .up { color: var(--n-good-ink, #86efac); } .delfi .bg-tiles .dn { color: var(--n-bad-ink, #fca5a5); }
 .delfi .aside-t { font-size: 15px; color: var(--n-dim); }
 .delfi .bg-stack { gap: 16px; }
 /* Siguranța, vremea, transportul, sponsorii: câte două pe rând doar pe ecrane late, altfel unul sub altul (tabelele încap). */
@@ -281,13 +285,18 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 .delfi .bg-ist td:nth-child(2) { min-width: 22ch; }
 @media (max-width: 1100px) {
   .delfi .layout { grid-template-columns: minmax(0, 1fr); }
-  /* Pe ecran îngust bara vine după panou: propunerea agentului rămâne prima. */
-  .delfi .lat { position: static; order: 2; max-height: none; }
-  .delfi .lat ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  /* Pe ecran îngust butoanele stau pe un rând care se derulează orizontal, deasupra panoului. */
+  .delfi .lat { position: static; max-height: none; padding: 8px; overflow-x: auto; }
+  .delfi .lat-nav { display: flex; gap: 4px; }
+  .delfi .lat-g { display: none; }
+  .delfi .lat-b { width: auto; white-space: nowrap; min-height: 44px; }
 }
 @media (max-width: 640px) {
-  .delfi .lat { padding: 16px; border-radius: 24px; }
-  .delfi .lat .v { font-size: 26px; }
+  .delfi .lat { border-radius: 20px; }
+  .delfi .bg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .delfi .bg-tiles .tile { padding: 12px 14px; }
+  .delfi .bg-tiles .tile .v { font-size: 30px; }
+  .delfi .bg-tiles .tile .v .u { font-size: 15px; }
   .delfi .bg-mini { grid-template-columns: minmax(0, 1fr); }
   .delfi .bg-mrow { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
   .delfi .bg-mrow .bg-mbars { grid-column: 1 / -1; grid-row: 2; }
@@ -297,3 +306,5 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
   .delfi .bg-aid li { grid-template-columns: minmax(0, 1fr) auto; }
   .delfi .bg-aid li > span:nth-child(2) { grid-column: 1; grid-row: 2; }
 }
+.delfi .bg-harta { min-height: 320px; border-radius: 20px; overflow: hidden; }
+.delfi .bg-harta > .empty { min-height: 320px; align-content: center; }

@@ -64,10 +64,10 @@ export function createBogat({ N, esc, fmt, patch, swap, badge }) {
     };
   }
 
-  // ——— bara din stânga ———
+  // ——— cifrele mari ale festivalului (cardul „Festivalul azi”), cu ▲/▼ față de ieri ———
   function lat(box, f, agent, eNow) {
     if (!f.now()) {
-      swap(box, `<li><span class="l">Seara n-a început încă</span><span class="d">Cifrele festivalului apar după primul minut de la deschiderea porților.</span></li>`);
+      swap(box, `<div class="empty"><b>Seara n-a început încă</b><span>Cifrele festivalului apar după primul minut de la deschiderea porților.</span></div>`);
       return;
     }
     const c = cifre(f, agent, eNow);
@@ -79,11 +79,11 @@ export function createBogat({ N, esc, fmt, patch, swap, badge }) {
       ['Cea mai lungă coadă', c.worst ? `${N(c.worst.wait)}<span class="u">min</span>` : '—', c.worst ? `${delta(IERI.coadaMax, -1)} · la ${esc(c.worst.n)}` : 'nicio casă deschisă'],
       ['Alerte rezolvate', N(c.alerte), delta(IERI.alerte)],
       ['Propuneri aprobate', `${N(c.aprob)}<span class="u">din ${c.decise}</span>`, c.decise ? delta(IERI.aprobate) : 'nicio propunere decisă încă'],
-      [`Energia sălii${c.energieReal ? ' · REAL' : ''}`, `${N(c.energie)}<span class="u">/ 100</span>`, delta(IERI.energie)],
+      [`Energia sălii${c.energieReal ? ' · REAL' : ' (scenă)'}`, `${N(c.energie)}<span class="u">/ 100</span>`, delta(IERI.energie)],
       ['Cazuri medicale', N(c.medical), delta(IERI.medical, -1, 'față de BP 2026')],
       ['Apă gratuită împărțită', `${N(c.apa)}<span class="u">litri</span>`, delta(IERI.apa)],
     ];
-    patch(box, rows.map(([l, v, d]) => `<li><span class="l">${l}</span><span class="lv"><span class="v num">${v}</span><span class="d">${d}</span></span></li>`).join(''));
+    patch(box, rows.map(([l, v, d]) => `<div class="tile stral"><div class="l">${l}</div><div class="v num">${v}</div><div class="d">${d}</div></div>`).join(''));
   }
 
   // ——— istoricul deciziilor: propus → aprobat/refuzat → efect măsurat ———
@@ -239,5 +239,27 @@ export function createBogat({ N, esc, fmt, patch, swap, badge }) {
       <p class="note">Sursa: ${esc(v.sursa || 'Open-Meteo')}${v.loc?.nume ? ' · ' + esc(v.loc.nume) : ''}. Datele sunt din zilele BP 2026, nu de azi.</p>`);
   }
 
-  return { lat, istoric, bani, siguranta, transport, sponsori, vremeCard, incarcaVremea, cifre };
+  // ——— harta reală a festivalului (OpenStreetMap, din js/panou/harta.js, dacă există) ———
+  // Contract: hartaFestival(el, { zone: [{ id, nume, ocupare: 0..1 }] }) → { actualizeaza(zone) }.
+  let harta = null, hartaStare = 'incarca', hartaMin = null;
+  const zoneHarta = (f) => { const now = f.now(); return Object.keys(ZONES).map((id) => ({ id, nume: ZONES[id].n, ocupare: now?.zones[id] ? clamp(now.zones[id].people / capacity(id), 0, 1) : 0 })); };
+  async function incarcaHarta(el, f) {
+    try {
+      const mod = await import('./harta.js');
+      el.innerHTML = '';
+      harta = await mod.hartaFestival(el, { zone: zoneHarta(f) });
+      hartaStare = 'gata'; hartaMin = f.now()?.m ?? null;
+    } catch {
+      hartaStare = 'lipsa';
+      el.innerHTML = '<div class="empty"><b>Harta se încarcă</b><span>Harta reală a festivalului nu e încă în panou. Restul panoului merge normal; echilibrul zonelor de mai sus are aceleași cifre.</span></div>';
+    }
+  }
+  function hartaTick(f) {
+    const m = f.now()?.m;
+    if (hartaStare !== 'gata' || m == null || m === hartaMin) return;
+    hartaMin = m;
+    try { harta?.actualizeaza?.(zoneHarta(f)); } catch { }
+  }
+
+  return { incarcaHarta, hartaTick, lat, istoric, bani, siguranta, transport, sponsori, vremeCard, incarcaVremea, cifre };
 }

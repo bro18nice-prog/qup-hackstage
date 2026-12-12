@@ -250,10 +250,26 @@
     </header>
 
     <div class="layout">
-    <aside class="lat stral mx-apare" aria-label="Cifrele festivalului, pe scurt">
-      <div class="lat-h"><b>Festivalul azi</b><span>față de ieri, la aceeași oră</span></div>
-      <ul id="lat"><li><span class="sk" style="height:60px"></span></li><li><span class="sk" style="height:60px"></span></li><li><span class="sk" style="height:60px"></span></li></ul>
-      <p class="foot">Oamenii, cozile, încasările și deciziile vin din simularea panoului (seed 42). „Ieri”, cazurile medicale și apa sunt simulate, cu seed fix.</p>
+    <aside class="lat stral mx-apare" aria-label="Secțiunile panoului">
+      <nav class="lat-nav" aria-label="Sari la secțiune">
+        <span class="lat-g">Acum</span>
+        <button class="lat-b" data-sec="agentBox">Propunerile agentului</button>
+        <button class="lat-b" data-sec="secCifre">Festivalul azi</button>
+        <button class="lat-b" data-sec="zoneCard">Echilibrul zonelor</button>
+        <button class="lat-b" data-sec="secCozi">Cozi</button>
+        <button class="lat-b" data-sec="secEnergie">Energia sălii</button>
+        <button class="lat-b" data-sec="secHarta">Harta</button>
+        <button class="lat-b" data-sec="secIst">Istoricul deciziilor</button>
+        <button class="lat-b" data-sec="secBani">Bani pe zone</button>
+        <button class="lat-b" data-sec="secSig">Siguranță</button>
+        <button class="lat-b" data-sec="secVreme">Vremea</button>
+        <button class="lat-b" data-sec="secTrans">Transport și parcări</button>
+        <button class="lat-b" data-sec="secSpons">Sponsori</button>
+        <span class="lat-g">Alte ecrane</span>
+        <button class="lat-b" data-act="tab" data-tab="tarabe">Tarabe</button>
+        <button class="lat-b" data-act="tab" data-tab="artisti">Artiști</button>
+        <button class="lat-b" data-act="tab" data-tab="intreaba">Întreabă</button>
+      </nav>
     </aside>
     <div class="col">
     <section id="t-acum" role="tabpanel">
@@ -266,31 +282,41 @@
         <details><summary>Jurnalul agentului</summary><ol id="agLog"></ol></details>
       </div>
       <div class="alerts" id="alerts" aria-live="polite"></div>
+      <div class="ad-card stral mx-apare" id="secCifre">
+        <div class="head"><h2>Festivalul azi</h2><span class="aside-t">față de ieri, la aceeași oră</span></div>
+        <div class="bg-tiles" id="lat"><span class="sk" style="height:96px"></span><span class="sk" style="height:96px"></span><span class="sk" style="height:96px"></span><span class="sk" style="height:96px"></span></div>
+        <p class="note">Oamenii, cozile, încasările și deciziile vin din simularea panoului (seed 42). „Ieri”, cazurile medicale și apa sunt simulate, cu seed fix.</p>
+      </div>
       <div class="grid2">
         <div class="ad-card stral mx-apare" id="zoneCard"><div class="head"><h2>Echilibrul zonelor</h2><span class="badge" id="zoneSrc">din camere · SIMULAT</span></div><div id="flux" aria-live="polite"></div><div class="bars" id="zones"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div><p class="note">Linia = 80% din capacitatea sigură. Mutăm oamenii doar între zone asemănătoare: scenă cu scenă; bar, mâncare și tarabe între ele.</p></div>
         <div class="stack">
-          <div class="ad-card stral mx-apare"><div class="head"><h2>Cele mai lungi cozi</h2><span class="badge">SIMULAT</span></div><div class="bars" id="queues"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div></div>
-          <div class="ad-card stral mx-apare"><div class="head"><h2>Energia sălii</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
+          <div class="ad-card stral mx-apare" id="secCozi"><div class="head"><h2>Cele mai lungi cozi</h2><span class="badge">SIMULAT</span></div><div class="bars" id="queues"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div></div>
+          <div class="ad-card stral mx-apare" id="secEnergie"><div class="head"><h2>Energia sălii</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
         </div>
       </div>
-      <div class="ad-card stral mx-apare">
+      <div class="ad-card stral mx-apare" id="secHarta">
+        <div class="head"><h2>Harta festivalului (OpenStreetMap)</h2><span class="badge">ocupare SIMULATĂ</span></div>
+        <div id="hartaReala" class="bg-harta"><div class="empty"><b>Harta se încarcă</b><span>Caut harta reală a festivalului…</span></div></div>
+        <p class="note">Harta e reală; culoarea zonelor arată ocuparea din simulare, la fiecare minut de festival.</p>
+      </div>
+      <div class="ad-card stral mx-apare" id="secIst">
         <div class="head"><h2>Istoricul deciziilor din seara asta</h2><span class="aside-t" id="istSum"></span></div>
         <div id="ist"></div>
         <p class="note">Propus → aprobat sau refuzat → efect măsurat. Fiecare propunere aprobată se verifică singură la 10 minute.</p>
       </div>
-      <div class="ad-card stral mx-apare">
+      <div class="ad-card stral mx-apare" id="secBani">
         <div class="head"><h2>Bani pe zone, pe ore</h2><span class="badge">SIMULAT</span></div>
         <p class="note" id="baniTot"></p>
         <div class="bg-money" id="bani"></div>
         <p class="note">Aceeași scară pentru toate zonele. Ora în curs e mai deschisă; ora 00:00 e după miezul nopții. Bar, food court și tarabe vin din vânzările simulate de la case; sponsorii sunt tarife de activare inventate.</p>
       </div>
       <div class="grid2 bg-2">
-        <div class="ad-card stral mx-apare"><div class="head"><h2>Siguranță</h2><span class="badge">SIMULAT</span></div><div class="stack bg-stack" id="sig"></div></div>
-        <div class="ad-card stral mx-apare"><div class="head"><h2>Vremea, BP 2026 (date reale)</h2><span id="vremeB"></span></div><div class="stack bg-stack" id="vreme"></div></div>
+        <div class="ad-card stral mx-apare" id="secSig"><div class="head"><h2>Siguranță</h2><span class="badge">SIMULAT</span></div><div class="stack bg-stack" id="sig"></div></div>
+        <div class="ad-card stral mx-apare" id="secVreme"><div class="head"><h2>Vremea, BP 2026 (date reale)</h2><span id="vremeB"></span></div><div class="stack bg-stack" id="vreme"></div></div>
       </div>
       <div class="grid2 bg-2">
-        <div class="ad-card stral mx-apare"><div class="head"><h2>Transport și parcări</h2><span class="badge">SIMULAT</span></div><div class="stack bg-stack" id="trans"></div></div>
-        <div class="ad-card stral mx-apare"><div class="head"><h2>Sponsori: cât i-au văzut oamenii</h2><span class="badge">SIMULAT</span></div><div id="spons"></div><p class="note">Minute pe ecrane: cât a rulat reclama lor pe ecranele zonelor. Oameni trecuți prin zonă: din camere, presupunând ~8 minute petrecute de fiecare om.</p></div>
+        <div class="ad-card stral mx-apare" id="secTrans"><div class="head"><h2>Transport și parcări</h2><span class="badge">SIMULAT</span></div><div class="stack bg-stack" id="trans"></div></div>
+        <div class="ad-card stral mx-apare" id="secSpons"><div class="head"><h2>Sponsori: cât i-au văzut oamenii</h2><span class="badge">SIMULAT</span></div><div id="spons"></div><p class="note">Minute pe ecrane: cât a rulat reclama lor pe ecranele zonelor. Oameni trecuți prin zonă: din camere, presupunând ~8 minute petrecute de fiecare om.</p></div>
       </div>
     </section>
 
@@ -471,6 +497,7 @@
     // Bara din stânga și secțiunile de sub agent (js/panou/bogat.js); vremea se încarcă o dată, fără să blocheze panoul.
     const bogat = createBogat({ N, esc, fmt, patch, swap, badge });
     bogat.incarcaVremea().then(() => render());
+    bogat.incarcaHarta($('hartaReala'), { now: () => f.now() });
     let f = createFestival({ seed: 42 });
     let speed = 1, acc = 0, tab = 'acum';
     let agent = createAgent(() => f), agentMin = -1;
@@ -584,6 +611,24 @@
       render();
       $('tab-' + tab).focus();
     });
+
+    // Bara din stânga: butoane spre secțiunile ecranului „Acum” (din altă filă, întâi trece pe „Acum”).
+    // Butonul secțiunii de pe ecran e marcat (aria-current), ca în Delfi.
+    document.querySelectorAll('.lat-b[data-sec]').forEach((b) => b.onclick = () => {
+      if (tab !== 'acum') $('tab-acum').click();
+      const el = $(b.dataset.sec); if (!el) return;
+      el.scrollIntoView({ behavior: REDUS() ? 'auto' : 'smooth', block: 'start' });
+      el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true });
+    });
+    if ('IntersectionObserver' in window) {
+      const vazute = new Map();
+      const io = new IntersectionObserver((xs) => {
+        xs.forEach((x) => vazute.set(x.target.id, x.isIntersecting ? x.boundingClientRect.top : null));
+        const sus = [...vazute].filter(([, t]) => t != null).sort((a, b) => a[1] - b[1])[0]?.[0];
+        document.querySelectorAll('.lat-b[data-sec]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.sec === sus && tab === 'acum'));
+      }, { rootMargin: '-20% 0px -55% 0px' });
+      document.querySelectorAll('.lat-b[data-sec]').forEach((b) => $(b.dataset.sec) && io.observe($(b.dataset.sec)));
+    }
 
     // File: clic sau săgeți stânga/dreapta, Home/End; doar fila activă e în ordinea Tab.
     const tabs = [...document.querySelectorAll('[role=tab]')];
@@ -910,6 +955,7 @@
     function render() {
       jumpState();
       bogat.lat($('lat'), f, agent, energyLive() ? energy[energy.length - 1].v : null);
+      bogat.hartaTick(f);
       const now = f.now();
       if (!now) { renderBefore(); return; }
       // Butonul de demo spune unde a ajuns scenariul.
