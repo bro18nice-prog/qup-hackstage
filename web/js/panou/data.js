@@ -6,7 +6,7 @@ import { STRES } from './stres.js';
 import { createSim } from '../sim.js';
 import { snapshot, clock } from '../metrics.js';
 import { currentAct, crowdTarget, modifiersAt, toMinute } from '../schedule.js';
-import { ZONES, THRESHOLD, ARTISTS, SCHEDULE, MODE_ARTIST } from '../config.js';
+import { ZONES, THRESHOLD, ARTISTS, SCHEDULE, MODE_ARTIST, SCALE } from '../config.js';
 
 // Tot ce nu e public stă aici și se arată pe ecran ca „presupus”.
 export const ASSUMED = {
@@ -34,6 +34,17 @@ export const POS = [
 
 const STAGES = Object.keys(ZONES).filter((z) => ZONES[z].kind === 'stage');
 export const capacity = (z) => Math.round(ZONES[z].m2 * THRESHOLD);
+
+// Echilibrarea zonelor: oamenii se mută doar între zone comparabile (scenă ↔ scenă, consum ↔ consum).
+export const BALANCE = { hot: 0.8, cold: 0.4 };
+export const ZONE_GROUPS = [['main', 's2'], ['bar', 'food', 'st']];
+export const comparable = (a, b) => a !== b && ZONE_GROUPS.some((g) => g.includes(a) && g.includes(b));
+// Minute de mers între zone, din distanța pe hartă (presupus: ~1 px = 0,6 m, 70 m pe minut).
+export const walkMin = (a, b) => {
+  const c = (z) => { const s = ZONES[z].spot; return [s[0] + s[2] / 2, s[1] + s[3] / 2]; };
+  const [x1, y1] = c(a), [x2, y2] = c(b);
+  return Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) * 0.6 / 70));
+};
 const START = toMinute('20:00');
 export const HOURS = [20, 21, 22, 23, 0, 1];
 const hourOf = (m) => Math.floor((m % 1440) / 60);
@@ -71,11 +82,19 @@ export function createFestival({ seed = 42 } = {}) {
     pos: POS.map((p) => ({ ...p, queue: 0, wait: 0, rev: {}, lost: {}, slow: 1 })),
     minutes: [],      // un rând pe minut de festival
     moves: [],        // mutările aprobate
+    balances: [],     // echilibrările de zone aprobate
+    demo: null,       // scenariul de demo „zonă plină”: { zone, from, until, extra }
   };
   let lastMin = Math.floor(sim.minute), prevTotal = sim.agents.length;
 
   function minuteDone(m) {
     const snap = snapshot(sim);
+    // Echilibrarea se oprește singură când zona plină a coborât la 72% sau cea goală a urcat la 60% (cei deja pe drum mai ajung).
+    for (const b of f.balances) {
+      if (sim.minute >= b.until) continue;
+      const pf = (snap.zones[b.from]?.people || 0) / capacity(b.from), pt = (snap.zones[b.to]?.people || 0) / capacity(b.to);
+      if (pf <= 0.72 || pt >= 0.6) { sim.endFlow(b.flow); b.until = sim.minute; b.oprit = clock(m); }
+    }
     const arrived = Math.max(0, sim.agents.length - prevTotal); prevTotal = sim.agents.length;
     for (const z of ['bar', 'food', 'st']) {
       const here = f.pos.filter((p) => p.zone === z);
@@ -112,8 +131,17 @@ export function createFestival({ seed = 42 } = {}) {
   f.tick = () => {
     const act = currentAct(sim.minute);
     if (act.mode !== sim.mode) sim.setMode(act.mode);
-    sim.setModifiers(modifiersAt(sim.minute));
-    sim.approachCount(crowdTarget(sim.minute));
+    const mods = modifiersAt(sim.minute);
+    const demo = f.demo && sim.minute < f.demo.until ? f.demo : null;
+    // Demo: în primele 4 minute un val de ~110 oameni simulați intră direct în zonă (au venit pentru
+    // ea), apoi zona rămâne puțin mai atractivă. Ei nu sunt scoși de curba de public cât ține demo-ul.
+    if (demo) {
+      const z = (mods[demo.zone] ??= { mul: 1, add: 0 }); z.add = (z.add || 0) + 2;
+      if (sim.minute - demo.from < 4 && demo.extra < 110) { sim.addIn(demo.zone, 7); demo.extra += 7; }
+    }
+    sim.setModifiers(mods);
+    if (demo) sim.approachCount(crowdTarget(sim.minute) + demo.extra);
+    else sim.approachCount(crowdTarget(sim.minute));
     sim.step(DT);
     const m = Math.floor(sim.minute);
     if (m !== lastMin) { lastMin = m; minuteDone(m); }
@@ -123,6 +151,37 @@ export function createFestival({ seed = 42 } = {}) {
 
   // Scenariul pentru demo: un bar rămâne cu un singur om la casă.
   f.slowBar = (id) => { const p = f.pos.find((x) => x.id === id); p.staff = 1; };
+
+  // Scenariul de demo: o zonă se umple pe loc (val de lume direct în zonă), ca regula de echilibrare
+  // să se declanșeze în fața juriului. Ține 40 de minute de festival.
+  f.demoFull = (zone = 'main') => { f.demo = { zone, from: sim.minute, until: sim.minute + 40, extra: 0 }; };
+
+  // Perechile zonă plină → zonă cu loc liber, din ultimul minut. Cea mai plină întâi; pentru fiecare
+  // zonă plină, zona comparabilă cea mai goală.
+  f.zoneBalance = () => {
+    const now = f.now(); if (!now) return [];
+    const fill = (z) => (now.zones[z]?.people || 0) / capacity(z);
+    const zs = Object.keys(now.zones).filter((z) => ZONE_GROUPS.some((g) => g.includes(z)));
+    const out = [];
+    for (const hot of zs.filter((z) => fill(z) >= BALANCE.hot).sort((a, b) => fill(b) - fill(a))) {
+      const cold = zs.filter((z) => comparable(hot, z) && fill(z) < BALANCE.cold).sort((a, b) => fill(a) - fill(b))[0];
+      if (!cold) continue;
+      const hp = now.zones[hot].people, cp = now.zones[cold].people;
+      // Câți ar trebui să plece ca zona plină să ajungă la ~70%, fără ca cea goală să treacă de 70%.
+      const move = Math.max(0, Math.min(hp - Math.round(capacity(hot) * 0.7), Math.round(capacity(cold) * 0.7) - cp));
+      out.push({ from: hot, to: cold, fromN: ZONES[hot].n, toN: ZONES[cold].n, fromPeople: hp, toPeople: cp,
+        fromPct: Math.round(fill(hot) * 100), toPct: Math.round(fill(cold) * 100), move: Math.round(move / 50) * 50, walk: walkMin(hot, cold) });
+    }
+    return out;
+  };
+  // „Aprob” pe echilibrare: oamenii pornesc treptat din zona plină spre cea goală, 15 minute.
+  f.balance = (r) => {
+    // Cel mult cât încape în zona goală până la 65% (oamenii simulați: 1 punct = SCALE oameni).
+    const room = Math.max(1, Math.round((capacity(r.to) * 0.65 - r.toPeople) / SCALE));
+    const fl = sim.addFlow({ from: r.from, to: r.to, minutes: 15, max: room });
+    f.balances.push({ ...r, at: clock(sim.minute), m: Math.floor(sim.minute), until: fl.until, flow: fl });
+  };
+  f.activeBalances = () => f.balances.filter((b) => sim.minute < b.until);
 
   f.now = () => f.minutes[f.minutes.length - 1];
   const lastN = (n) => f.minutes.slice(-n);
