@@ -4,23 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panoul organizatorului · QUP</title>
-  <meta name="theme-color" content="#f1f2f9">
+  <meta name="theme-color" content="#09090b">
   <link rel="stylesheet" href="css/encore.css">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/panou-delfi.css">
   <link rel="stylesheet" href="css/miscare.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
-    /* Panoul organizatorului: luminos (Delfi), cu mărimea textului, aerul și mișcarea din Kairos.
+    /* Panoul organizatorului: tema Noapte (negru, rozul doar pe acțiunea principală, cifrele mari și fila activă),
+       cu mărimea textului, aerul și mișcarea din Kairos.
        Reguli: niciun text sub 14px, text normal 17px, greutăți 400/500/600, spații pe grila de 8px. */
     body.delfi {
       --t-meta: 14px; --t-sec: 15px; --t-body: 17px; --t-h: 20px;
-      --ink-2: #2a3152;
+      --ink-2: #d4d4da;
       --out: cubic-bezier(.23, 1, .32, 1);
-      --glass-btn: rgba(255, 255, 255, .72);
-      --glass-edge: inset 0 0 0 1px rgba(23, 30, 72, .10), inset 0 1px 0 rgba(255, 255, 255, .95), 0 6px 18px -12px rgba(36, 48, 120, .30);
       font-size: var(--t-body); line-height: 1.55;
     }
-    body.delfi ::selection { background: rgba(64, 88, 224, .22); color: var(--e-ink); }
     body.delfi .num, body.delfi td, body.delfi .hb .r, body.delfi .heat, body.delfi .tile .v, body.delfi .pcard .meta { font-variant-numeric: tabular-nums; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -38,13 +37,13 @@
     /* Antetul: titlul + ceasul | filele | comenzile simulării */
     body.delfi .pn-top { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 16px 24px; padding: 16px 20px 16px 24px; border-radius: 28px; }
     body.delfi .brand { display: grid; gap: 4px; }
-    body.delfi .brand h1 { margin: 0; font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; color: var(--navy); }
+    body.delfi .brand h1 { margin: 0; font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; color: var(--n-ink); }
     body.delfi .brand .when { display: flex; align-items: baseline; gap: 12px; }
-    body.delfi .pn-clock { font-family: var(--e-text); font-size: 44px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+    body.delfi .pn-clock { font-family: var(--e-text); font-size: 44px; font-weight: 600; letter-spacing: -.04em; line-height: 1.1; color: var(--n-ink); }
     body.delfi #act { font-size: var(--t-sec); color: var(--text-2); line-height: 1.3; max-width: 24ch; }
-    body.delfi .tabs { display: flex; background: var(--card-2); border-radius: 999px; padding: 4px; gap: 4px; }
+    body.delfi .tabs { display: flex; background: var(--n-bg); border: 1px solid var(--n-line); border-radius: 999px; padding: 4px; gap: 4px; }
     body.delfi .tabs button { font-size: var(--t-body); font-weight: 500; padding: 8px 20px; min-height: 44px; border: 0; box-shadow: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--text-2); transition: background-color .2s var(--out), color .2s var(--out); }
-    body.delfi .tabs button[aria-selected="true"], body.delfi .tabs button[aria-selected="true"]:hover { background: var(--navy); color: #fff; box-shadow: none; }
+    body.delfi .tabs button[aria-selected="true"], body.delfi .tabs button[aria-selected="true"]:hover { background: var(--n-acc); color: var(--n-acc-ink); font-weight: 600; box-shadow: none; }
     body.delfi .ctl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
     @media (max-width: 1180px) {
       body.delfi .pn-top { grid-template-columns: auto minmax(0, 1fr); }
@@ -52,22 +51,22 @@
       body.delfi .ctl { grid-column: 1 / -1; justify-content: flex-start; }
     }
 
-    /* Butoane: sticlă mată cu marginea luminată (Kairos), principalul bleumarin. */
+    /* Butoane: gri închis cu margine fină, principalul (.go) roz plin. */
     body.delfi button, body.delfi select { font: inherit; font-size: var(--t-sec); font-weight: 500; min-height: 44px; padding: 8px 18px !important; }
-    body.delfi button { background: var(--glass-btn); border: 0; box-shadow: var(--glass-edge); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); transition: transform .16s var(--out), box-shadow .25s var(--out), background-color .2s var(--out); cursor: pointer; }
+    body.delfi button { background: var(--n-card-2); color: var(--n-ink); border: 0; box-shadow: inset 0 0 0 1px var(--n-line-2); transition: transform .16s var(--out), box-shadow .2s var(--out), background-color .2s var(--out); cursor: pointer; }
     @media (hover: hover) and (pointer: fine) {
-      body.delfi button:hover:not(:disabled) { background: #fff; box-shadow: inset 0 0 0 1px rgba(23, 30, 72, .16), inset 0 1px 0 #fff, 0 10px 24px -12px rgba(36, 48, 120, .40); }
-      body.delfi .tabs button:hover:not([aria-selected="true"]) { background: rgba(255, 255, 255, .85); color: var(--e-ink); box-shadow: none; }
-      body.delfi button.go:hover:not(:disabled) { background: #222b5a; }
+      body.delfi button:hover:not(:disabled) { background: #232329; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); }
+      body.delfi .tabs button:hover:not([aria-selected="true"]) { background: var(--n-card-2); color: var(--n-ink); box-shadow: none; }
+      body.delfi button.go:hover:not(:disabled) { background: var(--n-acc-2); }
     }
     body.delfi button:active:not(:disabled) { transform: scale(.97); }
-    body.delfi button.go { background: var(--navy); color: #fff; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 20px -10px rgba(22, 29, 64, .55); }
-    body.delfi #reset { color: var(--navy); font-weight: 600; box-shadow: inset 0 0 0 2px var(--navy), 0 6px 18px -12px rgba(36, 48, 120, .30); }
+    body.delfi button.go { background: var(--n-acc); color: var(--n-acc-ink); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+    body.delfi #reset { color: var(--n-ink); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); }
     body.delfi button:disabled { opacity: .55; cursor: default; }
 
     /* Carduri și titluri */
     body.delfi .ad-card { padding: 24px; gap: 16px; }
-    body.delfi .ad-card h2, body.delfi .ans-t { margin: 0; font-size: var(--t-h); font-weight: 600; color: var(--e-ink); letter-spacing: -.015em; line-height: 1.25; }
+    body.delfi .ad-card h2, body.delfi .ans-t { margin: 0; font-size: var(--t-h); font-weight: 600; color: var(--n-ink); letter-spacing: -.015em; line-height: 1.25; }
     body.delfi .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     body.delfi .note { margin: 0; font-size: var(--t-meta); color: var(--text-2); line-height: 1.5; max-width: 75ch; }
     body.delfi .badge { font-size: var(--t-meta); font-weight: 600; letter-spacing: .02em; padding: 4px 10px; }
@@ -77,14 +76,14 @@
     /* Iconițele de stare: desenate, nu caractere */
     body.delfi .ico { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 999px; }
     body.delfi .ico svg { width: 16px; height: 16px; }
-    body.delfi .ico.crit { background: var(--e-bad); color: #fff; }
-    body.delfi .ico.warn { background: #f6dfaa; color: var(--e-warn); }
+    body.delfi .ico.crit { background: var(--n-bad); color: #1a0505; }
+    body.delfi .ico.warn { background: var(--n-warn); color: #1a1200; }
     body.delfi .mk { display: inline-block; width: 12px; height: 12px; margin-left: 6px; vertical-align: -1px; }
 
     /* Cifrele mari */
     body.delfi .tile { padding: 20px 24px; gap: 8px; align-content: start; min-width: 0; }
     body.delfi .tile .l { font-size: var(--t-body); font-weight: 500; color: var(--text-2); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    body.delfi .tile .v { font-size: 52px; letter-spacing: -.04em; line-height: 1; }
+    body.delfi .tile .v { font-size: 52px; letter-spacing: -.04em; line-height: 1.1; }
     body.delfi .tile .v .u { font-size: 24px; font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: 4px; }
     body.delfi .tile .v .off { font-size: 24px; font-weight: 500; letter-spacing: -.01em; color: var(--text-2); }
     body.delfi .tile .v .sub { display: block; margin-top: 8px; font-size: var(--t-body); font-weight: 500; letter-spacing: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -94,29 +93,30 @@
 
     /* Alertele: fond de stare pe tot cardul, fără dungă colorată */
     body.delfi .alerts { display: grid; gap: 8px; min-height: 128px; align-content: start; }
-    body.delfi .alert { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 12px 16px; border: 1px solid rgba(23, 30, 72, .08); border-radius: 20px; box-shadow: var(--shadow); }
-    body.delfi .alert.crit { background: #fdeceA; border-color: rgba(201, 55, 44, .28); }
-    body.delfi .alert.warn { background: #fdf4e1; border-color: rgba(154, 97, 0, .22); }
+    body.delfi .alert { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 12px 16px; border: 1px solid var(--n-line); border-radius: 20px; }
+    body.delfi .alert.crit { background: linear-gradient(90deg, var(--n-bad-bg), var(--n-card) 70%); border-color: rgba(248, 113, 113, .32); }
+    body.delfi .alert.warn { background: linear-gradient(90deg, var(--n-warn-bg), var(--n-card) 70%); border-color: rgba(251, 191, 36, .28); }
     body.delfi .alert .what { flex: 1; min-width: 0; font-size: var(--t-body); line-height: 1.4; }
     body.delfi .alert .what b { font-weight: 600; }
-    body.delfi .alert.crit .what b { color: #8f1f16; }
+    body.delfi .alert.crit .what b { color: var(--n-bad-ink); }
+    body.delfi .alert.warn .what b { color: var(--n-warn-ink); }
     body.delfi .alert .act { color: var(--ink-2); }
     body.delfi .ok { padding: 16px 20px; font-size: var(--t-body); color: var(--text-2); }
 
     /* Propunerile agentului */
-    body.delfi #agentBox { background: linear-gradient(180deg, rgba(64, 88, 224, .10), rgba(255, 255, 255, .62) 70%); border-color: rgba(64, 88, 224, .26); }
+    body.delfi #agentBox { background: var(--n-card); border-color: var(--n-line-2); }
     body.delfi #agentBox h2 { display: flex; align-items: center; gap: 12px; }
-    body.delfi #agentBox h2::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--e-acc); box-shadow: 0 0 0 4px rgba(64, 88, 224, .18); }
+    body.delfi #agentBox h2::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--n-acc); box-shadow: 0 0 0 4px var(--n-acc-bg); }
     body.delfi #agScore { font-size: var(--t-sec); color: var(--text-2); }
     body.delfi .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
-    body.delfi .pcard { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-top: 1px solid rgba(23, 30, 72, .08); }
-    body.delfi .pcard .badge { background: var(--acc-bg); color: #2f3fb0; }
-    body.delfi .pcard.safe { border-color: rgba(201, 55, 44, .30); }
-    body.delfi .pcard.safe .badge { background: var(--bad-bg); color: #a3261c; }
+    body.delfi .pcard { display: flex; flex-direction: column; gap: 8px; padding: 20px; }
+    body.delfi .pcard .badge { background: var(--n-card); color: var(--n-ink); box-shadow: inset 0 0 0 1px var(--n-line-2); }
+    body.delfi .pcard.safe { border-color: rgba(248, 113, 113, .3); }
+    body.delfi .pcard.safe .badge { background: var(--n-bad-bg); color: var(--n-bad-ink); box-shadow: none; }
     body.delfi .pcard .meta { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; font-size: var(--t-meta); color: var(--text-2); }
-    body.delfi .pcard .ce { font-size: var(--t-h); font-weight: 600; line-height: 1.3; color: var(--e-ink); }
+    body.delfi .pcard .ce { font-size: var(--t-h); font-weight: 600; line-height: 1.3; color: var(--n-ink); }
     body.delfi .pcard .why { font-size: var(--t-sec); color: var(--ink-2); line-height: 1.45; }
-    body.delfi .pcard .gain { font-size: var(--t-sec); color: var(--e-ink); font-weight: 600; }
+    body.delfi .pcard .gain { font-size: var(--t-sec); color: var(--n-ink); font-weight: 600; }
     body.delfi .pcard .gain span { font-weight: 400; color: var(--text-2); }
     /* Aprob | Refuz pe primul rând, motivul refuzului pe rând întreg dedesubt, ca să se citească tot. */
     body.delfi .pcard .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-top: auto; padding-top: 8px; }
@@ -129,17 +129,17 @@
     @keyframes pc-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
     body.delfi .pcard.out { animation: pc-out 2.4s linear both; }
     @keyframes pc-out { 0%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.97); } }
-    body.delfi .pcard.aprobat { border-color: rgba(23, 105, 58, .35); background: linear-gradient(180deg, var(--good-bg), #fff 70%); }
-    body.delfi .pcard.refuzat { background: var(--card-2); }
-    body.delfi .verdict { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; padding: 8px 16px; border-radius: 999px; font-size: var(--t-sec); font-weight: 600; background: var(--card-2); color: var(--ink-2); }
-    body.delfi .aprobat .verdict { background: var(--good); color: #fff; }
+    body.delfi .pcard.aprobat { border-color: rgba(74, 222, 128, .35); background: linear-gradient(180deg, var(--n-good-bg), var(--n-card-2) 70%); }
+    body.delfi .pcard.refuzat { background: var(--n-card); }
+    body.delfi .verdict { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; padding: 8px 16px; border-radius: 999px; font-size: var(--t-sec); font-weight: 600; background: var(--n-card); color: var(--ink-2); }
+    body.delfi .aprobat .verdict { background: var(--n-good); color: #04170a; }
     body.delfi .verdict .ck { width: 18px; height: 18px; flex: none; }
     body.delfi .verline { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; font-size: var(--t-sec); line-height: 1.45; animation: pc-in .36s var(--out) both; }
-    body.delfi .verline.hit { background: var(--good-bg); color: #0f4a28; }
-    body.delfi .verline.miss { background: var(--warn-bg); color: #5c3b00; }
-    body.delfi .verline .ck { width: 20px; height: 20px; flex: none; padding: 3px; border-radius: 999px; background: var(--good); color: #fff; box-sizing: content-box; }
+    body.delfi .verline.hit { background: var(--n-good-bg); color: var(--n-good-ink); }
+    body.delfi .verline.miss { background: var(--n-warn-bg); color: var(--n-warn-ink); }
+    body.delfi .verline .ck { width: 20px; height: 20px; flex: none; padding: 2px; border-radius: 999px; background: var(--n-good); color: #04170a; box-sizing: content-box; }
     body.delfi #agVer:empty { display: none; }
-    body.delfi #agScore .slow { color: var(--e-warn); font-weight: 500; }
+    body.delfi #agScore .slow { color: var(--n-warn); font-weight: 500; }
     body.delfi #agentBox details summary { font-size: var(--t-sec); color: var(--text-2); cursor: pointer; width: fit-content; padding-block: 10px; line-height: 24px; }
     body.delfi #agLog { margin: 12px 0 0; padding-left: 24px; display: grid; gap: 4px; font-size: var(--t-meta); color: var(--ink-2); }
 
@@ -148,14 +148,14 @@
     body.delfi .hb { display: grid; grid-template-columns: 168px minmax(0, 1fr) 132px; gap: 16px; align-items: center; font-size: var(--t-sec); }
     body.delfi .hb > span:first-child { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     body.delfi .hb .track { position: relative; height: 12px; background: var(--card-2); border-radius: 999px; }
-    body.delfi .hb .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--e-acc); }
-    body.delfi .hb .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--navy); opacity: .4; }
+    body.delfi .hb .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+    body.delfi .hb .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--n-ink); opacity: .55; }
     body.delfi .hb .r { text-align: right; white-space: nowrap; color: var(--text-2); }
-    body.delfi .hb .r b { color: var(--e-ink); font-weight: 600; }
-    body.delfi .hb .r b.badTxt { color: var(--e-bad); } body.delfi .hb .r b.warnTxt { color: var(--e-warn); }
+    body.delfi .hb .r b { color: var(--n-ink); font-weight: 600; }
+    body.delfi .hb .r b.badTxt { color: var(--n-bad); } body.delfi .hb .r b.warnTxt { color: var(--n-warn); }
 
     /* Energia sălii */
-    body.delfi .enow { font-size: 40px; font-weight: 600; letter-spacing: -.04em; line-height: 1; color: var(--e-acc); }
+    body.delfi .enow { font-size: 40px; font-weight: 600; letter-spacing: -.04em; line-height: 1.1; color: var(--n-acc); }
     body.delfi .enow .eu { font-size: var(--t-body); font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: 8px; }
     body.delfi .eaxis { display: flex; justify-content: space-between; font-size: var(--t-meta); color: var(--text-2); margin-top: 8px; }
     body.delfi #eline svg { display: block; width: 100%; height: 120px; }
@@ -166,19 +166,21 @@
     body.delfi th { text-align: left; font-size: var(--t-meta); font-weight: 600; color: var(--text-2); white-space: nowrap; padding: 8px 16px; }
     body.delfi td { padding: 16px; vertical-align: middle; }
     body.delfi td.n, body.delfi th.n { text-align: right; white-space: nowrap; }
-    body.delfi #posT td:first-child, body.delfi #artT td:first-child { font-weight: 600; color: var(--e-ink); }
+    body.delfi #posT td:first-child, body.delfi #artT td:first-child { font-weight: 600; color: var(--n-ink); }
     body.delfi #posT td.badTxt { font-weight: 600; }
     body.delfi td .go { white-space: normal; text-align: left; line-height: 1.3; }
     body.delfi #artT .badge { margin-left: 8px; }
     body.delfi #artT svg { display: block; }
-    body.delfi .live { color: var(--e-acc); font-weight: 600; white-space: nowrap; }
+    /* „cântă acum”: text alb, doar punctul e roz (rozul nu merge pe etichete). */
+    body.delfi .live { color: var(--n-ink); font-weight: 600; white-space: nowrap; }
+    body.delfi .live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--n-acc); vertical-align: 1px; }
     body.delfi #moves { font-size: var(--t-sec); color: var(--ink-2); }
 
     /* Harta lei pe oră */
     body.delfi .heat { display: grid; gap: 4px; font-size: var(--t-sec); }
     body.delfi .heat div { padding: 8px; border-radius: 8px; text-align: right; }
     body.delfi .heat .h { color: var(--text-2); font-size: var(--t-meta); font-weight: 600; }
-    body.delfi .heat .rl { text-align: left; font-weight: 600; color: var(--e-ink); padding-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.delfi .heat .rl { text-align: left; font-weight: 600; color: var(--n-ink); padding-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     body.delfi .legend { display: flex; gap: 4px; align-items: center; font-size: var(--t-meta); color: var(--text-2); }
     body.delfi .legend i { width: 24px; height: 12px; border-radius: 4px; display: inline-block; }
     body.delfi .legend span { margin: 0 4px; }
@@ -190,7 +192,7 @@
     body.delfi #aiState { font-size: var(--t-meta); color: var(--text-2); margin: 0; }
     body.delfi #hist { margin: 0; padding-left: 24px; display: grid; gap: 4px; font-size: var(--t-sec); color: var(--ink-2); }
     body.delfi .q-echo { margin: 0; font-size: var(--t-sec); color: var(--text-2); }
-    body.delfi .answer { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; color: var(--e-ink); max-width: 40ch; }
+    body.delfi .answer { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; color: var(--n-ink); max-width: 40ch; }
 
     /* Telefon */
     @media (max-width: 640px) {
@@ -224,7 +226,7 @@
     }
   </style>
 </head>
-<body class="delfi">
+<body class="delfi noapte">
   <main class="pn">
     <header class="pn-top mx-apare">
       <div class="brand">
@@ -603,14 +605,14 @@
       const last = energy[energy.length - 1];
       patch($('eline'), `<div class="enow num">${N(last.v)}<span class="eu">din 100, acum</span></div>
         <svg viewBox="0 0 ${Wd} ${Hd}" preserveAspectRatio="none" role="img" aria-label="Energia sălii în ultimele 10 minute, acum ${last.v} din 100">
-        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - 4 - v / 100 * (Hd - 8)}" y2="${Hd - 4 - v / 100 * (Hd - 8)}" stroke="#e8eaf3" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}
-        <polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - 4 - v / 100 * (Hd - 8)}" y2="${Hd - 4 - v / 100 * (Hd - 8)}" stroke="rgba(255,255,255,.08)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}
+        <polyline points="${pts}" fill="none" stroke="#ff4fa3" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
         <div class="eaxis"><span>acum 10 min</span><span>acum</span></div>`);
     }
 
     // ---- ecranul „Tarabe” ----
-    // Scara secvențială Delfi: un singur indigo, de la deschis la închis.
-    const SEQ = ['#eef0ff', '#d3d9fb', '#aab6f5', '#7d8fec', '#4f6bed', '#2f3fb0'];
+    // Scara secvențială pe negru: un singur ton, de la gri închis (puțin) la roz plin (mult).
+    const SEQ = ['#1d1b20', '#2e2129', '#4a2638', '#73304f', '#b03c74', '#ff4fa3'];
     function renderTarabe(st) {
       $('posWrap').hidden = false; $('posEmpty').hidden = true;
       const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
@@ -625,7 +627,7 @@
 
       const heat = f.heat();
       const max = Math.max(1, ...heat.flat().filter((x) => x != null));
-      const cell = (v) => { if (v == null) return '<div class="later" title="Ora n-a început încă"></div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 3 ? '#ffffff' : '#141a33'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
+      const cell = (v) => { if (v == null) return '<div class="later" title="Ora n-a început încă"></div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 5 ? '#160410' : '#f4f4f6'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
       $('heat').style.gridTemplateColumns = `120px repeat(${HOURS.length}, minmax(0, 1fr))`;
       swap($('heat'), '<div class="h"></div>' + HOURS.map((h) => `<div class="h">${String(h).padStart(2, '0')}:00</div>`).join('') +
         f.pos.map((p, i) => `<div class="rl" title="${esc(p.n)}">${esc(p.n)}</div>` + heat[i].map(cell).join('')).join(''));
@@ -633,7 +635,8 @@
     }
 
     // ---- ecranul „Artiști” ----
-    const spark = (xs) => { if (!xs?.length) return '<span class="dim">—</span>'; const Wd = 140, Hd = 30; const pts = xs.map((v, i) => `${(i / Math.max(1, xs.length - 1) * Wd).toFixed(1)},${(Hd - v / 100 * Hd).toFixed(1)}`).join(' '); return `<svg width="${Wd}" height="${Hd}" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2"/></svg>`; };
+    // Linia energiei pe set: gri pentru artiștii simulați, roz doar pentru sala reală de azi.
+    const spark = (xs, hot = false) => { if (!xs?.length) return '<span class="dim">—</span>'; const Wd = 140, Hd = 30; const pts = xs.map((v, i) => `${(i / Math.max(1, xs.length - 1) * Wd).toFixed(1)},${(Hd - v / 100 * Hd).toFixed(1)}`).join(' '); return `<svg width="${Wd}" height="${Hd}" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${hot ? '#ff4fa3' : '#8a8a95'}" stroke-width="2" stroke-linejoin="round"/></svg>`; };
     const pct = (x) => x == null ? '—' : `${x > 0 ? '+' : ''}${N(x * 100)}%`;
     function renderArtisti() {
       const realE = energy.map((e) => e.v);
@@ -642,7 +645,7 @@
       const noReal = !realE.length && encore !== null && !(encore.total > 0);
       const real = noReal
         ? `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td colspan="7"><div class="inrow"><span>Nicio măsurătoare încă: energometrul e oprit și nimeni n-a votat pentru DJ de pe telefon.</span><a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a><a class="btnlink" href="artist.html" target="_blank">Pornește un vot ↗</a></div></td></tr>`
-        : `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td class="dim">acum</td><td>${realE.length ? spark(realE.slice(-60)) : '<span class="dim">energometrul e oprit</span>'}</td><td class="n">${realAvg == null ? '—' : N(realAvg)}</td><td class="n dim">—</td><td class="n">${vot}</td><td class="n dim">—</td><td class="n dim">—</td></tr>`;
+        : `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td class="dim">acum</td><td>${realE.length ? spark(realE.slice(-60), true) : '<span class="dim">energometrul e oprit</span>'}</td><td class="n">${realAvg == null ? '—' : N(realAvg)}</td><td class="n dim">—</td><td class="n">${vot}</td><td class="n dim">—</td><td class="n dim">—</td></tr>`;
       const rows = f.artists().map((a) => a.state === 'urmeaza'
         ? `<tr><td>${esc(a.artist.name)} ${badge(false)}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td colspan="6" class="dim">urmează la ${a.at}: cifrele apar din primul minut al setului</td></tr>`
         : `<tr><td>${esc(a.artist.name)} ${badge(false)}${a.state === 'acum' ? ' <span class="live">cântă acum</span>' : ''}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td>${spark(a.energy)}</td><td class="n">${N(a.energyAvg)}</td><td class="n">${N(a.stay * 100)}%</td><td class="n dim">—</td><td class="n">${N(a.fans)}</td><td class="n ${a.barIndex < 0 ? 'goodTxt' : ''}">${pct(a.barIndex)}</td></tr>`).join('');
@@ -736,7 +739,7 @@
       const max = g ? Math.max(1, ...g.rows.map((x) => x[1] || 0)) : 1;
       $('ans').innerHTML = `<div class="stack mx-apare" style="gap:16px"><p class="q-echo">„${esc(q)}”</p>
         <p class="answer">${esc(r.text)}</p>
-        ${g && g.rows.length ? `<div class="stack" style="gap:16px"><h3 class="ans-t">${esc(g.titlu)}</h3><div class="bars">${g.rows.slice(0, 6).map(([l, v], i) => `<div class="hb"><span>${esc(l)}</span><div class="track"><div class="fill mx-bara" style="width:${(v || 0) / max * 100}%;${i === 0 ? 'background:var(--e-ink)' : ''}"></div></div><span class="r num">${N(v || 0)}${g.unitate ? ' ' + esc(g.unitate) : ''}</span></div>`).join('')}</div></div>` : ''}
+        ${g && g.rows.length ? `<div class="stack" style="gap:16px"><h3 class="ans-t">${esc(g.titlu)}</h3><div class="bars">${g.rows.slice(0, 6).map(([l, v], i) => `<div class="hb"><span>${esc(l)}</span><div class="track"><div class="fill mx-bara${i === 0 ? ' hot' : ''}" style="width:${(v || 0) / max * 100}%"></div></div><span class="r num">${N(v || 0)}${g.unitate ? ' ' + esc(g.unitate) : ''}</span></div>`).join('')}</div></div>` : ''}
         <p class="note">${r.used.length ? `<b>Din ce date:</b> ${r.used.map((u) => `${NAMES[u.name] || esc(u.name)} · ${esc(u.out.interval)}`).join(' · ')} · ` : ''}${r.used.length ? badge(r.used.some((u) => u.out.sursa === 'REAL')) + ' · ' : ''}${r.din === 'ai' ? 'scris de Claude, cifre verificate' : r.din === 'sablon' ? 'răspuns din șablon' : 'fără date'}${r.motiv ? ' · ' + esc(r.motiv) : ''}</p></div>`;
       porneste($('ans'));
       const li = document.createElement('li'); li.textContent = q; $('hist').prepend(li);
