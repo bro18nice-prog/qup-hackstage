@@ -594,6 +594,7 @@ i.l-scena{background:#f4f4f6} i.l-bar{background:var(--portocaliu)}
         <a href="#vot">Vot DJ</a>
         <a href="#artist">Raport</a>
         <a href="#simulare">Simulare</a>
+        <a href="#live">Live</a>
       </nav>
       <details class="meniu">
         <summary aria-label="Secțiunile paginii"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
@@ -604,6 +605,7 @@ i.l-scena{background:#f4f4f6} i.l-bar{background:var(--portocaliu)}
           <a href="#vot">Vot DJ</a>
         <a href="#artist">Raport</a>
           <a href="#simulare">Simulare</a>
+        <a href="#live">Live</a>
         </nav>
       </details>
       <a class="btn btn-roz btn-mic" href="start.html">
@@ -831,6 +833,23 @@ i.l-scena{background:#f4f4f6} i.l-bar{background:var(--portocaliu)}
       <div class="sim-jos">
         <p>Harta, alertele, „Sari la 23:07”, „+ Bar nou”, „+ Umbrele”. Oamenii din simulare sunt puncte, nu fețe.</p>
         <a class="btn btn-alb" href="index.html">Deschide pe tot ecranul <svg class="sag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="live" aria-labelledby="live-t">
+    <div class="wrap">
+      <div class="sec-cap">
+        <h2 id="live-t">Camerele, live. <span class="soft">Imagine reală, doar numere.</span></h2>
+        <p>Analiza video numără oamenii pe zone direct pe laptop. Imaginea e estompată și nu pleacă nicăieri.</p>
+      </div>
+      <div class="card sim">
+        <iframe class="sim-cadru" data-src="video.html" title="Camerele QUP, analiza video live" loading="lazy" allow="camera; microphone; fullscreen"></iframe>
+        <a class="sim-poza" href="video.html"><img src="prezentare-ecrane/video.webp" alt="Analiza video: imaginea camerei, oamenii pe zone și cifrele" width="1024" height="640" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="sim-jos">
+        <p>Imaginea live apare când analiza rulează pe laptopul de demo (scurtătura <b>Crowd Analytics - Analiza video</b>) și pagina e deschisă de pe el.</p>
+        <a class="btn btn-alb" href="video.html">Deschide pe tot ecranul <svg class="sag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
     </div>
   </section>
@@ -1186,10 +1205,9 @@ i.l-scena{background:#f4f4f6} i.l-bar{background:var(--portocaliu)}
 
 
   // Simularea: se încarcă abia când ajungi la ea, și doar pe ecrane late
-  const sim = document.querySelector(".sim-cadru");
-  if (sim && matchMedia("(min-width: 761px)").matches) {
-    const os = new IntersectionObserver(es => { if (es[0].isIntersecting) { sim.src = sim.dataset.src; os.disconnect(); } }, { rootMargin: "300px" });
-    os.observe(sim);
+  if (matchMedia("(min-width: 761px)").matches) {
+    const os = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.src = e.target.dataset.src; os.unobserve(e.target); } }), { rootMargin: "300px" });
+    document.querySelectorAll(".sim-cadru").forEach(f => os.observe(f));
   }
 
   // Graficul cu linii din Camere: aceleași valori ca harta densității (× 5,4 oameni/m²)
