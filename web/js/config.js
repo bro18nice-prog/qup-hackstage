@@ -1,7 +1,7 @@
 // Configurarea festivalului: zone, camere, artiști și setări.
 // Coordonatele sunt pe o hartă logică de 680 x 400.
 
-export const W = 680;
+export const W = 740;
 export const H = 400;
 
 // Câte persoane reale reprezintă un punct din simulare.
@@ -16,11 +16,11 @@ export const THRESHOLD = 2.5;
 export const ZONES = {
   main:  { n: 'Scena principală', spot: [220, 70, 240, 90],  m2: 3600, kind: 'stage',   boxes: [[230, 16, 220, 40, 'Scena principală']] },
   s2:    { n: 'Scena 2',          spot: [500, 140, 95, 80],  m2: 3000,  kind: 'stage',   boxes: [[600, 140, 60, 80, 'Scena 2']] },
-  st:    { n: 'Tarabe',           spot: [95, 100, 45, 120],  m2: 900,  kind: 'vendor',  boxes: [[20, 100, 70, 30, 'Taraba 1'], [20, 145, 70, 30, 'Taraba 2'], [20, 190, 70, 30, 'Taraba 3']] },
+  st:    { n: 'Tarabe',           spot: [95, 100, 45, 120],  m2: 500,  kind: 'vendor',  boxes: [[20, 100, 70, 30, 'Taraba 1'], [20, 145, 70, 30, 'Taraba 2'], [20, 190, 70, 30, 'Taraba 3']] },
   food:  { n: 'Food court',       spot: [20, 330, 130, 30],  m2: 1600,  kind: 'service', boxes: [[20, 282, 130, 40, 'Food court']] },
   bar:   { n: 'Bar central',      spot: [470, 250, 140, 28], m2: 1400,  kind: 'service', boxes: [[480, 286, 120, 38, 'Bar central']] },
   ent:   { n: 'Intrare',          spot: [270, 330, 140, 28], m2: 600,  kind: 'gate',    boxes: [[270, 362, 140, 30, 'Intrare']] },
-  chill: { n: 'Zona chill',       spot: [200, 232, 110, 55], m2: 1200,  kind: 'leisure', boxes: [] },
+  chill: { n: 'Zona de relaxare', spot: [200, 232, 110, 55], m2: 1200,  kind: 'leisure', boxes: [], sunny: true },
   wc:    { n: 'Toalete',          spot: [600, 330, 70, 24],  m2: 300,  kind: 'service', boxes: [[615, 362, 55, 30, 'Toalete']] },
 };
 
@@ -99,12 +99,20 @@ export const SETTINGS = {
 // Puncte pe care organizatorul le poate adăuga pe hartă, ca să testeze o măsură.
 // add = atracție nouă; split = preia o parte din cererea unei zone existente (de exemplu un al doilea bar).
 export const POI_TYPES = {
-  taraba:  { label: 'Tarabă',        color: '#ff8050', add: 1.2, dwell: [4, 9] },
+  taraba:  { label: 'Tarabă',        color: '#ff8050', split: { zone: 'st', share: 0.4 }, add: 0.3, dwell: [4, 9] },
   bar:     { label: 'Bar nou',       color: '#ffb547', split: { zone: 'bar', share: 0.45 }, dwell: [5, 10] },
   food:    { label: 'Food truck',    color: '#ff8050', split: { zone: 'food', share: 0.45 }, dwell: [5, 10] },
-  umbra:   { label: 'Zonă de umbră', color: '#2ee6a6', add: 1.0, dwell: [6, 14] },
+  umbra:   { label: 'Umbrele',       color: '#2ee6a6', add: 0.6, shade: true, dwell: [6, 14] },
   apa:     { label: 'Punct de apă',  color: '#60a5fa', add: 0.8, dwell: [2, 4] },
   sponsor: { label: 'Stand sponsor', color: '#a78bfa', add: 1.0, dwell: [3, 7] },
+};
+
+// Soarele: zonele marcate `sunny` sunt evitate cât e soare și cald; umbrelele puse în zonă anulează efectul.
+export const SUN = {
+  sunset: '20:50',
+  penaltyDay: 0.15,     // atracția zonei înainte de apus (din 1)
+  penaltyEvening: 0.4,  // după apus rămân căldura și nisipul încins
+  shadeGain: 0.35,      // cât recuperează fiecare grup de umbrele pus în zonă
 };
 
 // Punctele care există deja la începutul serii.

@@ -134,6 +134,9 @@ function withVotes(f) {
   if (!f) return f;
   f.votes = ARTISTS.map((a) => ({ artist: a.name, topSongs: topSongs(tally, a, 3).filter((t) => t.votes > 0) }));
   f.pointsOfInterest = poiCounts.map((p) => ({ name: p.name, people: p.dots * 50 }));
+  f.environment = Object.entries(ZONES).filter(([, z]) => z.sunny).map(([k, z]) => ({
+    zone: z.n, exposedToSun: true, shadeGroups: sim.shadeIn(k), sunAttractionPct: Math.round(sim.sunFactor(k) * 100),
+  }));
   if (auto) {
     const next = nextAct(sim.minute);
     f.program = { now: currentAct(sim.minute).label, next };
@@ -306,7 +309,7 @@ let placing = null, cursor = null, highlightPoi = null, poiCounts = [];
 POIS_DEFAULT.forEach((p) => sim.addPoi(p));
 
 $('poiTools').innerHTML = Object.entries(POI_TYPES).map(([k, t]) =>
-  `<button data-poi="${k}" aria-pressed="false"><i class="dot" style="background:${t.color}"></i>${esc(t.label)}</button>`).join('');
+  `<button data-poi="${k}" aria-pressed="false"><i class="dot" style="background:${t.color}"></i>+ ${esc(t.label)}</button>`).join('');
 document.querySelectorAll('[data-poi]').forEach((b) => b.addEventListener('click', () => {
   placing = placing === b.dataset.poi ? null : b.dataset.poi;
   document.querySelectorAll('[data-poi]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.poi === placing)));
@@ -351,11 +354,15 @@ function renderImpact(poi, r) {
     return `<div class="imp-row"><span>${esc(z.name)}</span><span>${dec(z.before)} → <strong>${dec(z.after)}</strong> pers/m²</span><span class="${good ? 'up' : 'down'}">${pct(z)}</span></div>`;
   }).join('') || '<p class="muted">Nicio zonă nu se schimbă vizibil. Încearcă alt loc.</p>';
   const queues = r.queues.map((q) => `<div class="imp-row"><span>Coadă ${esc(q.name)}</span><span>${q.before} → <strong>${q.after}</strong> min</span><span class="${q.after < q.before ? 'up' : q.after > q.before ? 'down' : ''}">${q.after - q.before > 0 ? '+' : ''}${q.after - q.before} min</span></div>`).join('');
+  const fz = r.focus;
+  const focus = fz ? `
+    <div class="imp-row"><span>Vârf de aglomerare · ${esc(fz.name)}</span><span>${dec(fz.peakBefore)} → <strong>${dec(fz.peakAfter)}</strong> pers/m²</span><span class="${(fz.zone === 'chill') === (fz.peakAfter > fz.peakBefore) ? 'up' : 'down'}">${fz.peakAfter - fz.peakBefore > 0 ? '+' : ''}${dec(Math.round((fz.peakAfter - fz.peakBefore) * 100) / 100)}</span></div>` : '';
+  const spread = `<div class="imp-row"><span>Dezechilibru între zone (mai mic = public mai uniform)</span><span>${dec(r.spreadBefore)} → <strong>${dec(r.spreadAfter)}</strong></span><span class="${r.spreadAfter < r.spreadBefore ? 'up' : r.spreadAfter > r.spreadBefore ? 'down' : ''}">${r.spreadAfter - r.spreadBefore > 0 ? '+' : ''}${dec(Math.round((r.spreadAfter - r.spreadBefore) * 100) / 100)}</span></div>`;
   const over = `<div class="imp-row"><span>Minute peste prag (toate zonele)</span><span>${r.overBefore} → <strong>${r.overAfter}</strong></span><span class="${r.overAfter < r.overBefore ? 'up' : r.overAfter > r.overBefore ? 'down' : ''}">${r.overAfter - r.overBefore > 0 ? '+' : ''}${r.overAfter - r.overBefore}</span></div>`;
   $('impact').innerHTML = `
-    <div class="imp-head"><strong>${esc(poi.name)}</strong> <span class="muted">· următoarele ${r.minutes} min, cu măsura față de fără ea (media a 5 rulări)</span></div>
+    <div class="imp-head"><strong>${esc(poi.name)}</strong> <span class="muted">· următoarele ${r.minutes} min, cu măsura față de fără ea (media a 10 rulări)</span></div>
     <div class="imp-big">~${fmt(r.poiPeople)} <span>persoane în medie la ${esc(poi.name)}</span></div>
-    ${rows}${queues}${over}`;
+    ${rows}${focus}${queues}${spread}${over}`;
 }
 
 function renderPois() {

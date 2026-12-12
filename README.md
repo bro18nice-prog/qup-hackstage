@@ -93,8 +93,8 @@ Un buton de scenariu apăsat de mână trece pe control manual. „Reia seara de
 ## Testează o măsură (ce-ar fi dacă)
 
 Deasupra hărții: Tarabă, Bar nou, Food truck, Zonă de umbră, Punct de apă, Stand sponsor. Alegi un tip și dai click pe hartă.
-Sistemul rulează seara de 5 ori cu măsura și de 5 ori fără, pe următoarele 30 de minute (`whatif.js`), și arată diferența: densitatea pe zone, coada la bar/food court, minutele peste prag și câți oameni ajung la punctul nou.
-Un bar nou preia o parte din cererea barului existent; o tarabă sau o zonă de umbră adaugă atracție nouă. Contează unde îl pui: lângă o scenă adaugă oameni acolo.
+Sistemul rulează seara de 10 ori cu măsura și de 10 ori fără, pe următoarele 30 de minute (`whatif.js`), și arată diferența: densitatea pe zone, coada la bar/food court, minutele peste prag și câți oameni ajung la punctul nou.
+Un bar nou sau o tarabă preiau o parte din cererea locului aglomerat (aglomerarea și vârfurile scad, publicul se echilibrează). Zona de relaxare e expusă la soare (`SUN` în `config.js`), deci e evitată; umbrelele puse acolo o fac din nou atractivă. Contează unde îl pui: lângă o scenă adaugă oameni acolo.
 Punctele de la început sunt în `POIS_DEFAULT` (`config.js`).
 
 ## Momente de demo
