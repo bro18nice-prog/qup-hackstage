@@ -37,28 +37,29 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DATA = os.path.join(HERE, "..", "web", "data")
 
 
-def load_zones(path, width, height):
-    with open(path, encoding="utf-8") as f:
-        cfg = json.load(f)
-    zones = []
-    for key, z in cfg["zones"].items():
-        # Poligoanele sunt în coordonate relative (0–1), deci merg pe orice rezoluție.
-        pts = np.array([[int(x * width), int(y * height)] for x, y in z["polygon"]], dtype=np.int32)
-        zones.append({"key": key, "name": z.get("name", key), "m2": z.get("m2"), "pts": pts})
-    return zones
+def _write_atomic(path, payload):
+    """Scrie întâi un fișier temporar, apoi îl pune în locul celui vechi: pagina nu citește niciodată o jumătate.
+    Pe Windows, înlocuirea poate eșua cât timp serverul paginii citește fișierul: mai încercăm de câteva ori,
+    apoi sărim cadrul acesta (următorul vine într-o secundă), fără să oprim analiza."""
+    tmp = path + ".tmp"
+    for i in range(5):
+        try:
+            with open(tmp, "wb") as f:
+                f.write(payload)
+            os.replace(tmp, path)
+            return True
+        except OSError:
+            time.sleep(0.02 * (i + 1))
+    return False
 
 
 def write_atomic_json(path, data):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    return _write_atomic(path, json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
 
-def write_atomic_jpg(path, img):
-    tmp = path + ".tmp.jpg"
-    cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 78])
-    os.replace(tmp, path)
+def encode_jpg(img, quality=78):
+    ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    return buf.tobytes() if ok else None
 
 
 class Detector:
@@ -235,83 +236,217 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None):
     return soft
 
 
+# Cât de mulți oameni încap credibil pe un metru pătrat în picioare. Peste 5/m² e deja periculos
+# (G. Keith Still, „crowd density”), deci o estimare mai mare e o greșeală a detectorului, nu o mulțime.
+MAX_PER_M2 = 5.0
+RETRY_SECONDS = 10  # o cameră lipsă sau oprită e căutată din nou la atâtea secunde
+
+
+def resolve_source(source, base_dir):
+    """0, 1, ... = cameră; un link (rtsp/http) rămâne așa; o cale relativă e față de fișierul cu camere."""
+    s = str(source).strip().strip('"')
+    if s.isdigit():
+        return int(s)
+    if "://" in s or os.path.isabs(s):
+        return s
+    return os.path.normpath(os.path.join(base_dir, s))
+
+
+def source_label(source):
+    return f"camera {source}" if isinstance(source, int) else os.path.basename(str(source)) or str(source)
+
+
 class Camera:
-    """O sursă video cu zonele și detectorul ei. Video-urile se reiau de la capăt, pentru demo."""
+    """O sursă video cu zonele și detectorul ei. Video-urile se reiau de la capăt, pentru demo.
 
-    def __init__(self, cid, name, source, zcfg, detector, model, conf):
-        self.id, self.name = cid, name
-        self.source = int(source) if str(source).isdigit() else source
-        self.cap = cv2.VideoCapture(self.source)
-        if not self.cap.isOpened():
-            raise RuntimeError(f"Nu pot deschide sursa: {source}")
-        self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
-        self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
-        self.zones = zones_from_cfg(zcfg, self.width, self.height)
-        kind = detector if detector != "auto" else zcfg.get("detector", "auto")
-        self.det = Detector(kind, model, conf, zcfg.get("person_size", 0.075), zcfg)
+    Starea camerei: "ok" (trimite cadre), "lipsa" (clipul sau camera nu se găsesc pe laptop),
+    "oprita" (a mers, apoi nu mai dă cadre). În ultimele două cazuri o căutăm din nou la RETRY_SECONDS,
+    fără să oprim celelalte camere."""
+
+    def __init__(self, cid, name, source, zcfg, detector, model, conf, smooth=2.0):
+        self.id, self.name, self.cfg = cid, name, zcfg
+        self.source = source
+        self.kind = detector if detector != "auto" else zcfg.get("detector", "auto")
+        self.detector_args = (model, conf)
         self.blur = zcfg.get("blur")
-        # Unele fișiere opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
-        self.total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(self.source, str) else 0
-        self.read_in_clip, self.frames = 0, 0
-        self.frame, self.feet, self.counts = None, [], {z["key"]: 0 for z in self.zones}
+        self.smooth = smooth
+        self.cap, self.det, self.zones = None, None, []
+        self.status, self.message, self.next_try = "lipsa", "", 0.0
+        self.frame, self.feet, self.jpg = None, [], None
+        self.counts, self.people = {}, None
+        self.window = deque()  # (t, total, {zonă: n}) pe ultimele `smooth` secunde
+        self.frames, self.fresh = 0, False
+        self.open()
 
-    def reopen(self):
+    # --- sursa ---
+    def open(self):
+        self.next_try = time.time() + RETRY_SECONDS
+        if isinstance(self.source, str) and "://" not in self.source and not os.path.exists(self.source):
+            self.status, self.message = "lipsa", f"Clipul {source_label(self.source)} nu e pe acest laptop."
+            return False
+        cap = cv2.VideoCapture(self.source)
+        ok, frame = cap.read() if cap.isOpened() else (False, None)
+        if not ok or frame is None:
+            cap.release()
+            what = "Camera" if isinstance(self.source, int) else "Clipul"
+            self.status, self.message = "lipsa", f"{what} {source_label(self.source)} nu dă imagine (poate e folosit de alt program)."
+            return False
+        self.cap = cap
+        h, w = frame.shape[:2]
+        self.zones = zones_from_cfg(self.cfg, w, h)
+        if self.det is None:
+            model, conf = self.detector_args
+            self.det = Detector(self.kind, model, conf, self.cfg.get("person_size", 0.075), self.cfg)
+        self.is_file = isinstance(self.source, str) and "://" not in self.source
+        self.total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) if self.is_file else 0
+        self.video_fps = cap.get(cv2.CAP_PROP_FPS) if self.is_file else 0
+        if not self.video_fps or self.video_fps > 120:
+            self.video_fps = 25.0
+        self.read_in_clip, self.clip_t0 = 1, time.time()
+        self.status, self.message = "ok", ""
+        self.analyse(frame)
+        return True
+
+    def close(self):
+        if self.cap is not None:
+            self.cap.release()
+        self.cap = None
+
+    def rewind(self):
+        # Redeschidem fișierul în loc de „sari la cadrul 0”: la unele formate saltul e nesigur.
         self.cap.release()
         self.cap = cv2.VideoCapture(self.source)
-        self.read_in_clip = 0
+        self.read_in_clip, self.clip_t0 = 0, time.time()
 
-    def step(self):
-        if self.total > 10 and self.read_in_clip >= self.total - 5:
-            self.reopen()
+    def read(self):
+        """Următorul cadru. Un clip merge în ritmul lui real: dacă analiza e mai lentă, sărim cadre
+        (grab, fără decodare), ca mulțimea din pagină să se miște în timp real, nu cu încetinitorul."""
+        if self.is_file:
+            # Unele fișiere opresc OpenCV fără eroare la ultimul cadru: reluăm clipul puțin înainte de final.
+            if self.total > 10 and self.read_in_clip >= self.total - 5:
+                self.rewind()
+            behind = int((time.time() - self.clip_t0) * self.video_fps) - self.read_in_clip
+            for _ in range(min(max(0, behind - 1), 60)):
+                if not self.cap.grab():
+                    break
+                self.read_in_clip += 1
         ok, frame = self.cap.read()
         self.read_in_clip += 1
-        if not ok:
-            if not isinstance(self.source, str):
-                return False
-            self.reopen()
+        if not ok and self.is_file:
+            self.rewind()
             ok, frame = self.cap.read()
-            if not ok:
-                return False
+        return frame if ok else None
+
+    # --- analiza ---
+    def step(self):
+        """Un cadru analizat. Întoarce True dacă a mers."""
+        if self.status != "ok":
+            if time.time() >= self.next_try and self.open():
+                print(f"{self.name}: are din nou imagine.", flush=True)
+            return self.status == "ok"
+        try:
+            frame = self.read()
+        except cv2.error:
+            frame = None
+        if frame is None:
+            self.close()
+            self.status, self.message = "oprita", "Camera nu mai trimite imagine. O caut din nou singur."
+            self.next_try = time.time() + 2  # prima reîncercare repede, apoi la RETRY_SECONDS
+            print(f"{self.name}: s-a oprit, o caut din nou.", flush=True)
+            return False
+        self.analyse(frame)
+        return True
+
+    def analyse(self, frame):
         self.frames += 1
+        self.fresh = True
         self.frame = frame
         self.feet = self.det.feet(frame)
-        self.counts = {z["key"]: 0 for z in self.zones}
+        raw = {z["key"]: 0 for z in self.zones}
         for p in self.feet:
             for z in self.zones:
                 if cv2.pointPolygonTest(z["pts"], p, False) >= 0:
-                    self.counts[z["key"]] += 1
-        return True
+                    raw[z["key"]] += 1
+        now = time.time()
+        self.window.append((now, len(self.feet), raw))
+        while self.window and now - self.window[0][0] > self.smooth:
+            self.window.popleft()
+        self.counts, self.people = self.smoothed()
+
+    def smoothed(self):
+        """Cifre stabile: mediana pe ultimele secunde (un cadru greșit nu mai sare în pagină),
+        apoi plafonul fizic pe m² și, la estimările de mulțime, rotunjirea care spune cât de precise sunt."""
+        tot = float(np.median([w[1] for w in self.window]))
+        counts = {}
+        for z in self.zones:
+            n = float(np.median([w[2].get(z["key"], 0) for w in self.window]))
+            if z.get("m2"):
+                n = min(n, z["m2"] * MAX_PER_M2)
+            counts[z["key"]] = self.round(n)
+        if self.estimate:
+            tot = min(tot, sum(z["m2"] * MAX_PER_M2 for z in self.zones if z.get("m2")) or tot)
+        return counts, self.round(tot)
+
+    @property
+    def estimate(self):
+        return self.det is not None and self.det.kind == "densitate"
+
+    def round(self, n):
+        if not self.estimate:
+            return int(round(n))
+        step = 50 if n >= 2000 else 10 if n >= 200 else 5 if n >= 50 else 1
+        return int(round(n / step) * step)
+
+    def info(self):
+        d = {"id": self.id, "name": self.name, "status": self.status, "source": source_label(self.source),
+             "frame": f"data/cam_{self.id}.jpg"}
+        if self.status == "ok":
+            d.update(people=self.people, estimate=self.estimate, detector=self.det.kind)
+        else:
+            d["message"] = self.message
+        return d
 
 
 def zones_from_cfg(cfg, width, height):
     zones = []
-    for key, z in cfg["zones"].items():
+    for key, z in (cfg.get("zones") or {}).items():
         pts = np.array([[int(x * width), int(y * height)] for x, y in z["polygon"]], dtype=np.int32)
         zones.append({"key": key, "name": z.get("name", key), "m2": z.get("m2"), "pts": pts})
     return zones
 
 
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        raise SystemExit(f"Nu găsesc fișierul {path}.")
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{os.path.basename(path)} are o greșeală de scriere pe rândul {e.lineno}: {e.msg}.")
+
+
 def load_cameras(args):
-    """Camerele din --cameras (mai multe surse), altfel una singură din --source și zones.json."""
+    """Camerele din --cameras (mai multe surse), altfel una singură din --source și zones.json.
+    Cu ambele: dacă niciuna din camerele din fișier nu are video pe laptopul ăsta, se folosește --source."""
+    cams = []
     if args.cameras:
-        with open(args.cameras, encoding="utf-8") as f:
-            cfg = json.load(f)
-        cams = []
-        for i, c in enumerate(cfg["cameras"], 1):
-            cid = c.get("id", f"cam{i}")
-            try:
-                cams.append(Camera(cid, c.get("name", cid), c["source"], c, args.detector, args.model, args.conf))
-                print(f"{c.get('name', cid)}: {c['source']}", flush=True)
-            except RuntimeError as e:  # o cameră fără video nu oprește demo-ul
-                print(f"{c.get('name', cid)}: sărită ({e})", flush=True)
-        if not cams:
-            raise SystemExit("Nicio cameră nu are video. Verifică sursele din " + args.cameras)
-        return cams
-    if args.source is None:
+        cfg = read_json(args.cameras)
+        base = os.path.dirname(os.path.abspath(args.cameras))
+        for i, c in enumerate(cfg.get("cameras", []), 1):
+            cid = str(c.get("id", f"cam{i}"))
+            cam = Camera(cid, c.get("name", cid), resolve_source(c.get("source", ""), base), c,
+                         args.detector, args.model, args.conf, args.smooth)
+            print(f"{cam.name}: {'merge' if cam.status == 'ok' else cam.message}", flush=True)
+            cams.append(cam)
+    if args.source is not None and not any(c.status == "ok" for c in cams):
+        zcfg = read_json(args.zones)
+        src = resolve_source(args.source, os.getcwd())
+        if cams:
+            print(f"Nicio cameră din {os.path.basename(args.cameras)} nu are video aici; folosesc {source_label(src)}.", flush=True)
+        cams = [Camera("cam1", zcfg.get("name", "Camera 1"), src, zcfg, args.detector, args.model, args.conf, args.smooth)]
+    if not cams:
         raise SystemExit("Dă --source (un video sau 0 pentru cameră) sau --cameras (fișier cu mai multe camere).")
-    with open(args.zones, encoding="utf-8") as f:
-        zcfg = json.load(f)
-    return [Camera("cam1", zcfg.get("name", "Camera 1"), args.source, zcfg, args.detector, args.model, args.conf)]
+    return cams
 
 
 def main():
@@ -322,31 +457,42 @@ def main():
     ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate"])
     ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
+    ap.add_argument("--smooth", type=float, default=2.0, help="pe câte secunde se netezesc cifrele (mediană)")
+    ap.add_argument("--max-fps", type=float, default=8.0, help="câte cadre pe secundă analizează cel mult fiecare cameră")
     ap.add_argument("--conf", type=float, default=0.35)
     ap.add_argument("--no-preview", action="store_true", help="fără fereastra OpenCV (pagina web arată imaginea)")
     ap.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--din-scurtatura", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
 
-    cams = load_cameras(args)
-    multi = len(cams) > 1
     os.makedirs(WEB_DATA, exist_ok=True)
     out_json = os.path.join(WEB_DATA, "live_counts.json")
-    print(f"Camere: {len(cams)} · detector: {cams[0].det.kind}", flush=True)
+    cams = load_cameras(args)
+    multi = len(cams) > 1
+    print(f"Camere: {len(cams)} · cu imagine: {sum(c.status == 'ok' for c in cams)}", flush=True)
 
     history = deque(maxlen=180)
-    try:  # după o repornire, păstrăm graficul ultimelor minute
+    try:  # după o repornire, păstrăm graficul ultimelor minute (doar dacă sunt aceleași camere)
         with open(out_json, encoding="utf-8") as f:
             prev = json.load(f)
-        if time.time() - prev.get("timestamp", 0) < 60:
+        same = [c.get("id") for c in prev.get("cameras", [])] == [c.id for c in cams]
+        if same and time.time() - prev.get("timestamp", 0) < 60:
             history.extend(prev.get("history", []))
     except Exception:
         pass
+    gap = 1.0 / max(0.5, args.max_fps)
     last_write, t0 = 0.0, time.time()
+    next_step = {c.id: 0.0 for c in cams}
     while True:
-        alive = [c for c in cams if c.step()]
-        if not alive:
-            break
+        now = time.time()
+        busy = False
+        for c in cams:
+            if now >= next_step[c.id]:
+                next_step[c.id] = now + gap
+                c.step()
+                busy = True
+        if not busy:  # toate camerele au analizat destul în secunda asta: lăsăm procesorul liber
+            time.sleep(min(0.05, max(0.0, min(next_step.values()) - time.time())))
 
         now = time.time()
         if now - last_write >= args.every:
@@ -355,12 +501,13 @@ def main():
             for c in cams:
                 c.frames = 0
             t0, last_write = now, now
-            # Zonele tuturor camerelor; cu mai multe camere, cheia și numele au și camera.
+            live = [c for c in cams if c.status == "ok"]
+            # Zonele camerelor care merg; cu mai multe camere, cheia și numele au și camera.
             zones, flat = {}, {}
-            for c in cams:
+            for c in live:
                 for z in c.zones:
                     key = f"{c.id}/{z['key']}" if multi else z["key"]
-                    n = c.counts[z["key"]]
+                    n = c.counts.get(z["key"], 0)
                     flat[key] = n
                     zones[key] = {
                         "name": f"{c.name} · {z['name']}" if multi else z["name"],
@@ -368,38 +515,46 @@ def main():
                         "people": n,
                         "density": round(n / z["m2"], 2) if z.get("m2") else None,
                     }
-            detected = sum(len(c.feet) for c in cams)
+            detected = sum(c.people for c in live)
             history.append({"t": round(now, 1), "detected": detected, "zones": flat,
-                            "cams": {c.id: len(c.feet) for c in cams}})
+                            "cams": {c.id: c.people for c in live}})
             cameras = []
             for c in cams:
-                jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.feet, heat=c.det.heat, blur=c.blur))
-                cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1),
-                                "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
-                                "frame": f"data/{jpg}"})
-            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, heat=cams[0].det.heat, blur=cams[0].blur))
+                if c.status == "ok" and c.fresh:
+                    c.jpg = encode_jpg(privacy_frame(c.frame, c.zones, c.feet, heat=c.det.heat, blur=c.blur))
+                    c.fresh = False
+                    if c.jpg:
+                        _write_atomic(os.path.join(WEB_DATA, f"cam_{c.id}.jpg"), c.jpg)
+                info = c.info()
+                if c.status == "ok":
+                    info["fps"] = round(fps[c.id], 1)
+                cameras.append(info)
+            if live and live[0].jpg:  # imaginea principală (pentru paginile vechi) = prima cameră care merge
+                _write_atomic(os.path.join(WEB_DATA, "live_frame.jpg"), live[0].jpg)
             data = {
                 "timestamp": now,
-                "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
-                "detector": cams[0].det.kind,
-                "fps": round(min(fps.values()), 1),
+                "source": (cameras[0]["source"] if not multi else f"{len(cams)} camere"),
+                "detector": live[0].det.kind if live else None,
+                "estimate": any(c.estimate for c in live),
+                "fps": round(min(fps[c.id] for c in live), 1) if live else 0,
                 "detected": detected,
                 "zones": zones,
                 "cameras": cameras,
                 "history": list(history),
             }
             write_atomic_json(out_json, data)
-            print(" | ".join(f"{c['name']}: {c['people']}" for c in cameras), f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
+            print(" | ".join(f"{c['name']}: {c.get('people', '–')}" for c in cameras),
+                  f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
 
-        if not args.no_preview:
-            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, width=960, heat=cams[0].det.heat, blur=cams[0].blur)
+        if not args.no_preview and cams[0].status == "ok":
+            c = cams[0]
+            view = privacy_frame(c.frame, c.zones, c.feet, width=960, heat=c.det.heat, blur=c.blur)
             cv2.imshow("Crowd Analytics - analiza video (q pentru iesire)", view)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 
     for c in cams:
-        c.cap.release()
+        c.close()
     cv2.destroyAllWindows()
 
 
@@ -429,18 +584,38 @@ def serve_pages(port=5174):
 
 
 def supervise():
-    """Pornește analiza ca proces separat și o repornește dacă se oprește (unele video-uri opresc OpenCV fără eroare)."""
+    """Pornește analiza ca proces separat și o repornește dacă se oprește sau se blochează
+    (unele video-uri opresc OpenCV fără eroare; o cameră USB scoasă poate bloca citirea)."""
     serve_pages()
     cmd = [sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--child"]
+    out_json = os.path.join(WEB_DATA, "live_counts.json")
+    wait = 3
     while True:
         started = time.time()
         try:
-            code = subprocess.call(cmd)
+            child = subprocess.Popen(cmd)
+            while child.poll() is None:
+                time.sleep(2)
+                try:
+                    quiet = time.time() - os.path.getmtime(out_json)
+                except OSError:
+                    quiet = time.time() - started
+                if time.time() - started > 45 and quiet > 30:  # pornită, dar nu mai scrie nimic: blocată
+                    print("Analiza nu mai răspunde de 30 s. O repornesc.", flush=True)
+                    child.kill()
+            code = child.wait()
         except KeyboardInterrupt:
+            try:
+                child.kill()
+            except Exception:
+                pass
             return
-        print(f"Analiza s-a oprit (cod {code}). O repornesc...", flush=True)
-        if time.time() - started < 3:
-            time.sleep(3)  # dacă moare imediat, nu o repornim în buclă rapidă
+        if code == 0 and "--no-preview" not in sys.argv:
+            return  # oprită de om din fereastră (tasta q)
+        # Moare imediat (ex. fișier de camere greșit): așteptăm tot mai mult, până la 30 s, ca să nu ruleze în buclă.
+        wait = 3 if time.time() - started > 60 else min(30, wait * 2)
+        print(f"Analiza s-a oprit (cod {code}). O repornesc în {wait} s...", flush=True)
+        time.sleep(wait)
 
 
 if __name__ == "__main__":
