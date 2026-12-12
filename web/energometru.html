@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/miscare.css">
   <style>
     .meter { height: 56px; border: 1px solid var(--e-line); border-radius: 14px; overflow: hidden; background: #0a0a09; }
     .meter > div { height: 100%; width: 0; background: var(--e-acc); transition: width .15s linear; }
@@ -61,26 +62,35 @@
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
     .lights-hint { font-size: 15px; }
+
+    /* Mișcarea Delfi (css/miscare.css): carduri care se aprind în verde la hover, apariție pe rând, rază pe butoanele principale. */
+    :root { --mx-glow: 0, 255, 0; }
+    .ad-card.stral { transition: box-shadow .3s var(--mx-ease), border-color .3s var(--mx-ease); }
+    @media (hover: hover) and (pointer: fine) { .ad-card.stral:hover { border-color: #3d3d37; } }
+    /* Barele merg pe transform (fără relayout la ~15 cadre pe secundă). */
+    .meter > div { width: 100%; transform-origin: left center; transform: scaleX(0); transition: transform .15s linear; }
+    .energy-num { font-variant-numeric: tabular-nums; }
+    @media (prefers-reduced-motion: reduce) { .ad-card.stral { transition: none; } }
   </style>
 </head>
 <body>
   <main class="ad">
-    <div class="ad-top">
+    <div class="ad-top mx-apare">
       <div class="brand"><span class="cond acc">QUP</span><span class="dim">Energometrul · laptop</span></div>
       <span class="tag real">Imaginea nu pleacă din laptop · trimitem doar o cifră</span>
     </div>
 
-    <section class="ad-card">
+    <section class="ad-card stral mx-apare">
       <h2><span class="step">1</span>Pornește și calibrează</h2>
       <div class="ctrl">
-        <button id="go" class="go">Pornește camera și microfonul</button>
-        <button id="cal" disabled>Calibrează 10 s (liniște)</button>
+        <button id="go" class="go raza">Pornește camera și microfonul</button>
+        <button id="cal" class="raza" disabled>Calibrează 10 s (liniște)</button>
         <div class="field"><label for="zona">Zona</label><input id="zona" value="sala"></div>
       </div>
       <p class="dim" id="msg" role="status">Pune laptopul cu fața spre public. Pentru microfon: fără muzică cât măsori.</p>
     </section>
 
-    <section class="ad-card">
+    <section class="ad-card stral stral-acc mx-apare">
       <h2><span class="step">2</span>Energia publicului</h2>
       <div class="energy">
         <div class="cond energy-num num" id="num">0</div>
@@ -97,6 +107,8 @@
 
   <script type="module">
     import { api } from './js/encore/backend.js';
+    import { porneste } from './js/miscare.js';
+    porneste();
     const $ = (id) => document.getElementById(id);
     const W = 64, H = 48, B = 8; // blocuri de 8 x 8 pixeli
     let video, ctx, analyser, freq, prev = null, prevMean = null;
@@ -200,9 +212,9 @@
       energy = energy * 0.85 + raw * 0.15;
       if (calibrating) { calibrating.m.push(m ?? 0); calibrating.a.push(a ?? 0); }
       $('num').textContent = Math.round(energy * 100);
-      $('bar').style.width = energy * 100 + '%';
-      $('mBar').style.width = mNow * 100 + '%';
-      $('aBar').style.width = aNow * 100 + '%';
+      $('bar').style.transform = `scaleX(${energy})`;
+      $('mBar').style.transform = `scaleX(${mNow})`;
+      $('aBar').style.transform = `scaleX(${aNow})`;
       if (Date.now() - lastSend > 2000) { lastSend = Date.now(); send(); }
       setTimeout(loop, 66); // ~15 cadre pe secundă ajung
     }
