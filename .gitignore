@@ -10,3 +10,4 @@ venv/
 *.mov
 web/data/live_counts.json
 web/data/*.tmp
+server/.qup-secret

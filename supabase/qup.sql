@@ -195,6 +195,17 @@ begin
       v_id := gen_random_uuid()::text;
       insert into public.qup_votes (vote_id, round, option, device, at, sim) values (v_id, s->>'id', s->'options'->>k, 'sim-' || v_id, now_ms, true);
     end loop;
+  elsif p_actiune = 'norocos' then
+    -- Lucky winner: un om care a votat de pe telefon (nu simulat), din cei care au ales câștigătoarea.
+    -- Codul e public (pe ecranul mare); cine e ales știe doar telefonul lui (qup_lucky_me).
+    select q.device into v_id from public.qup_votes q
+      where q.round = s->>'id' and not q.sim
+      order by (q.option = coalesce((public.qup_results())->>'winner', '')) desc, random() limit 1;
+    if v_id is null then return jsonb_build_object('ok', false, 'error', 'Nimeni n-a votat încă de pe telefon.'); end if;
+    sec := 1000 + floor(random() * 9000)::int;
+    insert into public.qup_kv (k, v, t) values ('lucky', jsonb_build_object('round', s->>'id', 'device', v_id, 'code', sec::text), now_ms)
+      on conflict (k) do update set v = excluded.v, t = excluded.t;
+    s := s || jsonb_build_object('lucky', jsonb_build_object('code', sec::text, 'at', now_ms));
   else
     return jsonb_build_object('ok', false, 'error', 'Comandă necunoscută.');
   end if;
@@ -271,9 +282,17 @@ language sql stable security definer set search_path = public as $$
     from public.qup_events where tip = 'energie' and ora >= now() - interval '10 minutes'), '[]'::jsonb))
 $$;
 
+-- Lucky winner: telefonul întreabă „eu sunt?” cu codul lui aleator; răspunsul e doar pentru el.
+create or replace function public.qup_lucky_me(p_device text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when l.v->>'device' = p_device and l.v->>'round' = (select state->>'id' from public.qup_round where id = 1)
+    then jsonb_build_object('ok', true, 'code', l.v->>'code') else jsonb_build_object('ok', false) end
+  from (select (select v from public.qup_kv where k = 'lucky') as v) l
+$$;
+
 -- ---------- cine poate apela ce ----------
 revoke all on function public.qup_sign(text), public.qup_admin_ok(text), public.qup_ticket_valid(text) from public, anon, authenticated;
 grant execute on function public.qup_time(), public.qup_qr(text), public.qup_ticket(text, text), public.qup_results(), public.qup_vote(jsonb),
   public.qup_admin(text, text, jsonb), public.qup_agent_put(text, jsonb), public.qup_agent_get(), public.qup_decide(text, text, text),
-  public.qup_decisions_after(bigint), public.qup_cozi_put(text, jsonb), public.qup_cozi_get(), public.qup_events_add(jsonb), public.qup_energie()
+  public.qup_decisions_after(bigint), public.qup_lucky_me(text), public.qup_cozi_put(text, jsonb), public.qup_cozi_get(), public.qup_events_add(jsonb), public.qup_energie()
   to anon, authenticated;

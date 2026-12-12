@@ -72,6 +72,11 @@
         if (t > 0) {
           html = `<div class="big321 num">${Math.ceil(t / 1000)}</div>`;
           status = 'Rezultatul vine…';
+        } else if (s.lucky) {
+          // Lucky winner: codul mare, ca echipa de la scenă să-l potrivească cu telefonul omului.
+          html = `<p class="st-kicker">${esc(s.artist || '')} · Lucky winner</p><h1 class="cond st-title">Vino pe scenă!</h1>
+            <div class="big321 num acc" style="font-size:22vw;line-height:1" aria-label="Codul câștigătorului">${esc(s.lucky.code)}</div>`;
+          status = 'Cine are codul ăsta pe telefon urcă pe scenă. Arată telefonul echipei.';
         } else {
           if (revealKey !== s.id) { revealKey = s.id; showReveal(s); }
           return finish(status);

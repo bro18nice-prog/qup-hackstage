@@ -6,12 +6,17 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const PORT = +process.env.PORT || 5173;
-const SECRET = process.env.QUP_SECRET || crypto.randomBytes(32).toString('hex');
+// Secretul rămâne același la repornire (fișier ignorat de git), ca biletele de pe telefoane să rămână valabile.
+const SECRET_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '.qup-secret');
+const SECRET = process.env.QUP_SECRET || (() => {
+  try { return fsSync.readFileSync(SECRET_FILE, 'utf8').trim(); } catch { const s = crypto.randomBytes(32).toString('hex'); try { fsSync.writeFileSync(SECRET_FILE, s); } catch { } return s; }
+})();
 const ADMIN_KEY = process.env.QUP_ADMIN_KEY || crypto.randomBytes(4).toString('hex');
 const LATE_GRACE = 120_000;      // un vot dat la timp, ajuns mai târziu (fără semnal)
 const QR_WINDOW = 30_000;        // codul de pe ecran se schimbă la 30 s
@@ -56,6 +61,7 @@ let agent = null;                 // instantaneul agentului, trimis de panou
 const decisions = [];             // deciziile de pe telefoane: { seq, id, decizie, motiv, la }
 let decSeq = 0;
 let queues = null;                // cozile pentru ecranele de zonă
+let lucky = null;                 // lucky winner: { round, device, code } (doar pe server)
 
 const uuid = () => crypto.randomUUID();
 const phaseOf = (s, now = Date.now()) => (!s ? 'gol' : s.phase === 'vot' && s.endsAt && now >= s.endsAt ? 'inchis' : s.phase);
@@ -117,6 +123,14 @@ function admin(a, p) {
       votes.set(id, { voteId: id, round: round.id, option: round.options[k], device: 'sim-' + id, castAt: now, sim: true });
     }
     emitTotal();
+  } else if (a === 'norocos') {
+    // Un om care a votat de pe telefon (nu simulat), de preferat dintre cei care au ales câștigătoarea.
+    const real = [...votes.values()].filter((v) => v.round === round.id && !v.sim);
+    if (!real.length) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
+    const win = results().winner, pool = real.some((v) => v.option === win) ? real.filter((v) => v.option === win) : real;
+    const pick = pool[crypto.randomInt(pool.length)];
+    lucky = { round: round.id, device: pick.device, code: String(crypto.randomInt(1000, 10000)) };
+    round = { ...round, lucky: { code: lucky.code, at: now } };
   } else {
     return { ok: false, error: 'Comandă necunoscută.' };
   }
@@ -210,6 +224,12 @@ const server = http.createServer(async (req, res) => {
     if (m === 'GET' && p === '/api/energie') {
       const since = Date.now() - 600_000;
       return json(res, 200, { evenimente: events.filter((e) => e.tip === 'energie' && Date.parse(e.ora) >= since) });
+    }
+    // Lucky winner: telefonul întreabă „eu sunt?”; răspunsul îl primește doar telefonul ales.
+    if (m === 'POST' && p === '/api/norocos') {
+      const b = await readBody(req, 2000);
+      const me = lucky && round && lucky.round === round.id && typeof b.device === 'string' && b.device === lucky.device;
+      return json(res, 200, me ? { ok: true, code: lucky.code } : { ok: false });
     }
     if (m === 'POST' && p === '/api/ai/variante') return json(res, 503, { error: 'AI-ul pentru variante nu e pe acest server; panoul folosește regula simplă.' });
 

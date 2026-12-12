@@ -55,6 +55,7 @@ function createLocal() {
     on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async serverNow() { return Date.now(); },
     async ticket() { const s = read(STATE_KEY, null); return s ? { round: s.id, local: true } : null; },
+    async luckyMe(device) { const l = read(STATE_KEY, null)?.lucky; return l && l.device === device ? { ok: true, code: l.code } : { ok: false }; },
     // Primește un vot din coada telefonului. Același voteId nu se numără de două ori.
     async submit(v) {
       const state = read(STATE_KEY, null);
@@ -83,6 +84,14 @@ function createLocal() {
         s = { ...s, phase: 'dezvaluit', revealAt: now + 3500, lights: { pattern: 'win', startAt: now + 3500 + 4000 } };
       } else if (action === 'lumini') {
         s = { ...s, lights: { pattern: p.pattern || 'pulse', startAt: now + 4000 } };
+      } else if (action === 'norocos') {
+        const real = Object.values(read(VOTES_KEY, {})).filter((v) => v.round === s.id && !v.sim);
+        if (!real.length) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
+        const { counts } = tally(s, real);
+        const win = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+        const pool = real.filter((v) => v.option === win);
+        const pick = (pool.length ? pool : real)[Math.floor(Math.random() * (pool.length || real.length))];
+        s = { ...s, lucky: { code: String(1000 + Math.floor(Math.random() * 9000)), at: now, device: pick.device } };
       } else if (action === 'reset') {
         localStorage.removeItem(STATE_KEY); localStorage.removeItem(VOTES_KEY); changed();
         return { ok: true };
@@ -142,6 +151,7 @@ function createRemote(base, live) {
       const p = new URLSearchParams(location.search);
       return post('/api/ticket', { zona: p.get('z') || 'sala', cod: p.get('c') || '' });
     },
+    async luckyMe(device) { return post('/api/norocos', { device }); },
     async submit(v) {
       try { const r = await post('/api/vote', v); return r.ok ? { ok: true } : { ok: false, final: true, error: r.error || 'Vot respins.' }; }
       catch { return { ok: false, final: false, error: 'Fără semnal' }; }
@@ -177,6 +187,7 @@ function createSupabase(live) {
       const p = new URLSearchParams(location.search);
       return rpc('qup_ticket', { p_zona: p.get('z') || 'sala', p_cod: p.get('c') || '' });
     },
+    async luckyMe(device) { return rpc('qup_lucky_me', { p_device: device }); },
     async submit(v) {
       try { const r = await rpc('qup_vote', { p_vot: v }); return r.ok ? { ok: true } : { ok: false, final: true, error: r.error || 'Vot respins.' }; }
       catch { return { ok: false, final: false, error: 'Fără semnal' }; }
