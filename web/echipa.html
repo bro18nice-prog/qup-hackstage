@@ -78,16 +78,14 @@
     .g2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
     .g2.eq { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
-    /* Cifrele: un singur card, patru coloane; cele patru valori mari sunt roz */
-    body.noapte .stat .v { color: var(--n-acc); }
+    /* Cifrele: un singur card, patru coloane; cele patru valori mari sunt roz (au .n-cifra; restul cifrelor animate rămân albe sau în culoarea stării) */
     .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; }
     .stat { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; align-content: start; min-width: 0; }
     .stat .l { align-self: end; font-size: 16px; color: var(--ink-2); }
     .stat .v { font-size: clamp(36px, 4.4vw, 54px); font-weight: 600; letter-spacing: -.04em; line-height: 1.1; overflow-wrap: anywhere; }
     .stat .v.sm { font-size: clamp(30px, 3.4vw, 40px); }
     .stat .n { font-size: 16px; color: var(--ink-2); overflow-wrap: anywhere; }
-    /* Merch-ul e context: cifre albe, nu roz; diferența își păstrează culoarea de stare */
-    body.noapte #merch [data-urca] { color: var(--ink); }
+    /* Merch-ul e context: cifre albe, nu roz (fără .n-cifra); diferența își păstrează culoarea de stare */
     body.noapte .goodTxt, body.noapte #merch .goodTxt { color: var(--good); }
     body.noapte .badTxt, body.noapte #merch .badTxt { color: var(--bad); }
 
@@ -235,10 +233,10 @@
 
     <section class="card rep stral stral-acc mx-apare" aria-label="Cifrele concertului">
       <div class="stats">
-        <div class="stat"><span class="l">Vârf de public</span><span class="v num" id="kPeak" data-urca><span class="sk"></span></span><span class="n" id="kPeakAt"></span></div>
-        <div class="stat"><span class="l" id="kStayL">Au rămas până la final</span><span class="v num" id="kStay" data-urca><span class="sk"></span></span><span class="n" id="kStayN"></span></div>
-        <div class="stat"><span class="l">Energia medie a sălii</span><span class="v num" id="kEnergy"><span class="sk"></span></span><span class="n" id="kEnergyN"></span></div>
-        <div class="stat"><span class="l">Fani noi „Anunță-mă”</span><span class="v num" id="kFans" data-urca><span class="sk"></span></span><span class="n">au cerut singuri să afle când reveniți</span></div>
+        <div class="stat"><span class="l">Vârf de public</span><span class="v num n-cifra" id="kPeak" data-urca><span class="sk"></span></span><span class="n" id="kPeakAt"></span></div>
+        <div class="stat"><span class="l" id="kStayL">Au rămas până la final</span><span class="v num n-cifra" id="kStay" data-urca><span class="sk"></span></span><span class="n" id="kStayN"></span></div>
+        <div class="stat"><span class="l">Energia medie a sălii</span><span class="v num n-cifra" id="kEnergy"><span class="sk"></span></span><span class="n" id="kEnergyN"></span></div>
+        <div class="stat"><span class="l">Fani noi „Anunță-mă”</span><span class="v num n-cifra" id="kFans" data-urca><span class="sk"></span></span><span class="n">au cerut singuri să afle când reveniți</span></div>
       </div>
     </section>
 
