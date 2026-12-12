@@ -138,7 +138,9 @@ begin
   dev := left(coalesce(p_vot->>'device', ''), 80);
   if dev = '' or exists (select 1 from public.qup_votes where round = s->>'id' and device = dev) then return jsonb_build_object('ok', false, 'error', 'Ai votat deja.'); end if;
   v_ip := left(split_part(coalesce(current_setting('request.headers', true)::jsonb->>'x-forwarded-for', ''), ',', 1), 64);
-  if v_ip <> '' and (select count(*) from public.qup_votes q where q.round = s->>'id' and q.ip = v_ip) >= 30 then
+  -- Pe date mobile, operatorii pun sute de telefoane în spatele aceleiași adrese (CGNAT): limita e largă,
+  -- doar cât să oprească un script care votează în buclă.
+  if v_ip <> '' and (select count(*) from public.qup_votes q where q.round = s->>'id' and q.ip = v_ip) >= 300 then
     return jsonb_build_object('ok', false, 'error', 'Prea multe voturi din aceeași rețea.');
   end if;
   begin

@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simulare · Crowd Analytics</title>
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
 </head>
-<body>
+<body class="noapte">
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
@@ -28,22 +30,22 @@
   <main>
     <section class="controls" aria-label="Momente de demo">
       <span class="muted">Sari la:</span>
-      <button data-jump="20:47">20:47 · Val la intrare</button>
-      <button data-jump="21:48">21:48 · Coadă la bar</button>
-      <button data-jump="22:43">22:43 · Headliner</button>
-      <button data-jump="23:07">23:07 · Problemă de sunet</button>
+      <button class="n-btn-2" data-jump="20:47">20:47 · Val la intrare</button>
+      <button class="n-btn-2" data-jump="21:48">21:48 · Coadă la bar</button>
+      <button class="n-btn-2" data-jump="22:43">22:43 · Headliner</button>
+      <button class="n-btn-2" data-jump="23:07">23:07 · Problemă de sunet</button>
       <span class="sep"></span>
       <label class="slider">Viteză <input id="speed" type="range" min="1" max="6" step="1" value="2"> <span id="speedVal">2x</span></label>
-      <button id="restart">Reia de la 20:00</button>
+      <button class="n-btn-2" id="restart">Reia de la 20:00</button>
       <details class="manual">
         <summary>Control manual</summary>
         <div class="controls">
           <label class="slider auto"><input id="auto" type="checkbox" checked> Program automat</label>
-          <button data-mode="normal" aria-pressed="true">Program normal</button>
-          <button data-mode="C" aria-pressed="false">Artist C</button>
-          <button data-mode="B" aria-pressed="false">Artist B</button>
-          <button data-mode="A" aria-pressed="false">Artist A</button>
-          <button data-mode="P" aria-pressed="false">Pauză</button>
+          <button class="n-btn-2" data-mode="normal" aria-pressed="true">Program normal</button>
+          <button class="n-btn-2" data-mode="C" aria-pressed="false">Artist C</button>
+          <button class="n-btn-2" data-mode="B" aria-pressed="false">Artist B</button>
+          <button class="n-btn-2" data-mode="A" aria-pressed="false">Artist A</button>
+          <button class="n-btn-2" data-mode="P" aria-pressed="false">Pauză</button>
           <label class="slider">Mulțime <input id="crowd" type="range" min="60" max="400" step="1" value="120"> <span id="crowdVal">6.000</span></label>
           <label class="slider"><input id="cones" type="checkbox" checked> Câmpul camerelor</label>
         </div>
@@ -74,7 +76,7 @@
         <div class="card">
           <h3>Densitate în ultimele 90 de minute <span class="muted">persoane/m²</span></h3>
           <canvas id="timeline"></canvas>
-          <div class="legend"><span><i style="background:#a78bfa"></i>Scena principală</span><span><i style="background:#2ee6a6"></i>Scena 2</span><span><i style="background:#ffb547"></i>Bar central</span><span><i style="background:#ff8050"></i>Food court</span><span><i style="background:#ff5470"></i>Prag de siguranță</span></div>
+          <div class="legend"><span><i style="background:#ff4fa3"></i>Scena principală</span><span><i style="background:#d4d4d8"></i>Scena 2</span><span><i style="background:#ffb547"></i>Bar central</span><span><i style="background:#ff8050"></i>Food court</span><span><i style="background:#ff5470"></i>Prag de siguranță</span></div>
         </div>
       </div>
       <div style="display:grid;gap:16px;align-content:start">
@@ -96,7 +98,7 @@
     </section>
 
     <section class="card">
-      <h3>Concluzii <span class="row-actions"><span class="pill" id="insSource">–</span><span class="muted" id="insTime"></span><button id="runInsights" class="primary">Analizează acum</button></span></h3>
+      <h3>Concluzii <span class="row-actions"><span class="pill" id="insSource">–</span><span class="muted" id="insTime"></span><button id="runInsights" class="n-btn">Analizează acum</button></span></h3>
       <div class="insights" id="insights"><p class="muted">Concluziile apar după primele minute de date.</p></div>
       <p class="muted" id="insDropped" style="margin-top:8px"></p>
     </section>

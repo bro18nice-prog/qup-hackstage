@@ -12,10 +12,8 @@
     /* Tema Noapte (css/tema-noapte.css, legată după această foaie): negru adânc, carduri gri închis,
        rozul doar pe butonul principal, pe cele patru cifre mari și pe linia principală a graficului.
        Stările rămân verde / galben / roșu. Text de bază 17px, aproape fără linii, mișcare ease-out scurtă. */
-    @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
-    @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-    :root { --ease: cubic-bezier(.23, 1, .32, 1); --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+    :root { --ease: cubic-bezier(.23, 1, .32, 1); color-scheme: dark; }
     /* Numele vechi ale paginii, legate de paleta comună (--n-*). Gri pentru context, roz doar pentru ce contează. */
     body.noapte {
       --bg: var(--n-bg); --ink: var(--n-ink); --ink-2: var(--n-dim); --acc: var(--n-acc); --acc-bg: var(--n-acc-bg);
@@ -27,7 +25,7 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { background: #09090b; -webkit-text-size-adjust: 100%; } /* = --n-bg; html e deasupra lui body, nu vede variabilele temei */
-    body { margin: 0; min-height: 100dvh; font-family: var(--font); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; min-height: 100dvh; font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
     h1, h2, p, ol, ul { margin: 0; }
     ol, ul { padding: 0; list-style: none; }
     b, strong { font-weight: 600; }
@@ -52,19 +50,46 @@
     .field { display: grid; gap: 8px; min-width: 0; }
     .field label { font-size: 15px; color: var(--ink-2); }
 
-    select, button { font: inherit; color: var(--ink); min-height: 48px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
+    select { font: inherit; color: var(--ink); min-height: 48px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
       transition: transform .15s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease); }
     select { max-width: 100%; text-overflow: ellipsis; padding: 12px 40px 12px 16px; border: 0; appearance: none;
       background: var(--n-card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a3a3ad' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center;
       box-shadow: inset 0 0 0 1px var(--n-line-2); }
     select option { background: var(--n-card-2); color: var(--ink); }
+    /* Alegerea artistului: buton-pastilă + listă proprie, rotunjită, care se deschide lin din buton
+       (lista nativă a browserului nu se poate rotunji). Selectul ascuns ține valoarea pentru restul paginii. */
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .alege { position: relative; }
+    .alege .lbl { font-size: 15px; color: var(--ink-2); }
+    .alege-b { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; min-width: 240px; max-width: 100%; padding: 12px 20px; border: 0; border-radius: 999px;
+      background: var(--n-card-2); color: var(--ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px var(--n-line-2);
+      transition: transform .15s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease); }
+    .alege-b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .alege-b svg { width: 12px; height: 8px; flex: none; color: var(--ink-2); transition: transform .2s var(--ease); }
+    .alege-b[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .alege-b[aria-expanded="true"] { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+    @media (hover: hover) and (pointer: fine) { .alege-b:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); } }
+    .alege-b:active { transform: scale(.97); }
+    .alege-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
+    .alege-l { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; min-width: 100%; margin: 0; padding: 8px; list-style: none; display: grid; gap: 4px;
+      background: var(--n-card-2); border-radius: 20px; box-shadow: inset 0 0 0 1px var(--n-line-2), 0 24px 48px -16px rgba(0, 0, 0, .7);
+      transform-origin: top left; opacity: 0; transform: translateY(-4px) scale(.98); visibility: hidden; pointer-events: none;
+      transition: opacity .1s var(--ease), transform .15s var(--ease), visibility 0s linear .15s; }
+    .alege-l.deschis { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .15s var(--ease), transform .2s var(--ease), visibility 0s; }
+    .alege-l li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 8px 16px; border-radius: 12px; font-size: 16px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+      transition: background-color .1s var(--ease), color .1s var(--ease), transform .1s var(--ease); }
+    .alege-l.pe-loc, .alege-l.pe-loc.deschis { transition: none; }
+    .lat-b:active, .alege-l li:active { transform: scale(.98); }
+    @media (prefers-reduced-motion: reduce) { .lat-b:active, .alege-l li:active { transform: none; } }
+    .alege-l:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
+    .alege-l li.activ { background: rgba(255, 255, 255, .1); color: var(--ink); }
+    .alege-l li[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+    .alege-l li[aria-selected="true"]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--n-acc); flex: none; }
+    @media (prefers-reduced-motion: reduce) { .alege-l, .alege-l.deschis, .alege-b svg { transition: none; } }
+    @media (max-width: 1000px) { .alege-b { width: 100%; min-width: 0; } .alege-l { right: 0; } }
     @media (hover: hover) and (pointer: fine) { select:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); } }
-    /* Butoanele: gri (secundar) implicit; roz plin doar pe acțiunea principală (.n-btn din temă). */
-    button { padding: 12px 24px; border: 0; font-weight: 600; background: var(--n-card-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--n-line-2); }
-    @media (hover: hover) and (pointer: fine) { button:not(.n-btn):not(:disabled):hover { box-shadow: inset 0 0 0 1px rgba(var(--mx-glow), .5); } }
-    button:active:not(:disabled), select:active { transform: scale(.97); }
-    button.n-btn { border: 0; }
-    button:disabled, body.noapte button.n-btn:disabled { cursor: default; transform: none; background: transparent; color: var(--n-faint); box-shadow: inset 0 0 0 1px var(--n-line-2); }
+    /* Butoanele vin din css/tema-noapte.css: .n-btn (roz, acțiunea principală), .n-btn-2 (secundar). */
+    select:active { transform: scale(.97); }
 
     /* Carduri: gri închis pe negru, o margine fină și o lumină sus; fără sticlă, fără linii despărțitoare înăuntru */
     .card { background: var(--card); border-radius: 28px; padding: 32px; box-shadow: var(--lift), 0 18px 40px -24px rgba(0, 0, 0, .8);
@@ -92,7 +117,7 @@
     /* Graficul: grila și benzile pieselor gri (context), linia publicului roz, incidentul 23:10 roșu */
     .chart-box { position: relative; min-height: 240px; }
     .chart { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
-    .chart text { font-family: var(--font); font-size: 14px; fill: var(--ink-2); }
+    .chart text { font-family: var(--n-font); font-size: 14px; fill: var(--ink-2); }
     .chart .grid { stroke: var(--n-line); }
     .chart .band { fill: rgba(255, 255, 255, .03); }
     .chart .inc { fill: var(--bad-bg); }
@@ -208,6 +233,69 @@
       .sk { opacity: 1; }
       .chart.draw .line { stroke-dashoffset: 0; } .chart.draw .area { opacity: 1; }
     }
+
+    /* Bara din stânga (ca în Delfi): cifrele serii care urcă, fiecare cu comparația față de media turneului */
+    .pg { max-width: 1520px; }
+    @media (max-width: 1440px) { .col .g2, .col .g2.eq { grid-template-columns: minmax(0, 1fr); } }
+    .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .col { display: grid; gap: 24px; min-width: 0; }
+    .lat { position: sticky; top: 24px; background: var(--card); border-radius: 28px; padding: 28px 26px; box-shadow: var(--lift), 0 18px 40px -24px rgba(0, 0, 0, .8); display: grid; gap: 22px; }
+    .lat .who { display: flex; align-items: center; gap: 14px; }
+    .lat .av { width: 52px; height: 52px; border-radius: 16px; background: var(--acc-bg); color: var(--acc); display: grid; place-items: center; font-weight: 700; font-size: 20px; flex: none; }
+    .lat .who b { display: block; font-size: 19px; letter-spacing: -.01em; }
+    .lat .who span { font-size: 15px; color: var(--ink-2); }
+    /* Meniul secțiunilor din bara stângă (ca în panoul lui Shelly): secțiunea de pe ecran e marcată. */
+    .lat { padding: 20px 16px; gap: 16px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
+    .lat .who { padding: 0 8px; }
+    .lat-nav { display: grid; gap: 2px; }
+    .lat-b { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .15s var(--out, ease), color .15s var(--out, ease), transform .1s var(--out, ease); }
+    .lat-b { color: var(--n-dim); }
+    .lat-b[aria-current] { background: rgba(255, 255, 255, .06); color: var(--n-ink); }
+    /* Hover: un singur buton aprins (fundal mai deschis); cât ții mouse-ul pe meniu, cel marcat se stinge. */
+    @media (hover: hover) and (pointer: fine) {
+      .lat-b:hover { background: rgba(255, 255, 255, .12); color: var(--n-ink); }
+      .lat-nav:hover .lat-b[aria-current]:not(:hover) { background: none; color: var(--n-dim); }
+    }
+    .lat-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: -2px; }
+    .layout section[id], .layout .card[id] { scroll-margin-top: 24px; }
+    #lat .n .up { color: var(--n-good-ink); } #lat .n .dn { color: var(--n-bad-ink); } #lat .n b { font-weight: 600; }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .lat { position: static; max-height: none; overflow-x: auto; padding: 12px; }
+      .lat-nav { display: flex; gap: 4px; }
+      .lat-b { width: auto; white-space: nowrap; min-height: 44px; }
+    }
+    
+
+    /* Camerele: zonele din fața scenei, la fiecare 5 minute (un singur roz, de la deschis la plin) */
+    .heat { display: grid; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .heat .hr { display: grid; grid-template-columns: 130px repeat(var(--n), minmax(22px, 1fr)); gap: 3px; align-items: center; min-width: 420px; }
+    .heat .hz { font-size: 15px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .heat i { height: 34px; border-radius: 6px; display: block; }
+    .heat .ht { font-size: 14px; color: var(--n-faint); text-align: left; }
+    .scale { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+    .scale i { width: 140px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(255,79,163,.08), rgba(255,79,163,1)); }
+    .mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; }
+    .mini .stat .v { font-size: clamp(28px, 3vw, 36px); }
+    @media (max-width: 700px) { .mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* Streamurile pe 7 zile: bare verticale, linia punctată = media dinainte de concert */
+    .cols { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; height: 220px; align-items: end; padding-top: 26px; }
+    .cols .c { display: grid; grid-template-rows: auto 1fr auto; height: 100%; align-items: end; text-align: center; gap: 6px; }
+    .cols .c .bv { font-size: 14px; color: var(--ink-2); }
+    .cols .c .bb { align-self: end; background: var(--mute); border-radius: 8px 8px 2px 2px; transform-origin: bottom; animation: crestey .7s var(--ease) both; }
+    .cols .c.hi .bb { background: var(--acc); }
+    .cols .c .bd { font-size: 14px; color: var(--ink-2); }
+    .cols .base { position: absolute; left: 0; right: 0; border-top: 2px dashed rgba(255, 255, 255, .28); pointer-events: none; }
+    .cols .base span { position: absolute; right: 0; top: -24px; font-size: 14px; color: var(--ink-2); background: var(--card); padding-left: 6px; }
+    @keyframes crestey { from { transform: scaleY(0); } }
+    .cmp td, .cmp th { padding: 10px 8px; text-align: right; font-size: 16px; }
+    .cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .cmp th { font-weight: 500; color: var(--ink-2); font-size: 15px; }
+    .cmp td:first-child, .cmp th:first-child { text-align: left; }
+    .cmp tr.me td { color: var(--acc); font-weight: 600; }
+    .cmp tbody tr + tr td { border-top: 1px solid var(--n-line); }
+    .tbl { overflow-x: auto; }
   </style>
   <link rel="stylesheet" href="css/tema-noapte.css">
 </head>
@@ -224,14 +312,39 @@
         <p class="sub" id="sub"></p>
       </div>
       <div class="ctl">
-        <div class="field"><label for="artist">Artistul</label><select id="artist"></select></div>
+        <div class="field alege"><span class="lbl" id="artistL">Artistul</span>
+          <select id="artist" class="sr" tabindex="-1" aria-hidden="true"></select>
+          <button type="button" id="artBtn" class="alege-b" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="artistL artBtn"><span id="artTxt">Artist</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <ul id="artList" class="alege-l" role="listbox" aria-labelledby="artistL" tabindex="-1"></ul>
+        </div>
         <button id="csv" class="n-btn raza" type="button">Descarcă raportul (CSV)</button>
       </div>
     </header>
 
     <section class="card empty stral mx-apare" id="none" hidden></section>
 
-    <section class="card rep stral stral-acc mx-apare" aria-label="Cifrele concertului">
+    <div class="layout">
+    <aside class="lat rep stral mx-apare" aria-label="Secțiunile raportului">
+      <div class="who"><span class="av" id="latAv">A</span><div><b id="latName">Artist</b><span id="latSub"></span></div></div>
+      <nav class="lat-nav" aria-label="Sari la secțiune">
+        <button class="lat-b" type="button" data-sec="sKpi">Cifrele concertului</button>
+        <button class="lat-b" type="button" data-sec="sPeScurt">După concert, pe scurt</button>
+        <button class="lat-b" type="button" data-sec="sPublic">Publicul, minut cu minut</button>
+        <button class="lat-b" type="button" data-sec="sPiese">Piesă cu piesă</button>
+        <button class="lat-b" type="button" data-sec="sVot">Votul publicului</button>
+        <button class="lat-b" type="button" data-sec="sFani">Fanii noi, pe orașe</button>
+        <button class="lat-b" type="button" data-sec="sSfaturi">Pentru următorul concert</button>
+        <button class="lat-b" type="button" data-sec="sMerch">Merch la tarabe</button>
+        <button class="lat-b" type="button" data-sec="sCamere">Camerele în fața scenei</button>
+        <button class="lat-b" type="button" data-sec="sOnline">Online, pe 7 zile</button>
+        <button class="lat-b" type="button" data-sec="sPublicTau">Publicul tău</button>
+        <button class="lat-b" type="button" data-sec="sCmp">Față de ceilalți artiști</button>
+      </nav>
+    </aside>
+    <div class="col">
+
+
+    <section class="card rep stral stral-acc mx-apare" id="sKpi" aria-label="Cifrele concertului">
       <div class="stats">
         <div class="stat"><span class="l">Vârf de public</span><span class="v num n-cifra" id="kPeak" data-urca><span class="sk"></span></span><span class="n" id="kPeakAt"></span></div>
         <div class="stat"><span class="l" id="kStayL">Au rămas până la final</span><span class="v num n-cifra" id="kStay" data-urca><span class="sk"></span></span><span class="n" id="kStayN"></span></div>
@@ -240,21 +353,27 @@
       </div>
     </section>
 
-    <section class="card rep stral mx-apare">
+    <section class="card rep stral mx-apare" id="sPeScurt">
+      <div class="hd"><h2>După concert, pe scurt</h2><span class="aside">▲/▼ față de media concertelor din turneu</span></div>
+      <div class="stats" id="lat"></div>
+      <p class="note">Cifrele online și cele de la camere sunt simulate pentru demo (seed fix).</p>
+    </section>
+
+    <section class="card rep stral mx-apare" id="sPublic">
       <div class="hd"><h2>Publicul în fața scenei, minut cu minut</h2><span class="aside" id="chartAside"></span></div>
       <div class="chart-box" id="chart"><span class="sk" style="height:240px"></span></div>
       <div class="legend" aria-hidden="true"><span><i></i>Oameni în fața scenei</span><span><i class="b"></i>Piesele, pe rând</span><span id="lgInc"><i class="r"></i>Problemă tehnică</span></div>
     </section>
 
     <section class="g2 rep">
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sPiese">
         <div class="hd"><h2>Piesă cu piesă</h2></div>
         <div>
           <div class="sl-h" aria-hidden="true"><span>#</span><span>Piesa</span><span>Energia</span><span>La final de piesă</span></div>
           <ol class="sl" id="songs"><li><span class="sk" style="height:48px;grid-column:1/-1"></span></li><li><span class="sk" style="height:48px;grid-column:1/-1"></span></li></ol>
         </div>
       </div>
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sVot">
         <div class="hd"><h2>Votul publicului înainte de set</h2><span class="badge" id="encBadge">Simulat</span></div>
         <p class="win" id="encWin"><span class="sk" style="height:32px;width:60%"></span></p>
         <ol class="bl" id="enc"></ol>
@@ -263,21 +382,49 @@
     </section>
 
     <section class="g2 eq rep">
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sFani">
         <div class="hd"><h2>Fanii noi, pe orașe</h2><span class="aside" id="fansTotal"></span></div>
         <ol class="bl cities" id="cities"></ol>
         <p class="note">Doar cei care au cerut „Anunță-mă când revine”. Lista rămâne a artistului.</p>
       </div>
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sSfaturi">
         <div class="hd"><h2>Pentru următorul concert</h2></div>
         <ul class="tips" id="next"></ul>
       </div>
     </section>
 
-    <section class="card rep stral mx-apare">
+    <section class="card rep stral mx-apare" id="sMerch">
       <div class="hd"><h2>Merch la tarabe în timpul setului</h2></div>
       <div class="stats" id="merch"></div>
     </section>
+
+    <section class="card rep stral mx-apare" id="sCamere">
+      <div class="hd"><h2>Ce au văzut camerele în fața scenei</h2><span class="badge">Simulat</span></div>
+      <div class="mini" id="camStats"></div>
+      <div class="heat" id="heat"></div>
+      <div class="scale"><span>gol</span><i></i><span>plin (5 oameni/m², plafonul de siguranță)</span></div>
+      <p class="note">Aceeași analiză ca pagina „Camere: video real”: doar numere pe zone, fără fețe, nimic salvat.</p>
+    </section>
+
+    <section class="g2 eq rep">
+      <div class="card stral mx-apare" id="sOnline">
+        <div class="hd"><h2>După concert, online</h2><span class="badge">Simulat</span></div>
+        <div class="cols" id="streams"></div>
+        <div class="mini" id="online" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+      </div>
+      <div class="card stral mx-apare" id="sPublicTau">
+        <div class="hd"><h2>Publicul tău</h2><span class="badge">Simulat</span></div>
+        <ol class="bl" id="ages"></ol>
+        <div class="mini" id="aud" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+      </div>
+    </section>
+
+    <section class="card rep stral mx-apare" id="sCmp">
+      <div class="hd"><h2>Față de ceilalți artiști din seară</h2><span class="aside">aceeași simulare, aceeași seară</span></div>
+      <div class="tbl"><table class="cmp" id="cmp"></table></div>
+    </section>
+    </div>
+    </div>
   </main>
 
   <script type="module">
@@ -310,6 +457,33 @@
     sel.innerHTML = SETS.map((s) => `<option value="${esc(s.artist.id)}">${esc(s.artist.name)} · ${s.at}${stateOf(s.artist.id) === 'urmeaza' ? ' (urmează)' : stateOf(s.artist.id) === 'acum' ? ' (cântă acum)' : ''}</option>`).join('');
     const want = QS.get('a');
     sel.value = SETS.some((s) => s.artist.id === want) ? want : (SETS.find((s) => s.artist.id === 'a') || SETS[0]).artist.id;
+
+    // Lista proprie pentru alegerea artistului: clic, săgeți sus/jos, Enter, Escape; scrie în selectul ascuns.
+    const artBtn = $('artBtn'), artList = $('artList');
+    let artI = 0;
+    const optiuni = () => [...sel.options];
+    const alegeSync = () => { $('artTxt').textContent = sel.selectedOptions[0]?.textContent || ''; };
+    const deseneazaLista = () => {
+      artList.innerHTML = optiuni().map((o, i) => `<li role="option" id="art-${i}" data-v="${esc(o.value)}" aria-selected="${o.value === sel.value}">${esc(o.textContent)}</li>`).join('');
+    };
+    const activ = (i) => { artI = (i + sel.options.length) % sel.options.length; artList.querySelectorAll('li').forEach((li, k) => li.classList.toggle('activ', k === artI)); artList.setAttribute('aria-activedescendant', 'art-' + artI); };
+    const deschide = (tast = false) => { artList.classList.toggle('pe-loc', tast); deseneazaLista(); artList.classList.add('deschis'); artBtn.setAttribute('aria-expanded', 'true'); activ(Math.max(0, sel.selectedIndex)); artList.focus({ preventScroll: true }); };
+    const inchide = (focus = true) => { artList.classList.remove('deschis'); artBtn.setAttribute('aria-expanded', 'false'); if (focus) artBtn.focus({ preventScroll: true }); };
+    const alege = (v) => { if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change')); } alegeSync(); inchide(); };
+    artBtn.onclick = (e) => artList.classList.contains('deschis') ? inchide() : deschide(e.detail === 0);
+    artBtn.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); deschide(true); } };
+    artList.onclick = (e) => { const li = e.target.closest('li'); if (li) alege(li.dataset.v); };
+    artList.onpointermove = (e) => { const li = e.target.closest('li'); if (li) activ([...artList.children].indexOf(li)); };
+    artList.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); activ(artI + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); activ(artI - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); activ(0); }
+      else if (e.key === 'End') { e.preventDefault(); activ(-1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alege(sel.options[artI].value); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { inchide(e.key === 'Escape'); }
+    };
+    document.addEventListener('pointerdown', (e) => { if (artList.classList.contains('deschis') && !e.target.closest('.alege')) inchide(false); });
+    alegeSync();
 
     let report = null;
 
@@ -481,8 +655,8 @@
         const ready = STATS.filter((x) => x.state !== 'urmeaza');
         $('none').innerHTML = `<h2>Concertul începe la ${st.at}, raportul încă nu există</h2>
           <p>Se scrie singur din primul minut al setului: publicul minut cu minut, energia, piesele și fanii noi. Descărcarea CSV pornește tot atunci.</p>
-          ${ready.length ? `<div class="btns">${ready.map((x, i) => `<button class="${i ? 'alt' : 'n-btn raza'}" data-a="${esc(x.artist.id)}">Deschide raportul lui ${esc(x.artist.name)}</button>`).join('')}</div>` : '<p>Niciun set nu a început încă în seara asta.</p>'}`;
-        $('none').querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { sel.value = b.dataset.a; render(); sel.focus(); });
+          ${ready.length ? `<div class="btns">${ready.map((x, i) => `<button class="${i ? 'n-btn-2' : 'n-btn raza'}" data-a="${esc(x.artist.id)}">Deschide raportul lui ${esc(x.artist.name)}</button>`).join('')}</div>` : '<p>Niciun set nu a început încă în seara asta.</p>'}`;
+        $('none').querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { sel.value = b.dataset.a; alegeSync(); render(); artBtn.focus(); });
         return;
       }
       const live = st.state === 'acum';
@@ -523,6 +697,7 @@
       $('fansTotal').textContent = `${fmt(totalFans)} în total`;
       const byFans = [...R.cities].sort((a, b) => (a[0] === 'Alte orașe') - (b[0] === 'Alte orașe') || b[1] - a[1]);
       $('cities').innerHTML = byFans.map(([n, v], i) => barRow(n, `<b data-urca>${fmt(v)}</b>`, v / maxC * 100, i === 0 && v === maxC)).join('');
+      extra(R);
       }
 
       const enc = renderVote(R);
@@ -549,6 +724,93 @@
       if (pornit) { document.querySelectorAll('.rep [data-urca]').forEach((el) => urca(el)); cresc(document); }
     }
 
+
+    // ——— Secțiunile în plus (bara din stânga, camerele, online, publicul, comparația) ———
+    // Cifrele inventate pentru demo vin din același generator cu seed, deci sunt aceleași la fiecare repetiție.
+    const pct = (p) => Math.round(p * 100) + '%';
+    const delta = (p) => `<span class="${p >= 0 ? 'up' : 'dn'}"><b>${p >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(p * 100))}%</b></span>`;
+    const STAGE_ZONES = ['Ringul (în fața scenei)', 'Partea stângă', 'Partea dreaptă', 'Balconul', 'Spre bar'];
+    const peakOf = {};
+    function extra(R) {
+      const { st } = R, r = rng(1000 + String(st.artist.id).charCodeAt(0) * 17);
+      const name = st.artist.name;
+      $('latAv').textContent = name.replace(/^Artist\s+/i, '').slice(0, 2).toUpperCase();
+      $('latName').textContent = name;
+      $('latSub').textContent = `${st.at}–${clockOf(st.end)} · ${ZONES[st.stage]?.n || st.stage}`;
+      const setMin = Math.max(1, R.ppl.length);
+      const avgPpl = R.ppl.reduce((a, b) => a + b, 0) / setMin;
+      const streams24 = Math.round(R.peak * (3.6 + r() * 1.8) / 100) * 100;
+      const stay = Math.round(setMin * (0.62 + r() * 0.2));
+      const lat = [
+        ['Streamuri în 24 de ore după concert', fmt(streams24), 0.18 + r() * 0.25],
+        ['Ascultători noi pe lună', '+' + fmt(Math.round(streams24 * (0.11 + r() * 0.05) / 10) * 10), 0.09 + r() * 0.2],
+        ['Shazam în timpul setului', fmt(Math.round(R.peak * (0.08 + r() * 0.05))), 0.05 + r() * 0.3],
+        ['Mențiuni pe rețele (TikTok, Instagram)', fmt(Math.round(R.peak * (0.24 + r() * 0.12))), -0.05 + r() * 0.35],
+        ['Telefoane ridicate la refren (camere)', fmt(Math.round(avgPpl * (0.31 + r() * 0.12))), 0.04 + r() * 0.2],
+        ['Timp mediu în fața scenei', `${stay} min`, -0.04 + r() * 0.18],
+        ['Încasat la merch în set', fmt(R.inSet) + ' lei', R.offAvg ? R.perMin / R.offAvg - 1 : 0],
+        ['Scorul serii (QUP)', (7.4 + r() * 1.8).toFixed(1).replace('.', ',') + ' / 10', 0.03 + r() * 0.12],
+      ];
+      $('lat').innerHTML = lat.map(([l, v, d]) => `<div class="stat"><span class="l">${esc(l)}</span><span class="v sm num n-cifra"><span data-urca>${v}</span></span><span class="n">${delta(d)}</span></div>`).join('');
+
+      // Camerele: ocuparea zonelor din fața scenei la fiecare 5 minute, din curba publicului (+ diferențe pe zone)
+      const blocks = [];
+      for (let i = 0; i < R.ppl.length; i += 5) blocks.push(R.ppl.slice(i, i + 5).reduce((a, b) => a + b, 0) / Math.min(5, R.ppl.length - i));
+      const zw = STAGE_ZONES.map((_, k) => [1.15, 0.95, 0.85, 0.6, 0.45][k] * (0.92 + r() * 0.16));
+      const occ = STAGE_ZONES.map((z, k) => blocks.map((b, j) => Math.min(0.9, (b / (R.peak || 1)) * zw[k] * 0.78 * (0.9 + 0.1 * Math.sin(j + k)))));
+      const heat = $('heat'); heat.style.setProperty('--n', blocks.length);
+      heat.innerHTML = STAGE_ZONES.map((z, k) => `<div class="hr"><span class="hz" title="${esc(z)}">${esc(z)}</span>${occ[k].map((o, j) =>
+        `<i title="${esc(z)} · ${clockOf(st.start + j * 5)}: ${(o * 5).toFixed(1).replace('.', ',')} oameni/m²" style="background:rgba(255,79,163,${(0.08 + o * 0.92).toFixed(2)})"></i>`).join('')}</div>`).join('')
+        + `<div class="hr"><span></span>${blocks.map((_, j) => `<span class="ht">${j % 3 === 0 ? clockOf(st.start + j * 5) : ''}</span>`).join('')}</div>`;
+      const maxD = Math.max(...occ.flat()) * 5;
+      const arr10 = R.ppl[Math.min(9, R.ppl.length - 1)] - (R.ppl[0] || 0);
+      const leave5 = Math.max(0, Math.max(...R.ppl.slice(-6)) - R.ppl[R.ppl.length - 1]);
+      $('camStats').innerHTML = [
+        ['Densitate maximă', `${maxD.toFixed(1).replace('.', ',')} / m²`, maxD > 4 ? 'aproape de plafon: de urmărit' : 'sub plafonul de 5 / m²'],
+        ['Zona cea mai plină', 'Ringul', 'în fața scenei, tot setul'],
+        ['Au venit în primele 10 min', fmt(Math.max(0, arr10)), 'oameni în plus la scenă'],
+        ['Au plecat în ultimele 5 min', fmt(leave5), leave5 < R.peak * 0.05 ? 'aproape nimeni înainte de final' : 'spre următoarea scenă'],
+      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num"><span data-urca>${v}</span></span><span class="n">${n}</span></div>`).join('');
+
+      // Online: streamurile pe 7 zile; ziua 1 e ziua de după concert
+      const base = Math.round(streams24 / (1.9 + r() * 0.5));
+      const days = Array.from({ length: 7 }, (_, i) => Math.round(base * (1 + (0.95 - i * 0.12) * (0.8 + r() * 0.4)) / 10) * 10);
+      const maxS = Math.max(...days) * 1.08;
+      $('streams').innerHTML = days.map((v, i) => `<div class="c${i === 0 ? ' hi' : ''}" title="Ziua ${i + 1} după concert: ${fmt(v)} streamuri">
+        <span class="bv num">${v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : v}</span><i class="bb" style="height:${(v / maxS * 100).toFixed(1)}%;animation-delay:${i * 60}ms"></i><span class="bd">${i === 0 ? 'ziua 1' : i + 1}</span></div>`).join('')
+        + `<div class="base" id="sBase"></div>`;
+      const placeBase = () => {
+        const bb = $('streams').querySelector('.bb'), bv = $('streams').querySelector('.bv');
+        if (!bb) return;
+        const bottom = bb.offsetTop + bb.offsetHeight, top = bv.offsetTop + bv.offsetHeight + 6;
+        $('sBase').style.top = (bottom - (bottom - top) * base / maxS) + 'px';
+      };
+      requestAnimationFrame(placeBase); window._placeBase = placeBase;
+      const tot7 = days.reduce((a, b) => a + b, 0);
+      $('online').innerHTML = [
+        ['Streamuri în 7 zile', fmt(tot7), `${sgn(tot7 / (base * 7) - 1)} față de o săptămână obișnuită (linia punctată: ${fmt(base)} pe zi)`],
+        ['Piesa care a crescut cel mai mult', R.best ? `„${R.best.name}”` : '—', 'aceeași cu cea mai bună energie în sală'],
+      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num">${v.startsWith('„') ? `<span style="font-size:.7em">${esc(v)}</span>` : `<span data-urca>${v}</span>`}</span><span class="n">${n}</span></div>`).join('');
+
+      // Publicul: vârstele (din bilete + vot), prima dată la artist, de unde vin
+      const ag = [['16–17 ani', 9 + r() * 5], ['18–24 ani', 44 + r() * 10], ['25–34 ani', 26 + r() * 8], ['35+ ani', 8 + r() * 5]];
+      const sa = ag.reduce((a, b) => a + b[1], 0);
+      const agP = ag.map(([n, v]) => [n, v / sa * 100]);
+      const maxA = Math.max(...agP.map((x) => x[1]));
+      $('ages').innerHTML = agP.map(([n, v]) => barRow(n, `<b data-urca>${Math.round(v)}%</b>`, v / maxA * 100, v === maxA)).join('');
+      const first = 0.34 + r() * 0.18;
+      $('aud').innerHTML = [
+        ['Prima dată la un concert al tău', pct(first), 'public nou câștigat în seara asta'],
+        ['Din afara Bucureștiului', pct(1 - (R.cities.find((c) => c[0] === 'București')?.[1] || 0) / Math.max(1, R.cities.reduce((a, b) => a + b[1], 0))), 'din fanii noi „Anunță-mă”'],
+      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num"><span data-urca>${v}</span></span><span class="n">${n}</span></div>`).join('');
+
+      // Comparația cu ceilalți artiști din seară (doar cei care au cântat deja)
+      const done = STATS.filter((x) => x.state !== 'urmeaza');
+      for (const x of done) if (peakOf[x.artist.id] == null) peakOf[x.artist.id] = x.artist.id === st.artist.id ? R.peak : build(x.artist.id).peak;
+      $('cmp').innerHTML = `<thead><tr><th>Artist</th><th>Ora</th><th>Vârf de public</th><th>Energie</th><th>Fani noi</th></tr></thead><tbody>` +
+        done.map((x) => `<tr class="${x.artist.id === st.artist.id ? 'me' : ''}"><td>${esc(x.artist.name)}</td><td>${x.at}</td><td>${fmt(peakOf[x.artist.id])}</td><td>${x.energyAvg}</td><td>${fmt(x.fans)}</td></tr>`).join('') + '</tbody>';
+    }
+
     // Barele pornesc din nou de la zero (fără să schimbe lățimea: doar transform, ca în miscare.css).
     function cresc(rad) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -558,6 +820,30 @@
       bare.forEach((b) => { b.style.transition = ''; b.style.transform = ''; });
     }
 
+    // Bara din stânga: butoanele duc la secțiuni; butonul secțiunii de pe ecran e marcat.
+    const REDUSA = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('.lat-b[data-sec]').forEach((b) => b.onclick = () => {
+      const el = $(b.dataset.sec); if (!el) return;
+      el.scrollIntoView({ behavior: REDUSA() ? 'auto' : 'smooth', block: 'start' });
+      el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true });
+    });
+    // Secțiunea curentă = cea mai de jos al cărei capăt de sus a trecut de o treime din ecran (calculat la derulare, un cadru o dată).
+    const navB = [...document.querySelectorAll('.lat-b[data-sec]')];
+    let navRq = 0, navAles = null;
+    navB.forEach((b) => b.addEventListener('click', () => { navAles = b.dataset.sec; }));
+    for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, (e) => { if (ev !== 'keydown' || !e.target.closest?.('.lat-b')) navAles = null; }, { passive: true });
+    const marcheaza = () => {
+      navRq = 0;
+      let cur = null, best = -Infinity;
+      for (const b of navB) { const el = $(b.dataset.sec); if (!el || !el.offsetParent) continue; const t = el.getBoundingClientRect().top; if (t <= innerHeight / 4 && t > best) { best = t; cur = b.dataset.sec; } }
+      if (!cur && navB[0]) cur = navB[0].dataset.sec;
+      // După un clic în meniu rămâne marcată secțiunea aleasă (și la capătul paginii, unde nu mai poate urca),
+      // până derulezi tu cu rotița, degetul sau tastatura.
+      if (navAles && $(navAles)?.offsetParent) cur = navAles;
+      navB.forEach((b) => b.toggleAttribute('aria-current', b.dataset.sec === cur));
+    };
+    addEventListener('scroll', () => { if (!navRq) navRq = requestAnimationFrame(marcheaza); }, { passive: true });
+    marcheaza();
     sel.onchange = render;
     render();
     porneste(); pornit = true; // apariții pe rând, cifrele urcă, lumina de pe carduri

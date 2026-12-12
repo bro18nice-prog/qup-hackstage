@@ -1,4 +1,4 @@
-// Datele panoului lui Selly. Folosește simularea partenerului (sim.js + programul serii) și adaugă
+// Datele panoului lui Shelly. Folosește simularea partenerului (sim.js + programul serii) și adaugă
 // peste ea vânzările, cozile la puncte și măsurile pe artiști. Totul e SIMULAT, cu seed fix:
 // aceleași cifre la fiecare repetiție a pitch-ului.
 // stres.js întâi: cu ?stres=1 schimbă configurația în memorie înainte ca simularea să o citească.
