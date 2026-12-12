@@ -61,6 +61,9 @@
     .ap-ora { font-variant-numeric: tabular-nums; }
     #score { line-height: 1.45; padding-inline: 4px; }
     #cards { gap: 12px !important; }
+    /* Confirmarea plutește sus, peste pagină: apare și dispare fără să mute cardurile de sub deget. */
+    #ack { position: fixed; z-index: 20; left: 0; right: 0; top: max(12px, env(safe-area-inset-top)); display: grid; justify-items: center; padding-inline: max(16px, env(safe-area-inset-left)); pointer-events: none; }
+    #ack .ack { width: 100%; max-width: 488px; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .7); }
     #ack:empty { display: none; }
     /* Felul propunerii se vede din eticheta colorată, nu dintr-o bară curbată deasupra cardului. */
     .delfi .pcard { padding: 16px; gap: 12px; }

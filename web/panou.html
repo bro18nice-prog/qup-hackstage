@@ -61,6 +61,10 @@
     }
     body.delfi button:active:not(:disabled) { transform: scale(.97); }
     body.delfi button.go { background: var(--n-acc); color: var(--n-acc-ink); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+    /* „Simulează: Scena principală plină” își schimbă eticheta pe parcurs („se umple…”, „e plină”, „Demo gata…”):
+       lățimea e a celei mai lungi, ca butoanele din antet să nu sară pe alt rând. */
+    body.delfi #full { min-width: 33ch; }
+    @media (max-width: 640px) { body.delfi #full { min-width: 0; } }
     body.delfi #reset { color: var(--n-ink); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); }
     body.delfi button:disabled { opacity: .55; cursor: default; }
 
