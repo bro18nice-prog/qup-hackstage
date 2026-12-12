@@ -95,10 +95,9 @@
 
     /* Clasamentul live: bară cu procentul fiecărei piese */
     .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .rank li { position: relative; isolation: isolate; display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: #070707; font-size: 17px; }
-    .rank li::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: 14px; background: rgba(255, 255, 255, .07); transition: width .4s var(--ease); }
-    .rank li:first-child::before { background: rgba(0, 255, 0, .16); }
-    .rank li:first-child .pos { color: var(--e-acc); }
+    .rank li { padding: 10px 14px; border-radius: 14px; background: #070707; font-size: 17px; }
+    .rank .rk-c { grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 12px; }
+    .rank li.first .pos { color: var(--e-acc); }
     .rank .pos { color: var(--ink-2); font-variant-numeric: tabular-nums; }
     .rank .nm { overflow-wrap: anywhere; font-weight: 600; }
     .rank .n { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
@@ -129,14 +128,18 @@
       .songs { grid-template-columns: 1fr; }
       .live { grid-template-columns: 1fr 1fr; }
     }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } }
+    .golden.in { animation: gd-in 520ms var(--ease) both; }
+    .golden.in .code { display: inline-block; animation: gd-code 480ms var(--ease) 160ms both; }
+    @keyframes gd-in { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes gd-code { from { opacity: 0; transform: scale(.75); } 65% { opacity: 1; transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } .golden.in, .golden.in .code { animation: none; } }
   </style>
 </head>
 <body>
   <main class="ad">
     <div class="ad-top">
       <div class="brand"><span class="cond acc">QUP</span><span class="dim">Panoul DJ-ului · votul de dinainte de set</span></div>
-      <div class="row"><span class="tag" id="mode"></span><a href="scena.html" target="_blank">Deschide ecranul de scenă ↗</a><a href="encore.html" target="_blank">Deschide telefonul ↗</a></div>
+      <div class="row"><span class="tag" id="mode"></span><a href="scena.html" target="_blank">Deschide ecranul de scenă ↗</a><a href="encore.html" target="_blank" id="phoneLink">Deschide telefonul ↗</a></div>
     </div>
 
     <section class="ad-card" id="keyCard" hidden>
@@ -189,15 +192,27 @@
     import './js/panou/stres.js'; // doar cu ?stres=1: artiști cu nume lungi și 15 piese (date de test, în memorie)
     import { ARTISTS } from './js/config.js';
     import { createLink, phaseOf, ranked, percents, MAX_SONGS } from './js/encore/link.js';
+    import { syncRank } from './js/encore/rank.js';
+    import { api, FORCED_LOCAL } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const MIN = 10, MAX = MAX_SONGS;
     const link = createLink({ live: true });
     let res = { state: null, counts: {}, total: 0 };
 
-    $('mode').textContent = { local: 'mod local (taburi)', server: 'server', supabase: 'Supabase' }[link.mode];
+    $('mode').textContent = { local: FORCED_LOCAL ? 'mod local (taburi) · ?mod=auto revine' : 'mod local (taburi)', server: 'server', supabase: 'Supabase' }[link.mode];
+    // „Deschide telefonul” în același browser: cu codul QR proaspăt (altfel telefonul ar cere scanarea).
+    if (api) $('phoneLink').onclick = async (e) => {
+      e.preventDefault();
+      const w = window.open('about:blank', '_blank');
+      let url = new URL('encore.html?z=sala', location.href);
+      try { const r = await api.qr('sala'); url.searchParams.set('c', r.cod); } catch { }
+      if (w) w.location = url.href; else location.href = url.href;
+    };
     if (link.mode === 'local') $('mode').classList.add('real');
-    $('keyCard').hidden = link.mode === 'local';
+    // Pe laptopul cu serverul, comenzile merg fără cheie; cardul apare doar pe Supabase (sau dacă serverul cere cheia).
+    $('keyCard').hidden = link.mode !== 'supabase';
+    if (link.mode === 'server') $('keyHint').textContent = 'Cheia apare în terminal când pornești serverul (npm run server).';
     $('key').value = localStorage.getItem('qup-admin-key') || '';
     $('saveKey').onclick = () => {
       const k = $('key').value.trim();
@@ -291,8 +306,7 @@
     };
     $('start').onclick = () => act('porneste', {}, 'stageMsg', $('start'));
     $('stop').onclick = () => confirmIn($('stop'), 'Confirmă: începe setul', async () => {
-      const r = await act('opreste', {}, 'stageMsg', $('stop'));
-      if (r && r.ok !== false && res.state?.partener && !res.state?.lucky) sayIn('stageMsg', 'Setul a început. Golden ticket-ul nu s-a tras: nimeni n-a votat de pe telefon (voturile simulate nu intră).');
+      await act('opreste', {}, 'stageMsg', $('stop')); // ce s-a întâmplat cu golden ticket-ul scrie în cardul lui
     });
     $('sim').onclick = () => act('simuleaza', { n: 200 }, 'msg', $('sim'));
     $('reset').onclick = () => !res.state ? say('Nu e nicio rundă de șters: demo-ul e deja curat.') : confirmIn($('reset'), 'Confirmă: șterge lista și voturile', async () => { const r = await act('reset', {}, 'msg', $('reset')); if (r && r.ok !== false) say('Demo-ul e resetat: nicio listă, niciun vot.'); });
@@ -307,7 +321,7 @@
       $('artist').disabled = ph === 'vot';
     }
 
-    let liveHtml = '', lastPh = null;
+    let liveHtml = '', lastPh = null, goldKey = '';
     function drawLive() {
       const s = res.state, ph = phaseOf(s);
       if (lastPh !== null && ph !== lastPh) sayIn('stageMsg', '');
@@ -317,20 +331,27 @@
       const rows = ranked(res.counts, s), pct = percents(rows, res.total);
       let html = `<div><span class="dim">Stare</span><b>${names[ph] || ph}</b></div><div><span class="dim">Voturi</span><b class="num">${n(res.total)}</b></div>`
         + (s ? `<div><span class="dim">DJ</span><b style="font-size:22px">${esc(s.artist || '')}</b></div>` : '');
-      let rank = '';
+      let rank = '', items = null;
       if (!s) rank = '<li class="rank-empty">Salvează lista la pasul 1; apoi deschide votul și clasamentul apare aici, live.</li>';
       else if (ph === 'pregatit') rank = `<li class="rank-empty">${s.options.length} piese gata de vot. Pune ecranul de scenă cu codul QR și apasă „Deschide votul”.</li>`;
+      else if (!res.total && ph === 'inchis') rank = '<li class="rank-empty">Setul a început fără niciun vot. Cânți în ordinea ta; pentru un vot nou, salvează din nou lista la pasul 1.</li>';
       else if (!res.total) rank = '<li class="rank-empty">Votul e deschis, dar nimeni n-a votat încă. Arată publicului codul QR de pe ecranul de scenă.</li>';
-      else rank = rows.map(([o, c], i) => `<li style="--p:${pct[o]}%"><span class="pos">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="n"><b>${n(c)}</b> · ${pct[o]}%</span></li>`).join('');
+      else items = rows.map(([o, c], i) => ({ key: o, pct: c / (rows[0][1] || 1) * 100, cls: i === 0 && c > 0 ? 'first' : '', html: `<span class="pos">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="n"><b>${n(c)}</b> · ${pct[o]}%</span>` }));
       const golden = s?.partener && ph === 'inchis'
         ? (s.lucky
           ? `<h3>★ Golden ticket</h3><div class="code" aria-label="Codul golden ticket">${esc(s.lucky.code)}</div><p>Codul e pe ecranul mare; câștigătorul îl are pe telefon, pe ecran verde. Verifică-l când omul vine la scenă.</p><div><button id="redraw">Trage din nou</button></div>`
           : `<h3>★ Golden ticket</h3><p>Nu s-a tras: nimeni n-a votat de pe telefon. Voturile simulate nu intră la tragere.</p><div><button id="redraw">Încearcă tragerea</button></div>`)
         : s?.partener && ph === 'vot' ? '<h3>★ Golden ticket</h3><p>Partener BP: când închizi votul, un votant de pe telefon e tras la întâmplare.</p>' : '';
-      const key = html + rank + golden;
+      // Clasamentul: rândurile se păstrează; bara crește și piesele își schimbă locul lin (rank.js).
+      if (items) { if ($('rank').querySelector('.rank-empty')) $('rank').replaceChildren(); syncRank($('rank'), items); }
+      else if ($('rank').innerHTML !== rank) { $('rank').innerHTML = rank; $('rank')._rkSig = null; }
+      const key = html + golden;
       if (key !== liveHtml) {
         liveHtml = key;
-        $('live').innerHTML = html; $('rank').innerHTML = rank;
+        $('live').innerHTML = html;
+        const gk = s?.lucky?.at || '';
+        if (golden && gk && gk !== goldKey) { $('golden').classList.remove('in'); void $('golden').offsetWidth; $('golden').classList.add('in'); }
+        goldKey = gk;
         $('golden').innerHTML = golden; $('golden').hidden = !golden;
         if ($('redraw')) $('redraw').onclick = () => s.lucky ? confirmIn($('redraw'), 'Confirmă: codul vechi se anulează', () => act('norocos', {}, 'stageMsg', $('redraw'))) : act('norocos', {}, 'stageMsg', $('redraw'));
       }

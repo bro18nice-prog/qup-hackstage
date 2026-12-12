@@ -30,7 +30,7 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 
 /* ---------- telefonul ---------- */
 .ph { min-height: 100dvh; display: flex; flex-direction: column; gap: 18px; padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; }
-.ph-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.ph-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
 .ph-title { font-size: clamp(44px, 13vw, 68px); }
 .ph-sub { font-size: 16px; color: var(--e-dim); line-height: 1.4; }
 .opts { display: grid; gap: 12px; }
@@ -41,13 +41,13 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .opt span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .ph-title, .ph-sub, .ph .dim { overflow-wrap: anywhere; }
 .opt[aria-pressed="true"] { border-color: var(--e-acc); color: var(--e-acc); }
-.opt small { font-family: var(--e-text); font-weight: 400; font-size: 13px; text-transform: none; color: var(--e-dim); }
+.opt small { font-family: var(--e-text); font-weight: 400; font-size: 14px; text-transform: none; color: var(--e-dim); }
 .ph-status { min-height: 24px; font-size: 15px; }
-.ph-foot { margin-top: auto; font-size: 12px; color: var(--e-dim); line-height: 1.5; }
+.ph-foot { margin-top: auto; font-size: 14px; color: var(--e-dim); line-height: 1.5; }
 .countdown { font-size: 64px; }
 .lights { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; font-family: var(--e-cond); font-weight: 800; font-size: 40px; text-transform: uppercase; color: #000; }
 .lights.on { display: grid; text-align: center; padding: 24px; }
-.lights-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; font-family: var(--e-text); font-size: 13px; font-weight: 600; text-transform: none; opacity: .55; }
+.lights-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; font-family: var(--e-text); font-size: 14px; font-weight: 600; text-transform: none; opacity: .55; }
 
 /* ---------- ecranul de scenă (lat, pentru proiector) ---------- */
 .st { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4vw; align-items: center; padding: 5vh 5vw; }
@@ -88,4 +88,17 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .live b { display: block; font-size: 30px; font-family: var(--e-cond); }
 select, input[type=number] { font: inherit; color: var(--e-ink); background: var(--e-card); border: 1px solid var(--e-line); border-radius: 10px; padding: 10px; }
 
-@media (prefers-reduced-motion: reduce) { .rv-row { transition: none; } }
+/* ---------- clasamentul animat (js/encore/rank.js): scenă, panoul DJ-ului, telefon ---------- */
+/* Bara e un element separat care se lungește doar din transform (fără reflow); rândul alunecă la noul loc. */
+.rk { position: relative; isolation: isolate; }
+.rk > .bar { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(255, 255, 255, .1); transform-origin: left center; transform: scaleX(0); transition: transform 640ms cubic-bezier(.22, 1, .36, 1); will-change: transform; }
+.rk.first > .bar { background: rgba(0, 255, 0, .2); }
+.rk-c { display: grid; align-items: baseline; min-width: 0; }
+.rk-in { animation: rk-in 320ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes rk-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-row { transition: none; }
+  .rk > .bar { transition: none; }
+  .rk-in { animation: none; }
+}
