@@ -38,7 +38,7 @@ function anim(el, de, la, { zec = 0, grupat = true, durata = 700, inainte = '', 
   el.textContent = inainte + scrie(de, zec, grupat) + dupa; // fără cadrul cu valoarea finală înainte de pornire
   const t0 = performance.now();
   const pas = (t) => {
-    const p = Math.min(1, (t - t0) / durata);
+    const p = Math.max(0, Math.min(1, (t - t0) / durata)); // rAF poate da un timp puțin înainte de t0
     el.textContent = p < 1 ? inainte + scrie(de + (la - de) * ease(p), zec, grupat) + dupa : final;
     if (p < 1) cadre.set(el, requestAnimationFrame(pas));
     else { el.style.minWidth = ''; if (inline) el.style.display = ''; }
