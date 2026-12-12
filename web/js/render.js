@@ -252,23 +252,54 @@ function drawPoi(ctx, p, t, fresh, count) {
     ctx.fillStyle = '#60a5fa';
     ctx.beginPath(); ctx.moveTo(p.x, p.y - 10); ctx.quadraticCurveTo(p.x + 8, p.y + 1, p.x, p.y + 6); ctx.quadraticCurveTo(p.x - 8, p.y + 1, p.x, p.y - 10); ctx.fill();
   }
-  ctx.font = '600 10px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'center';
+  ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const label = p.name + (count != null ? ` · ${count * 50}` : '');
-  const tw = ctx.measureText(label).width + 10;
-  ctx.fillStyle = 'rgba(10,12,24,.75)'; rr(ctx, p.x - tw / 2, sp[1] - 20, tw, 14, 7); ctx.fill();
-  ctx.fillStyle = type.color; ctx.fillText(label, p.x, sp[1] - 13);
+  const tw = ctx.measureText(label).width + LBL, bh = LBL * 1.45;
+  const ly = free(p.x, sp[1] - 6 - bh / 2, tw, bh);
+  later.push(() => {
+    ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(10,12,24,.75)'; rr(ctx, p.x - tw / 2, ly - bh / 2, tw, bh, bh / 2); ctx.fill();
+    ctx.fillStyle = type.color; ctx.fillText(label, p.x, ly);
+  });
+}
+
+// Mărimea etichetelor de pe hartă, în unitățile hărții: cât să iasă 14px pe ecran,
+// oricât de mică sau mare e harta (pe telefon, plafonată ca să nu acopere toată harta).
+let LBL = 14;
+
+// Etichetele deja puse în cadrul curent. O etichetă care s-ar suprapune peste alta
+// coboară sau urcă un rând (cea mai apropiată poziție liberă).
+let placed = [];
+// Etichetele se desenează la sfârșit, peste oameni și peste lumina de seară, ca să nu treacă nimic peste ele.
+let later = [];
+function free(x, y, w, h) {
+  const hit = (cy) => placed.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 2 && Math.abs(b.y - cy) < (b.h + h) / 2 + 2);
+  let best = y;
+  for (const k of [0, -1, 1, -2, 2, -3, 3]) {
+    const cy = y + k * (h + 3);
+    if (cy - h / 2 < 0 || cy + h / 2 > H) continue;
+    if (!hit(cy)) { best = cy; break; }
+  }
+  placed.push({ x, y: best, w, h });
+  return best;
 }
 
 function pill(ctx, x, y, text, color) {
-  ctx.font = '600 10px Inter, system-ui, sans-serif';
-  const tw = ctx.measureText(text).width + 12;
-  ctx.fillStyle = 'rgba(10,12,24,.72)'; rr(ctx, x - tw / 2, y - 7, tw, 14, 7); ctx.fill();
-  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
+  ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+  const tw = ctx.measureText(text).width + LBL * 1.2, bh = LBL * 1.45;
+  y = free(x, y, tw, bh);
+  later.push(() => {
+    ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(10,12,24,.72)'; rr(ctx, x - tw / 2, y - bh / 2, tw, bh, bh / 2); ctx.fill();
+    ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
+  });
 }
 
 export function drawMap(ctx, canvas, sim, snap, opts = {}) {
   const s = canvas.width / W;
+  LBL = Math.min(22, Math.max(10, 14 / (s / (window.devicePixelRatio || 1))));
+  placed = []; later = [];
   const t = (opts.time ?? 0) / 1000;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -404,17 +435,6 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
     ctx.fillStyle = night > 0.2 ? '#fff3c4' : '#6b6b7b'; ctx.fillRect(x - 2, y - 2, 4, 4);
   }
 
-  // Etichetele zonelor și scenelor.
-  for (const k in ZONES) {
-    const z = ZONES[k], sp = z.spot, d = snap?.zones[k]?.density;
-    if (k === 'main' || k === 's2' || k === 'ent') continue;
-    pill(ctx, sp[0] + sp[2] / 2, sp[1] - 9 < 8 ? sp[1] + 9 : sp[1] - 9, z.n + (d != null ? ` · ${String(d).replace('.', ',')}/m²` : ''), d != null ? heat(d) : '#cbd5e1');
-  }
-  pill(ctx, 340, 10 + 2, live?.zone === 'main' ? `● LIVE · ${live.artist}` : 'Scena principală', live?.zone === 'main' ? '#f0abfc' : '#e8ecff');
-  pill(ctx, 630, 130, live?.zone === 's2' ? `● LIVE · ${live.artist}` : 'Scena 2', live?.zone === 's2' ? '#f0abfc' : '#e8ecff');
-  pill(ctx, 340, 357, 'Intrare' + (snap ? ` · ${String(snap.zones.ent.density).replace('.', ',')}/m²` : ''), snap ? heat(snap.zones.ent.density) : '#cbd5e1');
-  pill(ctx, 715, 200, 'Marea', '#9fd3f0');
-
   // Camerele.
   for (const c of CAMERAS) {
     ctx.save();
@@ -426,11 +446,27 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
     ctx.restore();
     ctx.fillStyle = 'rgba(46,230,166,.95)';
     ctx.beginPath(); ctx.arc(c.x - 5, c.y - 6, 1.6 + (Math.sin(t * 4 + c.x) > 0 ? 0.6 : 0), 0, 7); ctx.fillStyle = '#ff5470'; ctx.fill();
-    ctx.font = '600 9px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center';
+    ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(46,230,166,.9)';
-    ctx.fillText(c.n, c.x + (c.lx ?? 0) * 0.3, c.y + 13);
+    const cx = c.x + (c.lx ?? 0) * 0.3, cy = free(cx, c.y + 8 + LBL * 0.6, ctx.measureText(c.n).width, LBL * 1.1);
+    later.push(() => {
+      ctx.font = `600 ${LBL}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(46,230,166,.9)'; ctx.fillText(c.n, cx, cy);
+    });
   }
+  // Etichetele zonelor și scenelor (după camere, ca să rămână lizibile deasupra lor).
+  for (const k in ZONES) {
+    const z = ZONES[k], sp = z.spot, d = snap?.zones[k]?.density;
+    if (k === 'main' || k === 's2' || k === 'ent') continue;
+    pill(ctx, sp[0] + sp[2] / 2, sp[1] - 9 < 8 ? sp[1] + 9 : sp[1] - 9, z.n + (d != null ? ` · ${String(d).replace('.', ',')}/m²` : ''), d != null ? heat(d) : '#cbd5e1');
+  }
+  pill(ctx, 340, Math.max(12, LBL * 0.73 + 2), live?.zone === 'main' ? `● LIVE · ${live.artist}` : 'Scena principală', live?.zone === 'main' ? '#f0abfc' : '#e8ecff');
+  pill(ctx, 630, 130, live?.zone === 's2' ? `● LIVE · ${live.artist}` : 'Scena 2', live?.zone === 's2' ? '#f0abfc' : '#e8ecff');
+  pill(ctx, 340, 357, 'Intrare' + (snap ? ` · ${String(snap.zones.ent.density).replace('.', ',')}/m²` : ''), snap ? heat(snap.zones.ent.density) : '#cbd5e1');
+  pill(ctx, 715, 200, 'Marea', '#9fd3f0');
+
+  for (const f of later) f();
   ctx.textAlign = 'left';
 }
 
@@ -443,7 +479,7 @@ export function drawTimeline(ctx, canvas, hist) {
   ctx.clearRect(0, 0, w, h);
   const pl = 30, pb = 20, pt = 8, max = 4;
   const y = (v) => h - pb - (Math.min(v, max) / max) * (h - pb - pt);
-  ctx.font = '11px Inter, system-ui, sans-serif';
+  ctx.font = '14px Inter, system-ui, sans-serif';
   ctx.fillStyle = 'rgba(203,213,225,.6)';
   ctx.strokeStyle = 'rgba(148,163,184,.2)';
   ctx.lineWidth = 1;

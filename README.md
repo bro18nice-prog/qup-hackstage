@@ -1,6 +1,6 @@
 # Crowd Pulse · echipa Qup (HACKSTAGE 2026)
 
-Analiză anonimă a mulțimii la festivaluri: camere care numără oamenii pe zone (fără fețe, fără identificare, fără imagini stocate), un dashboard live pentru organizatori, vot live pentru piese și concluzii scrise de un LLM local.
+Analiză anonimă a mulțimii la festivaluri: camere care numără oamenii pe zone (fără fețe, fără identificare, fără imagini stocate), un dashboard live pentru organizatori, votul publicului pentru setul DJ-ului (înainte de set, cu golden ticket la artiștii parteneri BP) și concluzii scrise de un LLM local.
 
 Tema: **Live & Festivals**.
 
@@ -15,7 +15,7 @@ Fiecare pornește singur serverul paginilor (și serverul AI, dacă există `ai\
 
 **Cheia Claude:** dublu-click pe `start\cheie-claude.bat`, lipești cheia în Notepad după `ANTHROPIC_API_KEY=`, salvezi. Fișierul `ai\.env` nu se urcă pe GitHub. Pentru demo-ul în fața juriului, schimbă `QUP_CONCLUZII_MODEL` în `claude-opus-5-5`.
 
-**Demo-ul, pe scurt:** Slide-uri → 1 Camere: simulare și măsuri → 2 Camere: video real → 3 Panoul organizatorului → 4 ENCORE.
+**Demo-ul, pe scurt:** Slide-uri → 1 Camere: simulare și măsuri → 2 Camere: video real → 3 Panoul organizatorului → 4 Vot pentru DJ (golden ticket la partenerii BP).
 
 ## Pornire rapidă (2 minute)
 
@@ -36,18 +36,18 @@ Fără Supabase, votul merge local: deschideți pagina de vot și dashboard-ul �
 
 ## Demo cu telefoanele juraților (serverul QUP)
 
-Votul pentru ultima piesă și „Aprob” de pe telefon au nevoie de serverul comun (`server/server.mjs`, fără `npm install`):
+Votul publicului pentru DJ (înainte de set) și „Aprob” de pe telefon au nevoie de serverul comun (`server/server.mjs`, fără `npm install`):
 
 ```bash
 npm run server            # sau: node server/server.mjs   (portul 5173; oprește întâi „py -m http.server”)
 ```
 
 - Laptopul și telefoanele în aceeași rețea (cel mai sigur: hotspotul unui telefon). Serverul tipărește adresa pentru telefoane, de ex. `http://192.168.x.x:5173`.
-- Pe laptop: `/artist.html` (runda), `/scena.html` (pe proiector, codul QR duce telefoanele la adresa din rețea), `/panou.html` (Selly), `/slides.html`.
+- Pe laptop: `/artist.html` (panoul DJ-ului: lista de 10–20 piese, votul, golden ticket la partenerii BP), `/scena.html` (clasamentul pe proiector; codul QR duce telefoanele la adresa din rețea), `/panou.html` (Selly), `/slides.html`.
 - Pe telefoane: scanează codul de pe scenă; pentru aprobare, `/aprobare.html`.
-- Comenzile (runda, agentul) merg fără cheie de pe laptop; de pe alt aparat cer cheia tipărită la pornire.
+- Comenzile (votul, agentul) merg fără cheie de pe laptop; de pe alt aparat cer cheia tipărită la pornire.
 - Altă adresă în QR: `QUP_ADRESA=http://IP:5173`. Alt port: `PORT=5174`.
-- Totul stă în memorie: repornirea serverului golește voturile. Fără server (`py -m http.server`), paginile merg ca înainte, între taburile aceluiași browser (plan B).
+- Totul stă în memorie: repornirea serverului golește voturile. Fără server (`py -m http.server`), paginile merg ca înainte, între taburile aceluiași browser (fără rețea).
 
 ## Demo online (Vercel + Supabase) — varianta folosită la pitch
 
@@ -56,7 +56,7 @@ Wi-Fi-ul sălii nu lasă telefoanele să ajungă la laptop, așa că demo-ul rul
 1. Supabase → SQL Editor: rulați `supabase/schema.sql` și `supabase/qup.sql` (se pot rula de mai multe ori).
 2. În `web/js/config.js`: `supabaseUrl` și cheia publică (`supabaseAnonKey`, „anon” sau „publishable”). Paginile trec singure pe Supabase.
 3. Vercel: importați repo-ul cu **Root Directory = `web`**.
-4. Cheia de admin (runda, agentul): `select admin_key from public.qup_secret;` în Supabase, apoi o scrieți o dată în pagina „Înainte de pitch” (`/demo.html`) sau în panoul artistului. Nu o puneți în repo.
+4. Cheia de admin (votul, agentul): `select admin_key from public.qup_secret;` în Supabase, apoi o scrieți o dată în pagina „Înainte de pitch” (`/demo.html`) sau în panoul DJ-ului. Nu o puneți în repo.
 5. Înainte de pitch: `/demo.html` → toate bifele verzi → „Resetează tot demo-ul” → deschideți panoul lui Selly.
 
 Ordinea modurilor: paginile servite de `server/server.mjs` → serverul de pe laptop; altfel, cu cheile Supabase → Supabase; altfel → local (taburile aceluiași browser).

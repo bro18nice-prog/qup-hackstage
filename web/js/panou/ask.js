@@ -27,7 +27,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
       case 'pierderi': {
         const total = f.pos.reduce((s, p) => s + Object.values(p.lost).reduce((a, b) => a + b, 0), 0);
         const rows = [...st].sort((a, b) => b.lostHour - a.lostHour).map((p) => ({ punct: p.n, pierdut_ultima_ora_lei: R(p.lostHour), coada_acum_minute: R(p.wait) }));
-        return { sursa: 'SIMULAT', interval: `ultima oră; totalul de la 20:00 la ${f.now().clock}`, date: { total_seara_lei: R(total), pe_puncte: rows }, grafic: { titlu: 'Pierdut în ultima oră (estimat)', unitate: 'lei', rows: rows.filter((r) => r.pierdut_ultima_ora_lei > 0).slice(0, 6).map((r) => [r.punct, r.pierdut_ultima_ora_lei]) } };
+        return { sursa: 'SIMULAT', interval: `pe oră, la ritmul ultimei ore; totalul de la 20:00 la ${f.now().clock}`, date: { total_seara_lei: R(total), pe_puncte: rows }, grafic: { titlu: 'Pierdut pe oră, la ritmul de acum (estimat)', unitate: 'lei', rows: rows.filter((r) => r.pierdut_ultima_ora_lei > 0).slice(0, 6).map((r) => [r.punct, r.pierdut_ultima_ora_lei]) } };
       }
       case 'zone': {
         const rows = Object.entries(f.now().zones).map(([z, d]) => ({ zona: d.name, oameni: d.people, procent_din_capacitate: R(d.people / capacity(z) * 100) })).sort((a, b) => b.procent_din_capacitate - a.procent_din_capacitate);
@@ -48,7 +48,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
       }
       case 'sala_reala': {
         const r = real();
-        return { sursa: 'REAL', interval: 'sala de azi', date: { energometru_pornit: r.energyNow != null, energie_acum: r.energyNow, energie_medie: r.energyAvg, voturi_encore: r.votes, pe_optiuni: r.counts },
+        return { sursa: 'REAL', interval: 'sala de azi', date: { energometru_pornit: r.energyNow != null, energie_acum: r.energyNow, energie_medie: r.energyAvg, voturi_dj: r.votes, pe_optiuni: r.counts },
           grafic: { titlu: 'Voturi pe opțiuni', unitate: '', rows: Object.entries(r.counts || {}).sort((a, b) => b[1] - a[1]).slice(0, 5) } };
       }
       default: return { eroare: 'funcție necunoscută' };
@@ -63,7 +63,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
     ['artisti', /artist|cine a tinut|set|fan|concert|cel mai bine/],
     ['sosiri', /pleac|vine|veni|sosi|intra|cand|ora|lumea/],
     ['zone', /zon|aglomer|capacit|plin|densit|scena/],
-    ['sala_reala', /sala|vot|encore|aplauz|energometru|juriu/],
+    ['sala_reala', /sala|vot|dj|aplauz|energometru|juriu/],
     ['vanzari', /vand|vanz|incas|lei|tarab|bar|mancare|food/],
   ];
   const route = (q) => (ROUTES.find(([, re]) => re.test(norm(q))) || [null])[0];
@@ -74,7 +74,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
       case 'pierderi': {
         const top = d.pe_puncte[0];
         return top.pierdut_ultima_ora_lei > 0
-          ? `Cel mai mult pierzi la ${top.punct}: ~${fmt(top.pierdut_ultima_ora_lei)} lei în ultima oră, cu o coadă de ${top.coada_acum_minute} min acum. În total, seara asta: ~${fmt(d.total_seara_lei)} lei pierduți (SIMULAT, estimat).`
+          ? `Cel mai mult pierzi la ${top.punct}: ~${fmt(top.pierdut_ultima_ora_lei)} lei pe oră la ritmul de acum, cu o coadă de ${top.coada_acum_minute} min acum. În total, seara asta: ~${fmt(d.total_seara_lei)} lei pierduți (SIMULAT, estimat).`
           : `În ultima oră nu s-au pierdut bani din cauza cozilor. Total pe seară: ~${fmt(d.total_seara_lei)} lei (SIMULAT, estimat).`;
       }
       case 'cozi': { const t = d[0]; return `Cea mai lungă coadă e la ${t.punct}: ${t.minute} min, ${t.la_coada} oameni, ${t.oameni_la_casa} la casă. ${d.filter((x) => x.minute > 10).length} puncte trec acum de 10 minute (SIMULAT).`; }
@@ -94,7 +94,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
         const held = bars && bars.barurile_in_set_procent < 0 ? ` La ${bars.artist} barurile au vândut cu ${-bars.barurile_in_set_procent}% mai puțin decât în minutele fără concert, deci setul a ținut lumea în fața scenei.` : '';
         return `${best.artist} a avut cea mai mare energie: ${best.energie_medie} din 100, cu ${best.fani_noi} fani noi.${held} (SIMULAT)`;
       }
-      case 'sala_reala': return `${d.energometru_pornit ? `Energia sălii acum: ${d.energie_acum}, media ${d.energie_medie}.` : 'Energometrul e oprit.'} La encore au votat ${d.voturi_encore} oameni (REAL).`;
+      case 'sala_reala': return `${d.energometru_pornit ? `Energia sălii acum: ${d.energie_acum}, media ${d.energie_medie}.` : 'Energometrul e oprit.'} ${d.voturi_dj ? `Pentru setul DJ-ului au votat ${fmt(d.voturi_dj)} oameni (REAL).` : 'Nimeni n-a votat încă pentru DJ de pe telefon (REAL).'}`;
     }
     return '';
   };
@@ -143,6 +143,8 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
   // Întoarce: { text, sursa, din: 'ai'|'sablon'|'fara-date', used: [{name,out}], motiv }
   async function ask(q) {
     const name = route(q);
+    // Înainte de primul minut al serii nu există încă cifre simulate (doar sala reală poate avea).
+    if (!fest().now() && name !== 'sala_reala') return { text: 'Seara încă n-a început, deci n-am cifre de arătat. Primele apar după primul minut de la deschiderea porților: pornește ceasul sau sari la 22:50.', din: 'fara-date', used: [] };
     if (aiUrl) {
       try {
         const { text, used } = await viaAI(q);

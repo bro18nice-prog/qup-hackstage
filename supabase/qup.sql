@@ -1,7 +1,8 @@
 -- QUP pe Supabase: același lucru ca server/server.mjs, dar în baza de date (contractul din shared/contract.md).
 -- Rulați în Supabase: SQL Editor -> New query -> lipiți tot fișierul -> Run. Se poate rula de mai multe ori.
 -- Tabelele sunt închise (RLS fără reguli): paginile ajung la date doar prin funcțiile de mai jos.
--- Cheia de admin (pentru runda de encore și agent) o vedeți cu:  select admin_key from public.qup_secret;
+-- Votul pentru DJ (înainte de set) + golden ticket la artiștii parteneri. După orice schimbare: rulați din nou tot fișierul.
+-- Cheia de admin (pentru runda de vot și agent) o vedeți cu:  select admin_key from public.qup_secret;
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -108,10 +109,10 @@ begin
     into c, tot
     from jsonb_array_elements_text(s->'options') with ordinality as o(opt, i)
     left join (select option, count(*) n from public.qup_votes where round = s->>'id' group by option) x on x.option = o.opt;
-  if s->>'phase' = 'dezvaluit' then
+  if s->>'phase' = 'inchis' then
     select o.opt into win from jsonb_array_elements_text(s->'options') with ordinality as o(opt, i)
       left join (select option, count(*) n from public.qup_votes where round = s->>'id' group by option) x on x.option = o.opt
-      order by coalesce(x.n, 0) desc, (o.opt = s->'applause'->>'winner') desc, o.i limit 1;  -- la egalitate decid aplauzele
+      order by coalesce(x.n, 0) desc, o.i limit 1;  -- la egalitate, ordinea din lista DJ-ului
   end if;
   return jsonb_build_object('state', s, 'counts', c, 'total', tot) || case when win is null then '{}'::jsonb else jsonb_build_object('winner', win) end;
 end $$;
@@ -129,9 +130,9 @@ begin
   if not ((s->'options') ? coalesce(p_vot->>'option', '')) then return jsonb_build_object('ok', false, 'error', 'Opțiune necunoscută.'); end if;
   if not public.qup_ticket_valid(p_vot->>'ticket') then return jsonb_build_object('ok', false, 'error', 'Scanează codul de pe ecran ca să votezi.'); end if;
   if s->>'startedAt' is null or now_ms < (s->>'startedAt')::bigint then return jsonb_build_object('ok', false, 'error', 'Votul nu începuse.'); end if;
-  ends := (s->>'endsAt')::bigint;
+  ends := nullif(s->>'endsAt', '')::bigint;  -- gol cât timp votul pentru DJ e deschis
   -- Ora votului e a serverului; doar un vot întârziat (fără semnal) se judecă după ora lui.
-  if now_ms > ends + 2000 and (now_ms > ends + 120000 or coalesce((p_vot->>'castAt')::numeric, 9e18) > ends + 1000) then
+  if ends is not null and now_ms > ends + 2000 and (now_ms > ends + 120000 or coalesce((p_vot->>'castAt')::numeric, 9e18) > ends + 1000) then
     return jsonb_build_object('ok', false, 'error', 'Votul s-a închis.');
   end if;
   dev := left(coalesce(p_vot->>'device', ''), 80);
@@ -149,7 +150,8 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- Comenzile rundei (panoul artistului): pregătește, pornește, oprește, dezvăluie, lumini, simulează, reset.
+-- Comenzile rundei (panoul DJ-ului): pregătește (10–20 piese), pornește (vot deschis până la start),
+-- oprește (începe setul; la partener se trage golden ticket-ul), norocos (trage din nou), simulează, reset.
 create or replace function public.qup_admin(p_key text, p_actiune text, p_date jsonb default '{}'::jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -160,32 +162,57 @@ begin
   select q.state into s from public.qup_round q where q.id = 1 for update;
   if p_actiune = 'pregateste' then
     opts := p_date->'options';
-    if jsonb_typeof(opts) is distinct from 'array' or jsonb_array_length(opts) not between 2 and 6 then
-      return jsonb_build_object('ok', false, 'error', 'Alege între 2 și 6 piese.');
+    if jsonb_typeof(opts) is distinct from 'array' then opts := '[]'::jsonb; end if;
+    -- Fără goluri și fără dubluri, în ordinea DJ-ului.
+    select coalesce(jsonb_agg(t.x order by t.i), '[]'::jsonb) into opts from (
+      select distinct on (left(btrim(e.x), 80)) left(btrim(e.x), 80) as x, e.i
+        from jsonb_array_elements_text(opts) with ordinality as e(x, i)
+        where btrim(e.x) <> '' order by left(btrim(e.x), 80), e.i) t;
+    if jsonb_array_length(opts) not between 2 and 20 then
+      return jsonb_build_object('ok', false, 'error', 'Alege între 2 și 20 de piese.');
     end if;
-    select jsonb_agg(left(x, 80)) into opts from jsonb_array_elements_text(opts) x;
     s := jsonb_build_object(
-      'id', gen_random_uuid()::text,
-      'kind', case when p_date->>'kind' = 'planB' then 'planB' else 'encore' end,
-      'title', left(coalesce(p_date->>'title', ''), 120), 'artist', left(coalesce(p_date->>'artist', ''), 80),
-      'options', opts, 'reasons', case when jsonb_typeof(p_date->'reasons') = 'object' then p_date->'reasons' else '{}'::jsonb end,
-      'sponsor', coalesce(left(p_date->>'sponsor', 60), 'Sponsor demo'), 'phase', 'pregatit',
-      'seconds', least(120, greatest(5, coalesce(nullif(p_date->>'seconds', '')::numeric::int, 20))));
+      'id', gen_random_uuid()::text, 'kind', 'dj',
+      'artist', left(coalesce(p_date->>'artist', ''), 80), 'artistId', left(coalesce(p_date->>'artistId', ''), 20),
+      'partener', coalesce(p_date->'partener' = 'true'::jsonb, false),
+      'options', opts, 'phase', 'pregatit');
+    delete from public.qup_kv where k = 'lucky';
   elsif p_actiune = 'reset' then
     delete from public.qup_votes where true;
+    delete from public.qup_kv where k = 'lucky';
     s := null;
   elsif s is null then
     return jsonb_build_object('ok', false, 'error', 'Nu e nicio rundă pregătită.');
   elsif p_actiune = 'porneste' then
-    sec := least(120, greatest(5, coalesce(nullif(p_date->>'seconds', '')::numeric::int, (s->>'seconds')::int)));
-    s := s || jsonb_build_object('phase', 'vot', 'startedAt', now_ms, 'endsAt', now_ms + sec * 1000, 'lights', null);
-  elsif p_actiune = 'opreste' then
-    s := s || jsonb_build_object('phase', 'inchis', 'endsAt', least(coalesce((s->>'endsAt')::bigint, now_ms), now_ms));
-  elsif p_actiune = 'dezvaluie' then
-    s := s || jsonb_build_object('phase', 'dezvaluit', 'revealAt', now_ms + 3500, 'lights', jsonb_build_object('pattern', 'win', 'startAt', now_ms + 7500));
-  elsif p_actiune = 'lumini' then
-    s := s || jsonb_build_object('lights', jsonb_build_object('pattern', case when p_date->>'pattern' in ('win', 'pulse', 'val') then p_date->>'pattern' else 'pulse' end, 'startAt', now_ms + 4000));
+    if s->>'phase' is distinct from 'pregatit' then return jsonb_build_object('ok', false, 'error', 'Votul a fost deja deschis. Pregătește o listă nouă.'); end if;
+    s := s || jsonb_build_object('phase', 'vot', 'startedAt', now_ms, 'endsAt', null);
+  elsif p_actiune in ('opreste', 'norocos') then
+    if p_actiune = 'opreste' then
+      if s->>'phase' is distinct from 'vot' then return jsonb_build_object('ok', false, 'error', 'Votul nu e deschis.'); end if;
+      s := s || jsonb_build_object('phase', 'inchis', 'endsAt', now_ms);
+      -- Salvăm faza înainte de tragere, ca qup_results() să vadă piesa de pe primul loc.
+      insert into public.qup_round (id, state) values (1, s) on conflict (id) do update set state = excluded.state;
+    else
+      if not coalesce((s->>'partener')::boolean, false) then return jsonb_build_object('ok', false, 'error', 'Golden ticket doar la artiștii parteneri.'); end if;
+      if s->>'phase' is distinct from 'inchis' then return jsonb_build_object('ok', false, 'error', 'Golden ticket-ul se trage după ce începe setul.'); end if;
+    end if;
+    if coalesce((s->>'partener')::boolean, false) then
+      -- Golden ticket: un om care a votat de pe telefon (nu simulat), de preferat dintre cei care au ales piesa de pe primul loc.
+      -- Codul e public (pe ecranul mare); cine e ales știe doar telefonul lui (qup_lucky_me).
+      select q.device into v_id from public.qup_votes q
+        where q.round = s->>'id' and not q.sim
+        order by (q.option = coalesce((public.qup_results())->>'winner', '')) desc, random() limit 1;
+      if v_id is not null then
+        sec := 1000 + floor(random() * 9000)::int;
+        insert into public.qup_kv (k, v, t) values ('lucky', jsonb_build_object('round', s->>'id', 'device', v_id, 'code', sec::text), now_ms)
+          on conflict (k) do update set v = excluded.v, t = excluded.t;
+        s := s || jsonb_build_object('lucky', jsonb_build_object('code', sec::text, 'at', now_ms));
+      elsif p_actiune = 'norocos' then
+        return jsonb_build_object('ok', false, 'error', 'Nimeni n-a votat încă de pe telefon.');
+      end if;
+    end if;
   elsif p_actiune = 'simuleaza' then
+    if s->>'phase' is distinct from 'vot' then return jsonb_build_object('ok', false, 'error', 'Votul nu e deschis.'); end if;
     n := least(5000, greatest(1, coalesce(nullif(p_date->>'n', '')::numeric::int, 200)));
     nopt := jsonb_array_length(s->'options');
     select sum(1.0 / (g + 1.4)) into sumw from generate_series(0, nopt - 1) g;
@@ -195,27 +222,6 @@ begin
       v_id := gen_random_uuid()::text;
       insert into public.qup_votes (vote_id, round, option, device, at, sim) values (v_id, s->>'id', s->'options'->>v_k, 'sim-' || v_id, now_ms, true);
     end loop;
-  elsif p_actiune = 'duel' then
-    -- Duelul de aplauze la egalitate: scena arată „Aplaudați pentru X” până la endsAt; piesa null îl oprește.
-    if p_date->>'piesa' is null then s := s || jsonb_build_object('duel', null);
-    elsif not ((s->'options') ? (p_date->>'piesa')) then return jsonb_build_object('ok', false, 'error', 'Piesa nu e în rundă.');
-    else s := s || jsonb_build_object('duel', jsonb_build_object('piesa', p_date->>'piesa', 'startAt', now_ms, 'endsAt', now_ms + 1000 * least(20, greatest(3, coalesce(nullif(p_date->>'secunde', '')::numeric::int, 8)))));
-    end if;
-  elsif p_actiune = 'aplauze' then
-    -- Rezultatul duelului: la egalitate de voturi, câștigă piesa cu aplauzele cele mai puternice.
-    if not ((s->'options') ? coalesce(p_date->>'piesa', '')) then return jsonb_build_object('ok', false, 'error', 'Piesa nu e în rundă.'); end if;
-    s := s || jsonb_build_object('duel', null, 'applause', jsonb_build_object('winner', p_date->>'piesa', 'scores', coalesce(p_date->'scores', '{}'::jsonb)));
-  elsif p_actiune = 'norocos' then
-    -- Lucky winner: un om care a votat de pe telefon (nu simulat), din cei care au ales câștigătoarea.
-    -- Codul e public (pe ecranul mare); cine e ales știe doar telefonul lui (qup_lucky_me).
-    select q.device into v_id from public.qup_votes q
-      where q.round = s->>'id' and not q.sim
-      order by (q.option = coalesce((public.qup_results())->>'winner', '')) desc, random() limit 1;
-    if v_id is null then return jsonb_build_object('ok', false, 'error', 'Nimeni n-a votat încă de pe telefon.'); end if;
-    sec := 1000 + floor(random() * 9000)::int;
-    insert into public.qup_kv (k, v, t) values ('lucky', jsonb_build_object('round', s->>'id', 'device', v_id, 'code', sec::text), now_ms)
-      on conflict (k) do update set v = excluded.v, t = excluded.t;
-    s := s || jsonb_build_object('lucky', jsonb_build_object('code', sec::text, 'at', now_ms));
   else
     return jsonb_build_object('ok', false, 'error', 'Comandă necunoscută.');
   end if;
@@ -292,7 +298,7 @@ language sql stable security definer set search_path = public as $$
     from public.qup_events where tip = 'energie' and ora >= now() - interval '10 minutes'), '[]'::jsonb))
 $$;
 
--- Lucky winner: telefonul întreabă „eu sunt?” cu codul lui aleator; răspunsul e doar pentru el.
+-- Golden ticket: telefonul întreabă „eu sunt?” cu codul lui aleator; răspunsul e doar pentru el.
 create or replace function public.qup_lucky_me(p_device text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select case when l.v->>'device' = p_device and l.v->>'round' = (select state->>'id' from public.qup_round where id = 1)
@@ -300,7 +306,7 @@ language sql stable security definer set search_path = public as $$
   from (select (select v from public.qup_kv where k = 'lucky') as v) l
 $$;
 
--- Înainte de pitch: cheia e bună? și resetarea completă a demo-ului (runda, voturile, agentul, cozile, lucky, energia).
+-- Înainte de pitch: cheia e bună? și resetarea completă a demo-ului (runda, voturile, agentul, cozile, golden ticket, energia).
 create or replace function public.qup_admin_check(p_key text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('ok', public.qup_admin_ok(p_key))

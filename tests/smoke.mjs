@@ -87,3 +87,6 @@ const wi = whatIf(s3, { type: 'bar', x: 420, y: 225 });
 const barChange = wi.changed.find((z) => z.zone === 'bar');
 assert.ok(barChange && barChange.after < barChange.before, 'barul nou ar trebui să scadă densitatea la Bar central');
 console.log(`\nMăsură „Bar nou”: Bar central ${barChange.before} -> ${barChange.after} pers/m², ~${wi.poiPeople} persoane la barul nou`);
+
+// Votul pentru DJ + golden ticket (logica și serverul local).
+await import('./dj.mjs');

@@ -3,77 +3,212 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Panoul lui Selly · QUP</title>
+  <title>Panoul organizatorului · QUP</title>
   <meta name="theme-color" content="#f1f2f9">
   <link rel="stylesheet" href="css/encore.css">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/panou-delfi.css">
   <style>
-    .pn { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 16px; }
-    .pn-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .pn-clock { font-family: var(--e-cond); font-weight: 800; font-size: 56px; line-height: .9; }
-    .tabs { display: flex; gap: 6px; }
-    .tabs button[aria-selected="true"] { border-color: var(--e-acc); color: var(--e-acc); }
-    .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; }
-    .ctl button, .ctl select { padding: 8px 12px; font-size: 14px; }
-    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-    @media (max-width: 900px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } }
-    .tile { background: var(--e-card); border: 1px solid var(--e-line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
-    .tile .v { font-family: var(--e-cond); font-weight: 800; font-size: 48px; line-height: 1; }
-    .tile .l { font-size: 13px; color: var(--e-dim); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-    .badge { font-size: 11px; letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--e-line); color: var(--e-dim); white-space: nowrap; }
-    .badge.real { border-color: var(--e-acc); color: var(--e-acc); }
-    .badge.real::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--e-acc); margin-right: 5px; vertical-align: 1px; animation: blink 1.6s infinite; }
-    @keyframes blink { 50% { opacity: .2; } }
-    @media (prefers-reduced-motion: reduce) { .badge.real::before { animation: none; } }
-    .alerts { display: grid; gap: 8px; }
-    .alert { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--e-line); background: var(--e-card); }
-    .alert.crit { border-color: var(--e-bad); }
-    .alert.warn { border-color: var(--e-warn); }
-    .alert .ic { font-weight: 800; width: 22px; text-align: center; }
-    .alert.crit .ic { color: var(--e-bad); } .alert.warn .ic { color: var(--e-warn); }
-    .alert .what { flex: 1; }
-    .alert .act { color: var(--e-dim); }
-    .ok { color: var(--e-dim); padding: 12px 14px; border: 1px dashed var(--e-line); border-radius: 12px; }
-    .hb { display: grid; grid-template-columns: 130px minmax(0, 1fr) 120px; gap: 10px; align-items: center; font-size: 14px; }
-    .hb .track { height: 14px; background: #161614; border-radius: 4px; position: relative; }
-    .hb .fill { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: #8d8d84; }
-    .hb .fill.warn { background: var(--e-warn); } .hb .fill.crit { background: var(--e-bad); }
-    .hb .mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--e-ink); opacity: .5; }
-    .hb .r { text-align: right; }
-    .bars { display: grid; gap: 9px; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th { text-align: left; color: var(--e-dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 8px; border-bottom: 1px solid var(--e-line); }
-    td { padding: 10px 8px; border-bottom: 1px solid #1a1a18; vertical-align: middle; }
-    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-    tr.real-row td { background: #071407; }
-    .warnTxt { color: var(--e-warn); } .badTxt { color: var(--e-bad); } .goodTxt { color: var(--e-acc); }
-    .heat { display: grid; gap: 2px; font-size: 12px; }
-    .heat div { padding: 7px 6px; border-radius: 3px; text-align: right; font-variant-numeric: tabular-nums; }
-    .heat .h { background: none; color: var(--e-dim); text-align: right; }
-    .heat .rl { background: none; text-align: left; color: var(--e-ink); }
-    .small { font-size: 12px; color: var(--e-dim); line-height: 1.5; }
-    td button { padding: 7px 10px; font-size: 13px; }
-    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    .answer { font-size: 22px; line-height: 1.4; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
-    .pcard { border: 1px solid var(--e-line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; background: #000; }
-    .pcard.safe { border-color: var(--e-bad); }
-    .pcard .ce { font-weight: 700; font-size: 17px; }
-    .pcard .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--e-dim); }
-    .pcard .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pcard select { padding: 8px; font-size: 13px; }
-    .legend { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--e-dim); }
-    .legend i { width: 22px; height: 10px; border-radius: 2px; display: inline-block; }
+    /* Panoul organizatorului: luminos (Delfi), cu mărimea textului, aerul și mișcarea din Kairos.
+       Reguli: niciun text sub 14px, text normal 17px, greutăți 400/500/600, spații pe grila de 8px. */
+    body.delfi {
+      --t-meta: 14px; --t-sec: 15px; --t-body: 17px; --t-h: 20px;
+      --ink-2: #2a3152;
+      --out: cubic-bezier(.23, 1, .32, 1);
+      --glass-btn: rgba(255, 255, 255, .72);
+      --glass-edge: inset 0 0 0 1px rgba(23, 30, 72, .10), inset 0 1px 0 rgba(255, 255, 255, .95), 0 6px 18px -12px rgba(36, 48, 120, .30);
+      font-size: var(--t-body); line-height: 1.55;
+    }
+    body.delfi ::selection { background: rgba(64, 88, 224, .22); color: var(--e-ink); }
+    body.delfi .num, body.delfi td, body.delfi .hb .r, body.delfi .heat, body.delfi .tile .v, body.delfi .pcard .meta { font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Cadrul paginii */
+    /* minmax(0, 1fr): o grilă interioară cu minim de 340px nu mai poate lăți pagina pe telefon. */
+    body.delfi .pn { max-width: 1280px; margin: 0 auto; padding: 24px 24px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    @media (min-width: 1600px) { body.delfi .pn { max-width: 1480px; } }
+    body.delfi .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    body.delfi .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    body.delfi .stack { display: grid; gap: 24px; }
+    @media (max-width: 900px) { body.delfi .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1100px) and (min-width: 901px) { body.delfi .tile { padding: 16px 20px; } body.delfi .tile .v { font-size: 44px; } }
+    @media (max-width: 900px) { body.delfi .grid2 { grid-template-columns: 1fr; } }
+
+    /* Antetul: titlul + ceasul | filele | comenzile simulării */
+    body.delfi .pn-top { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 16px 24px; padding: 16px 20px 16px 24px; border-radius: 28px; }
+    body.delfi .brand { display: grid; gap: 4px; }
+    body.delfi .brand h1 { margin: 0; font-size: var(--t-body); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; color: var(--navy); }
+    body.delfi .brand .when { display: flex; align-items: baseline; gap: 12px; }
+    body.delfi .pn-clock { font-family: var(--e-text); font-size: 44px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+    body.delfi #act { font-size: var(--t-sec); color: var(--text-2); line-height: 1.3; max-width: 24ch; }
+    body.delfi .tabs { display: flex; background: var(--card-2); border-radius: 999px; padding: 4px; gap: 4px; }
+    body.delfi .tabs button { font-size: var(--t-body); font-weight: 500; padding: 8px 20px; min-height: 44px; border: 0; box-shadow: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--text-2); transition: background-color .2s var(--out), color .2s var(--out); }
+    body.delfi .tabs button[aria-selected="true"], body.delfi .tabs button[aria-selected="true"]:hover { background: var(--navy); color: #fff; box-shadow: none; }
+    body.delfi .ctl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+    @media (max-width: 1180px) {
+      body.delfi .pn-top { grid-template-columns: auto minmax(0, 1fr); }
+      body.delfi .tabs { justify-self: end; }
+      body.delfi .ctl { grid-column: 1 / -1; justify-content: flex-start; }
+    }
+
+    /* Butoane: sticlă mată cu marginea luminată (Kairos), principalul bleumarin. */
+    body.delfi button, body.delfi select { font: inherit; font-size: var(--t-sec); font-weight: 500; min-height: 44px; padding: 8px 18px !important; }
+    body.delfi button { background: var(--glass-btn); border: 0; box-shadow: var(--glass-edge); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); transition: transform .16s var(--out), box-shadow .25s var(--out), background-color .2s var(--out); cursor: pointer; }
+    @media (hover: hover) and (pointer: fine) {
+      body.delfi button:hover:not(:disabled) { background: #fff; box-shadow: inset 0 0 0 1px rgba(23, 30, 72, .16), inset 0 1px 0 #fff, 0 10px 24px -12px rgba(36, 48, 120, .40); }
+      body.delfi .tabs button:hover:not([aria-selected="true"]) { background: rgba(255, 255, 255, .85); color: var(--e-ink); box-shadow: none; }
+      body.delfi button.go:hover:not(:disabled) { background: #222b5a; }
+    }
+    body.delfi button:active:not(:disabled) { transform: scale(.97); }
+    body.delfi button.go { background: var(--navy); color: #fff; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 20px -10px rgba(22, 29, 64, .55); }
+    body.delfi #reset { color: var(--navy); font-weight: 600; box-shadow: inset 0 0 0 2px var(--navy), 0 6px 18px -12px rgba(36, 48, 120, .30); }
+    body.delfi button:disabled { opacity: .55; cursor: default; }
+
+    /* Carduri și titluri */
+    body.delfi .ad-card { padding: 24px; gap: 16px; }
+    body.delfi .ad-card h2, body.delfi .ans-t { margin: 0; font-size: var(--t-h); font-weight: 600; color: var(--e-ink); letter-spacing: -.015em; line-height: 1.25; }
+    body.delfi .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    body.delfi .note { margin: 0; font-size: var(--t-meta); color: var(--text-2); line-height: 1.5; max-width: 75ch; }
+    body.delfi .badge { font-size: var(--t-meta); font-weight: 600; letter-spacing: .02em; padding: 4px 10px; }
+    body.delfi .badge.real::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; animation: blink 1.6s infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+
+    /* Iconițele de stare: desenate, nu caractere */
+    body.delfi .ico { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 999px; }
+    body.delfi .ico svg { width: 16px; height: 16px; }
+    body.delfi .ico.crit { background: var(--e-bad); color: #fff; }
+    body.delfi .ico.warn { background: #f6dfaa; color: var(--e-warn); }
+    body.delfi .mk { display: inline-block; width: 12px; height: 12px; margin-left: 6px; vertical-align: -1px; }
+
+    /* Cifrele mari */
+    body.delfi .tile { padding: 20px 24px; gap: 8px; align-content: start; min-width: 0; }
+    body.delfi .tile .l { font-size: var(--t-body); font-weight: 500; color: var(--text-2); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    body.delfi .tile .v { font-size: 52px; letter-spacing: -.04em; line-height: 1; }
+    body.delfi .tile .v .u { font-size: 24px; font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: 4px; }
+    body.delfi .tile .v .off { font-size: 24px; font-weight: 500; letter-spacing: -.01em; color: var(--text-2); }
+    body.delfi .tile .v .sub { display: block; margin-top: 8px; font-size: var(--t-body); font-weight: 500; letter-spacing: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Ecranul „Acum”: cifre, alerte, propuneri, apoi graficele */
+    body.delfi #t-acum:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    body.delfi #tiles { order: 1; } body.delfi #alerts { order: 2; } body.delfi #agentBox { order: 3; } body.delfi #t-acum > .grid2 { order: 4; }
+
+    /* Alertele: fond de stare pe tot cardul, fără dungă colorată */
+    body.delfi .alerts { display: grid; gap: 8px; min-height: 128px; align-content: start; }
+    body.delfi .alert { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 12px 16px; border: 1px solid rgba(23, 30, 72, .08); border-radius: 20px; box-shadow: var(--shadow); }
+    body.delfi .alert.crit { background: #fdeceA; border-color: rgba(201, 55, 44, .28); }
+    body.delfi .alert.warn { background: #fdf4e1; border-color: rgba(154, 97, 0, .22); }
+    body.delfi .alert .what { flex: 1; min-width: 0; font-size: var(--t-body); line-height: 1.4; }
+    body.delfi .alert .what b { font-weight: 600; }
+    body.delfi .alert.crit .what b { color: #8f1f16; }
+    body.delfi .alert .act { color: var(--ink-2); }
+    body.delfi .ok { padding: 16px 20px; font-size: var(--t-body); color: var(--text-2); }
+
+    /* Propunerile agentului */
+    body.delfi #agentBox { background: linear-gradient(180deg, rgba(64, 88, 224, .10), rgba(255, 255, 255, .62) 70%); border-color: rgba(64, 88, 224, .26); }
+    body.delfi #agentBox h2 { display: flex; align-items: center; gap: 12px; }
+    body.delfi #agentBox h2::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--e-acc); box-shadow: 0 0 0 4px rgba(64, 88, 224, .18); }
+    body.delfi #agScore { font-size: var(--t-sec); color: var(--text-2); }
+    body.delfi .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+    body.delfi .pcard { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-top: 1px solid rgba(23, 30, 72, .08); }
+    body.delfi .pcard .badge { background: var(--acc-bg); color: #2f3fb0; }
+    body.delfi .pcard.safe { border-color: rgba(201, 55, 44, .30); }
+    body.delfi .pcard.safe .badge { background: var(--bad-bg); color: #a3261c; }
+    body.delfi .pcard .meta { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; font-size: var(--t-meta); color: var(--text-2); }
+    body.delfi .pcard .ce { font-size: var(--t-h); font-weight: 600; line-height: 1.3; color: var(--e-ink); }
+    body.delfi .pcard .why { font-size: var(--t-sec); color: var(--ink-2); line-height: 1.45; }
+    body.delfi .pcard .gain { font-size: var(--t-sec); color: var(--e-ink); font-weight: 600; }
+    body.delfi .pcard .gain span { font-weight: 400; color: var(--text-2); }
+    /* Aprob | Refuz pe primul rând, motivul refuzului pe rând întreg dedesubt, ca să se citească tot. */
+    body.delfi .pcard .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-top: auto; padding-top: 8px; }
+    body.delfi .pcard .btns select { grid-column: 1 / -1; grid-row: 2; }
+    body.delfi .pcard .btns .go { padding: 8px 24px !important; }
+    body.delfi .pcard select { min-width: 0; width: 100%; padding: 8px 16px !important; }
+    body.delfi #agentBox details summary { font-size: var(--t-sec); color: var(--text-2); cursor: pointer; width: fit-content; }
+    body.delfi #agLog { margin: 12px 0 0; padding-left: 24px; display: grid; gap: 4px; font-size: var(--t-meta); color: var(--ink-2); }
+
+    /* Bare orizontale (zone, cozi, răspunsuri) */
+    body.delfi .bars { display: grid; gap: 16px; }
+    body.delfi .hb { display: grid; grid-template-columns: 168px minmax(0, 1fr) 132px; gap: 16px; align-items: center; font-size: var(--t-sec); }
+    body.delfi .hb > span:first-child { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.delfi .hb .track { position: relative; height: 12px; background: var(--card-2); border-radius: 999px; }
+    body.delfi .hb .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--e-acc); }
+    body.delfi .hb .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--navy); opacity: .4; }
+    body.delfi .hb .r { text-align: right; white-space: nowrap; color: var(--text-2); }
+    body.delfi .hb .r b { color: var(--e-ink); font-weight: 600; }
+    body.delfi .hb .r b.badTxt { color: var(--e-bad); } body.delfi .hb .r b.warnTxt { color: var(--e-warn); }
+
+    /* Energia sălii */
+    body.delfi .enow { font-size: 40px; font-weight: 600; letter-spacing: -.04em; line-height: 1; color: var(--e-acc); }
+    body.delfi .enow .eu { font-size: var(--t-body); font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: 8px; }
+    body.delfi .eaxis { display: flex; justify-content: space-between; font-size: var(--t-meta); color: var(--text-2); margin-top: 8px; }
+    body.delfi #eline svg { display: block; width: 100%; height: 120px; }
+
+    /* Tabele */
+    body.delfi .scroll { overflow-x: auto; margin: 0 -8px; padding: 0 8px; }
+    body.delfi table { width: 100%; border-collapse: collapse; font-size: var(--t-body); }
+    body.delfi th { text-align: left; font-size: var(--t-meta); font-weight: 600; color: var(--text-2); white-space: nowrap; padding: 8px 16px; }
+    body.delfi td { padding: 16px; vertical-align: middle; }
+    body.delfi td.n, body.delfi th.n { text-align: right; white-space: nowrap; }
+    body.delfi #posT td:first-child, body.delfi #artT td:first-child { font-weight: 600; color: var(--e-ink); }
+    body.delfi #posT td.badTxt { font-weight: 600; }
+    body.delfi td .go { white-space: normal; text-align: left; line-height: 1.3; }
+    body.delfi #artT .badge { margin-left: 8px; }
+    body.delfi #artT svg { display: block; }
+    body.delfi .live { color: var(--e-acc); font-weight: 600; white-space: nowrap; }
+    body.delfi #moves { font-size: var(--t-sec); color: var(--ink-2); }
+
+    /* Harta lei pe oră */
+    body.delfi .heat { display: grid; gap: 4px; font-size: var(--t-sec); }
+    body.delfi .heat div { padding: 8px; border-radius: 8px; text-align: right; }
+    body.delfi .heat .h { color: var(--text-2); font-size: var(--t-meta); font-weight: 600; }
+    body.delfi .heat .rl { text-align: left; font-weight: 600; color: var(--e-ink); padding-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.delfi .legend { display: flex; gap: 4px; align-items: center; font-size: var(--t-meta); color: var(--text-2); }
+    body.delfi .legend i { width: 24px; height: 12px; border-radius: 4px; display: inline-block; }
+    body.delfi .legend span { margin: 0 4px; }
+
+    /* „Întreabă” */
+    body.delfi #askF { display: flex; gap: 8px; }
+    body.delfi #q { flex: 1; min-width: 0; font-size: var(--t-body); min-height: 52px; }
+    body.delfi #ready { display: flex; flex-wrap: wrap; gap: 8px; }
+    body.delfi #aiState { font-size: var(--t-meta); color: var(--text-2); margin: 0; }
+    body.delfi #hist { margin: 0; padding-left: 24px; display: grid; gap: 4px; font-size: var(--t-sec); color: var(--ink-2); }
+    body.delfi .q-echo { margin: 0; font-size: var(--t-sec); color: var(--text-2); }
+    body.delfi .answer { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; color: var(--e-ink); max-width: 40ch; }
+
+    /* Telefon */
+    @media (max-width: 640px) {
+      body.delfi .pn { padding: 12px 12px 32px; gap: 16px; }
+      body.delfi .pn-top { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+      body.delfi .tabs { justify-self: stretch; }
+      body.delfi .tabs button { flex: 1 1 0; min-width: 0; padding: 8px 4px !important; font-size: var(--t-sec); }
+      body.delfi .scroll table { min-width: 680px; }
+      body.delfi .scroll td { white-space: nowrap; }
+      body.delfi .scroll td .go { min-width: 220px; }
+      body.delfi .ctl { justify-content: stretch; }
+      body.delfi .ctl > * { flex: 1 1 140px; }
+      body.delfi .grid4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+      body.delfi .tile { padding: 16px; }
+      body.delfi .tile .l { font-size: var(--t-sec); flex-wrap: wrap; justify-content: flex-start; line-height: 1.3; }
+      body.delfi .tile .v { font-size: 36px; }
+      body.delfi .tile .v .u, body.delfi .tile .v .off { font-size: 18px; }
+      body.delfi .ad-card { padding: 16px; overflow-x: visible; }
+      body.delfi .hb { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; font-size: var(--t-sec); }
+      body.delfi .hb .track { grid-column: 1 / -1; grid-row: 2; }
+      body.delfi .alert { flex-wrap: wrap; gap: 12px; }
+      body.delfi .alert .what { flex-basis: calc(100% - 48px); }
+      body.delfi .heat { min-width: 560px; }
+      body.delfi .answer { font-size: 20px; }
+      body.delfi #askF { flex-wrap: wrap; } body.delfi #q { flex-basis: 100%; } body.delfi #askF .go { flex: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { body.delfi .badge.real::before { animation: none; } }
   </style>
 </head>
 <body class="delfi">
   <main class="pn">
     <header class="pn-top">
-      <div>
-        <div><span class="cond acc" style="font-size:26px">QUP</span> <span class="dim">· panoul lui Selly</span></div>
-        <div class="row" style="gap:12px;margin-top:4px"><span class="pn-clock num" id="clock">20:00</span><span class="dim" id="act"></span></div>
+      <div class="brand">
+        <h1>QUP · Panoul organizatorului</h1>
+        <div class="when"><span class="pn-clock num" id="clock">20:00</span><span id="act"></span></div>
       </div>
       <nav class="tabs" role="tablist" aria-label="Ecrane">
         <button role="tab" data-t="acum" aria-selected="true">Acum</button>
@@ -84,63 +219,64 @@
       <div class="ctl" aria-label="Ceasul simulării">
         <select id="speed" aria-label="Viteza"><option value="0">Pauză</option><option value="1" selected>1 min/s</option><option value="3">3 min/s</option><option value="8">8 min/s</option></select>
         <button id="jump">Sari la 22:50</button>
-        <button id="slow">Scenariu: Bar 4 rămâne cu 1 om</button>
+        <button id="slow">Simulează: Bar 4 cu 1 om</button>
         <button id="reset">Reia (seed 42)</button>
       </div>
     </header>
 
     <section id="t-acum" role="tabpanel">
       <div class="alerts" id="alerts" aria-live="polite"></div>
-      <div class="ad-card" style="margin-top:16px" id="agentBox">
-        <div class="row" style="justify-content:space-between"><h2>Agentul propune · tu aprobi</h2><span class="small" id="agScore"></span></div>
-        <div class="cards" id="agCards"></div>
-        <details><summary class="small" style="cursor:pointer">Jurnalul agentului</summary><ol class="small" id="agLog" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"></ol></details>
+      <div class="ad-card" id="agentBox">
+        <div class="head"><h2 id="agTitle" tabindex="-1">Agentul propune, tu aprobi</h2><span id="agScore"></span></div>
+        <div class="keywarn" id="agKey" role="status" hidden></div>
+        <div class="cards" id="agCards" aria-live="polite"><span class="sk" style="height:60px"></span></div>
+        <details><summary>Jurnalul agentului</summary><ol id="agLog"></ol></details>
       </div>
-      <div class="grid4" style="margin-top:16px" id="tiles"></div>
-      <div class="grid2" style="margin-top:16px">
-        <div class="ad-card"><h2>Oameni pe zone, față de capacitate</h2><div class="bars" id="zones"></div><p class="small">Linia subțire = 80% din capacitate (2,5 oameni/m²). Galben peste 80%, roșu peste 100%.</p></div>
-        <div style="display:grid;gap:16px">
-          <div class="ad-card"><h2>Cele mai lungi cozi (minute)</h2><div class="bars" id="queues"></div></div>
-          <div class="ad-card"><div class="row" style="justify-content:space-between"><h2>Energia sălii · ultimele 10 minute</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
+      <div class="grid4" id="tiles" aria-busy="true"><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div></div>
+      <div class="grid2">
+        <div class="ad-card"><div class="head"><h2>Oameni pe zone</h2><span class="badge">SIMULAT</span></div><div class="bars" id="zones"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div><p class="note">Linia = 80% din capacitatea sigură.</p></div>
+        <div class="stack">
+          <div class="ad-card"><div class="head"><h2>Cele mai lungi cozi</h2><span class="badge">SIMULAT</span></div><div class="bars" id="queues"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div></div>
+          <div class="ad-card"><div class="head"><h2>Energia sălii</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
         </div>
       </div>
     </section>
 
     <section id="t-tarabe" role="tabpanel" hidden>
       <div class="ad-card">
-        <div class="row" style="justify-content:space-between"><h2>Unde pierzi bani acum</h2><span class="badge">SIMULAT</span></div>
-        <table><thead><tr><th>Punct</th><th class="n">Oameni la casă</th><th class="n">Lei / oră</th><th class="n">Coadă (min)</th><th class="n">Pierdut / oră (estimat)</th><th>Ce faci</th></tr></thead><tbody id="posT"></tbody></table>
-        <p class="small" id="formula"></p>
-        <div id="moves" class="small"></div>
+        <div class="head"><h2>Unde pierzi bani acum</h2><span class="badge">SIMULAT</span></div>
+        <div id="posEmpty" hidden></div>
+        <div class="scroll" id="posWrap"><table><thead><tr><th>Punct</th><th class="n">La casă</th><th class="n">Lei / oră</th><th class="n">Coadă</th><th class="n">Pierdut / oră</th><th>Ce faci</th></tr></thead><tbody id="posT"></tbody></table></div>
+        <p class="note" id="formula"></p>
+        <div id="moves"></div>
       </div>
-      <div class="ad-card" style="margin-top:16px">
-        <div class="row" style="justify-content:space-between"><h2>Lei pe oră, pe punct și oră</h2><div class="legend" id="legend"></div></div>
-        <div class="heat" id="heat"></div>
-        <p class="small">Ora în curs e socotită la ritmul de până acum. Gol = ora n-a început.</p>
+      <div class="ad-card" style="margin-top:24px">
+        <div class="head"><h2>Vânzări pe oră, la fiecare punct</h2><div class="legend" id="legend"></div></div>
+        <div class="scroll"><div class="heat" id="heat"></div></div>
       </div>
     </section>
 
     <section id="t-artisti" role="tabpanel" hidden>
       <div class="ad-card">
-        <h2>Cine merge, din date</h2>
-        <table><thead><tr><th>Artist</th><th>Set</th><th>Energia pe set</th><th class="n">Medie</th><th class="n">Rămași la final</th><th class="n">Voturi encore</th><th class="n">Fani noi (16+)</th><th class="n">Barurile în set</th></tr></thead><tbody id="artT"></tbody></table>
-        <p class="small"><b>Energia</b> = mișcare + aplauze, 0–100. <b>Rămași la final</b> = oamenii din fața scenei în ultimul minut ÷ vârful setului. <b>Barurile în set</b> = vânzările barurilor în set față de minutele fără concert; minus înseamnă că setul ține lumea în fața scenei. Rândul verde e REAL (sala de azi); celelalte sunt SIMULAT.</p>
+        <div class="head"><h2>Cine merge, din date</h2></div>
+        <div class="scroll"><table><thead><tr><th>Artist</th><th>Set</th><th>Energia pe set</th><th class="n">Medie</th><th class="n">Rămași la final</th><th class="n">Voturi pentru DJ</th><th class="n">Fani noi</th><th class="n">Barurile în set</th></tr></thead><tbody id="artT"></tbody></table></div>
+        <p class="note">Energia: mișcare + aplauze, 0–100. Barurile în set: minus înseamnă că setul ține lumea în fața scenei.</p>
       </div>
     </section>
     <section id="t-intreaba" role="tabpanel" hidden>
       <div class="grid2">
-        <div class="ad-card" style="align-content:start">
+        <div class="ad-card">
           <h2>Întreabă datele</h2>
-          <form id="askF" class="row" style="flex-wrap:nowrap"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?" style="flex:1;min-width:0"><button class="go">Întreabă</button></form>
-          <div class="row" id="ready">
+          <form id="askF"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?"><button class="go">Întreabă</button></form>
+          <div id="ready">
             <button data-q="Unde pierdem bani acum?">Unde pierdem bani acum?</button>
             <button data-q="Care artist a ținut lumea cel mai bine?">Care artist a ținut lumea cel mai bine?</button>
             <button data-q="Când vine și când pleacă lumea?">Când vine și când pleacă lumea?</button>
           </div>
-          <p class="small" id="aiState">Verific serverul AI…</p>
-          <ol class="small" id="hist" style="margin:0;padding-left:20px;display:grid;gap:4px"></ol>
+          <p id="aiState">Verific serverul de răspunsuri…</p>
+          <ol id="hist"></ol>
         </div>
-        <div class="ad-card" style="align-content:start" aria-live="polite" id="ans"><p class="dim">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
+        <div class="ad-card" aria-live="polite" id="ans"><p class="answer" style="color:var(--text-2)">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
       </div>
     </section>
   </main>
@@ -149,16 +285,38 @@
     import { createFestival, capacity, HOURS, ASSUMED } from './js/panou/data.js';
     import { createLink } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
-    import { api } from './js/encore/backend.js';
+    import { api, adminKey } from './js/encore/backend.js';
     import { createAsk } from './js/panou/ask.js';
     import { createAgent, REFUZ_MOTIVE } from './js/panou/agent.js';
     import { ZONES } from './js/config.js';
     import { currentAct, toMinute } from './js/schedule.js';
+    import { clock } from './js/metrics.js';
 
     const $ = (id) => document.getElementById(id);
+    const QS = new URLSearchParams(location.search);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
     const badge = (real) => `<span class="badge${real ? ' real' : ''}">${real ? 'REAL' : 'SIMULAT'}</span>`;
+    // Stările au formă, nu doar culoare: pătrat = urgent, triunghi = atenție.
+    const ico = (sev) => `<span class="ico ${sev === 2 ? 'crit' : 'warn'}" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3.5v5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="8" cy="12.4" r="1.4" fill="currentColor"/></svg></span>`;
+    const mark = (cls) => cls === 'crit' ? '<svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="2" fill="currentColor"/></svg>'
+      : cls === 'warn' ? '<svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .8 11.6 11H.4z" fill="currentColor"/></svg>' : '';
+
+    // Stare goală: ce s-a întâmplat + ce poți face, nu un card gol.
+    const empty = (title, text, actions = '') => `<div class="empty"><b>${title}</b><span>${text}</span>${actions ? `<div class="btns">${actions}</div>` : ''}</div>`;
+    const startActions = () => `${speed === 0 ? '<button class="go" data-act="play">Pornește ceasul</button>' : ''}<button data-act="jump">Sari la 22:50</button>`;
+    // Panoul se redesenează o dată pe secundă: schimbăm HTML-ul doar când diferă și ducem focusul
+    // înapoi pe același buton, ca să poți lucra din tastatură fără să pierzi locul.
+    const drawn = new WeakMap();
+    function swap(el, html) {
+      if (drawn.get(el) === html) return false;
+      drawn.set(el, html);
+      const a = document.activeElement;
+      const keep = a && el.contains(a) ? [...a.attributes].find((x) => x.name.startsWith('data-')) : null;
+      el.innerHTML = html;
+      if (keep) el.querySelector(`[${keep.name}="${CSS.escape(keep.value)}"]`)?.focus();
+      return true;
+    }
 
     let f = createFestival({ seed: 42 });
     let speed = 1, acc = 0, tab = 'acum';
@@ -167,7 +325,14 @@
     let agBC = null; try { agBC = new BroadcastChannel('qup-agent'); } catch { }
     // Cu serverul pornit, starea pleacă și spre server, ca telefonul juratului (alt aparat) s-o vadă.
     const SRV = !!api;
-    const publish = () => { const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap }); if (api) api.agentPut(snap).catch(() => {}); };
+    // keyState: de ce nu ajung propunerile pe telefonul juriului (null = ajung, sau mod local).
+    let keyState = null;
+    const publish = () => {
+      const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap });
+      if (!api) return;
+      if (!adminKey()) { keyState = 'lipsa'; return; }
+      api.agentPut(snap).then((r) => { keyState = r && r.ok === false ? 'gresita' : null; }).catch(() => { keyState = 'net'; });
+    };
     const agentTick = () => { const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); publish(); } };
     const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { publish(); render(); } };
     if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
@@ -182,7 +347,7 @@
       }, 1000);
     }
 
-    // ---- datele REALE: energometrul și votul de encore ----
+    // ---- datele REALE: energometrul și votul pentru DJ ----
     const energy = []; // { t, v }
     const pushEnergy = (ev) => { if (ev && typeof ev.valoare === 'number') { const t = Date.parse(ev.ora) || Date.now(); if (!energy.length || t > energy[energy.length - 1].t) energy.push({ t, v: ev.valoare }); while (energy.length && energy[0].t < Date.now() - 600000) energy.shift(); } };
     try { new BroadcastChannel('qup-energie').onmessage = (e) => pushEnergy(e.data); } catch { }
@@ -191,8 +356,9 @@
     if (SRV) setInterval(async () => { try { const r = await api.energie(); r.evenimente.forEach(pushEnergy); } catch { } }, 2000);
     const energyLive = () => energy.length && Date.now() - energy[energy.length - 1].t < 10000;
     const link = createLink({ live: true });
-    let encore = { total: 0, state: null };
-    const pollVotes = async () => { try { encore = await link.results(); } catch { } };
+    // null = încă n-a venit primul răspuns (se vede „se încarcă”), apoi { total, counts, state }.
+    let encore = null, votesErr = false;
+    const pollVotes = async () => { try { encore = await link.results(); votesErr = false; } catch { votesErr = true; } };
     pollVotes(); setInterval(pollVotes, 2000);
 
     // ---- ceasul simulării: 1 s real = `speed` minute de festival ----
@@ -201,9 +367,28 @@
       while (acc >= 1) { f.tick(); acc--; agentTick(); }
     }, 250);
     $('speed').onchange = (e) => { speed = +e.target.value; };
+    // Pentru test: ?viteza=0 pornește pe pauză.
+    if (['0', '1', '3', '8'].includes(QS.get('viteza'))) { speed = +QS.get('viteza'); $('speed').value = QS.get('viteza'); }
     $('jump').onclick = () => { f.runTo(toMinute('22:50')); agentTick(); render(); };
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
-    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Scenariu: Bar 4 rămâne cu 1 om'; render(); };
+    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; render(); };
+    // Acțiunile din stările goale și din alerte (un singur ascultător, butoanele se redesenează).
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const a = b.dataset.act;
+      if (a === 'play') { speed = 1; $('speed').value = '1'; }
+      if (a === 'jump') $('jump').click();
+      if (a === 'tab') { const t = document.querySelector(`[data-t=${b.dataset.tab}]`); t.click(); t.focus(); return; }
+      if (a === 'aprob' || a === 'refuz') {
+        const why = $('agCards').querySelector(`[data-why="${b.dataset.id}"]`);
+        decide(b.dataset.id, a, a === 'refuz' ? why?.value : undefined);
+        // Cardul a dispărut: focusul merge pe următoarea propunere sau pe titlul cardului agentului.
+        if (!document.body.contains(b) || b.closest('[hidden]')) (document.querySelector(`#t-${tab} [data-act=aprob]`) || (tab === 'acum' ? $('agTitle') : $('tab-' + tab))).focus();
+        return;
+      }
+      render();
+      $('tab-' + tab).focus();
+    });
 
     // File: clic sau săgeți stânga/dreapta, Home/End; doar fila activă e în ordinea Tab.
     const tabs = [...document.querySelectorAll('[role=tab]')];
@@ -239,94 +424,103 @@
       }
       if (energyLive()) {
         const mins = [3, 2, 1, 0].map((k) => { const xs = energy.filter((e) => e.t >= Date.now() - (k + 1) * 60000 && e.t < Date.now() - k * 60000).map((e) => e.v); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; });
-        if (mins.every((x) => x !== null) && mins[0] > mins[1] && mins[1] > mins[2] && mins[2] > mins[3]) out.push({ sev: 1, what: 'Energia sălii scade de 3 minute', act: 'e momentul pentru encore sau o piesă cunoscută', real: true });
+        if (mins.every((x) => x !== null) && mins[0] > mins[1] && mins[1] > mins[2] && mins[2] > mins[3]) out.push({ sev: 1, what: 'Energia sălii scade de 3 minute', act: 'e momentul pentru o piesă cunoscută', real: true });
       }
       return out.sort((a, b) => b.sev - a.sev).slice(0, 4);
     }
 
     const ST = { asteapta: 'așteaptă', aprobat: 'aprobat', refuzat: 'refuzat', expirat: 'expirat', inlocuit: 'înlocuit de una mai mare' };
-    let agHtml = '';
+    const KEY_MSG = {
+      lipsa: 'Propunerile se văd doar pe acest laptop: telefonul juriului le primește după ce pui cheia de admin. O pui o dată, în panoul artistului.',
+      gresita: 'Telefonul juriului nu primește propunerile: serverul n-a acceptat cheia de admin salvată pe acest laptop. Lipește cheia din nou în panoul artistului.',
+      net: 'Nu ajung la server, așa că telefonul juriului nu primește propunerile. Aici panoul merge mai departe și reîncerc singur la fiecare minut.',
+    };
+    function renderKey() {
+      swap($('agKey'), keyState ? `<span>${KEY_MSG[keyState]}</span>${keyState !== 'net' ? '<a class="btnlink" href="artist.html" target="_blank">Deschide panoul artistului ↗</a>' : ''}` : '');
+      $('agKey').hidden = !keyState;
+    }
     function renderAgent() {
       const sc = agent.score();
-      $('agScore').innerHTML = sc.verificate ? `Predicțiile agentului: a nimerit <b class="acc">${sc.nimerite} din ${sc.verificate}</b> · SIMULAT` : 'Predicțiile se verifică la 10 min după aprobare.';
+      $('agScore').innerHTML = sc.verificate ? `A nimerit <b class="acc">${sc.nimerite} din ${sc.verificate}</b> predicții` : 'Fiecare propunere se verifică la 10 min după aprobare';
       const pend = agent.proposals.filter((p) => p.status === 'asteapta');
       const html = pend.length ? pend.map((p) => `<div class="pcard ${p.bani ? '' : 'safe'}">
-          <div class="meta"><span class="badge">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · expiră în 10 min</span>${badge(false)}</div>
+          <div class="meta"><span class="badge">${p.bani ? 'Bani' : 'Siguranță'}</span><span>${esc(p.ora)} · expiră în ${Math.max(1, 10 - ((f.now()?.m ?? p.m) - p.m))} min</span></div>
           <div class="ce">${esc(p.ce)}</div>
-          <div class="small">${esc(p.deCe)}</div>
-          <div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : `<span>${esc(p.risc)}</span>`}<span>Predicție: ${esc(p.pred.text)}</span></div>
-          <div class="btns"><button class="go" data-ok="${p.id}">Aprob</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-no="${p.id}">Refuz</button></div></div>`).join('')
-        : '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut.</div>';
-      if (html !== agHtml) {
-        agHtml = html; $('agCards').innerHTML = html;
-        $('agCards').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => decide(b.dataset.ok, 'aprob'));
-        $('agCards').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => decide(b.dataset.no, 'refuz', $('agCards').querySelector(`[data-why="${b.dataset.no}"]`).value));
-      }
-      $('agLog').innerHTML = agent.journal.slice(0, 15).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(j.tip.replace('agent_', '').replace('_', ' '))} · ${esc(j.text)}</li>`).join('');
+          <div class="why">${esc(p.deCe)}</div>
+          <div class="gain">${p.lei ? `~${fmt(p.lei)} lei/oră <span>estimat</span>` : esc(p.risc)}<span> · predicție: ${esc(p.pred.text)}</span></div>
+          <div class="btns"><button class="go" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">Aprob</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div></div>`).join('')
+        : '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut și scrie aici când găsește o coadă de peste 10 minute sau o zonă plină.</div>';
+      // Motivul de refuz ales rămâne ales când cardurile se redesenează.
+      const whys = Object.fromEntries([...$('agCards').querySelectorAll('[data-why]')].map((x) => [x.dataset.why, x.value]));
+      if (swap($('agCards'), html)) $('agCards').querySelectorAll('[data-why]').forEach((x) => { if (whys[x.dataset.why]) x.value = whys[x.dataset.why]; });
+      swap($('agLog'), agent.journal.length ? agent.journal.slice(0, 15).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(j.tip.replace('agent_', '').replace(/_/g, ' '))} · ${esc(j.text)}</li>`).join('')
+        : '<li>Încă nimic. Aici apare fiecare propunere, aprobare, refuz și predicție verificată.</li>');
+      renderKey();
     }
 
     function renderAcum(now, st) {
       renderAgent();
       const al = alerts(now, st);
-      $('alerts').innerHTML = al.length ? al.map((a) => `<div class="alert ${a.sev === 2 ? 'crit' : 'warn'}"><span class="ic" aria-hidden="true">${a.sev === 2 ? '■' : '▲'}</span><span class="what"><b>${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${esc(a.what)}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.go ? `<button data-go="${a.go}">Vezi</button>` : ''}${badge(!!a.real)}</div>`).join('')
-        : '<div class="ok">Nimic de rezolvat acum. Cozile sunt sub 10 minute și zonele sub 80%.</div>';
-      $('alerts').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => document.querySelector(`[data-t=${b.dataset.go}]`).click());
+      swap($('alerts'), al.length ? al.map((a, i) => `<div class="alert ${a.sev === 2 ? 'crit' : 'warn'}">${ico(a.sev)}<span class="what"><b>${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${esc(a.what)}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.real ? badge(true) : ''}${a.go ? `<button data-act="tab" data-tab="${a.go}" data-k="al${i}">Deschide Tarabe</button>` : ''}</div>`).join('')
+        : '<div class="ok">Nimic de rezolvat acum. Cozile sunt sub 10 minute și zonele sub 80%.</div>');
 
       const arrived = f.minutes.slice(-60).reduce((s, x) => s + x.arrived, 0);
       const worst = [...st].sort((a, b) => b.wait - a.wait)[0];
       const eNow = energyLive() ? energy[energy.length - 1].v : null;
-      $('tiles').innerHTML = [
+      $('tiles').removeAttribute('aria-busy');
+      swap($('tiles'), [
         ['În festival acum', fmt(now.total), false],
         ['Intrați în ultima oră', fmt(arrived), false],
-        ['Energia sălii', eNow === null ? '<span class="dim" style="font-size:26px">senzor oprit</span>' : `<span class="acc">${eNow}</span>`, true],
-        ['Cea mai lungă coadă', `${Math.round(worst.wait)}<span class="dim" style="font-size:22px"> min</span><span class="dim sub" title="${esc(worst.n)}">${esc(worst.n)}</span>`, false],
-      ].map(([l, v, real]) => `<div class="tile"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`).join('');
+        ['Energia sălii', eNow === null ? '<span class="off">senzor oprit</span>' : `<span class="acc">${eNow}</span>`, true],
+        ['Coada maximă', `${Math.round(worst.wait)}<span class="u">min</span><span class="sub" title="${esc(worst.n)}">${esc(worst.n)}</span>`, false],
+      ].map(([l, v, real]) => `<div class="tile"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`).join(''));
 
-      $('zones').innerHTML = Object.entries(now.zones).sort((a, b) => b[1].people / capacity(b[0]) - a[1].people / capacity(a[0])).map(([z, d]) => {
+      swap($('zones'), Object.entries(now.zones).sort((a, b) => b[1].people / capacity(b[0]) - a[1].people / capacity(a[0])).map(([z, d]) => {
         const fill = d.people / capacity(z), cls = fill >= 1 ? 'crit' : fill >= 0.8 ? 'warn' : '';
-        return `<div class="hb" title="${esc(d.name)}: ${fmt(d.people)} oameni din ${fmt(capacity(z))} (${Math.round(fill * 100)}%)"><span>${esc(d.name)}</span><div class="track"><div class="fill ${cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num">${fmt(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${Math.round(fill * 100)}%</b>${cls === 'crit' ? ' ■' : cls ? ' ▲' : ''}</span></div>`;
-      }).join('');
+        return `<div class="hb" title="${esc(d.name)}: ${fmt(d.people)} oameni din ${fmt(capacity(z))} (${Math.round(fill * 100)}%)"><span>${esc(d.name)}</span><div class="track"><div class="fill ${cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num">${fmt(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${Math.round(fill * 100)}%</b>${mark(cls)}</span></div>`;
+      }).join(''));
 
       const top = [...st].sort((a, b) => b.wait - a.wait).slice(0, 5);
       const max = Math.max(15, ...top.map((p) => p.wait));
-      $('queues').innerHTML = top.map((p) => { const cls = p.wait > 20 ? 'crit' : p.wait > 10 ? 'warn' : ''; return `<div class="hb" title="${esc(p.n)}: ${p.queue} oameni la coadă, ${p.staff} la casă"><span>${esc(p.n)}</span><div class="track"><div class="fill ${cls}" style="width:${p.wait / max * 100}%"></div><div class="mark" style="left:${10 / max * 100}%"></div></div><span class="r num">${Math.round(p.wait)} min</span></div>`; }).join('');
+      swap($('queues'), top.map((p) => { const cls = p.wait > 20 ? 'crit' : p.wait > 10 ? 'warn' : ''; return `<div class="hb" title="${esc(p.n)}: ${p.queue} oameni la coadă, ${p.staff} la casă"><span>${esc(p.n)}</span><div class="track"><div class="fill ${cls}" style="width:${p.wait / max * 100}%"></div><div class="mark" style="left:${10 / max * 100}%"></div></div><span class="r num"><b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${Math.round(p.wait)}</b> min${mark(cls)}</span></div>`; }).join(''));
 
       renderEnergyLine();
     }
 
     function renderEnergyLine() {
-      if (!energyLive()) { $('eline').innerHTML = '<p class="small">Senzorul e oprit. Pornește <b>energometru.html</b> pe laptopul îndreptat spre sală.</p>'; return; }
-      const Wd = 560, Hd = 120, t1 = Date.now(), t0 = t1 - 600000;
-      const pts = energy.map((e) => `${((e.t - t0) / 600000 * Wd).toFixed(1)},${(Hd - e.v / 100 * Hd).toFixed(1)}`).join(' ');
+      if (!energyLive()) { swap($('eline'), empty('Energometrul e oprit', energy.length ? 'Ultima măsurătoare a venit acum peste 10 secunde. Verifică laptopul îndreptat spre sală.' : 'Nicio măsurătoare încă. Pornește energometrul pe laptopul îndreptat spre sală (Edge sau Chrome).', '<a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a>')); return; }
+      const Wd = 600, Hd = 120, t1 = Date.now(), t0 = t1 - 600000;
+      const pts = energy.map((e) => `${((e.t - t0) / 600000 * Wd).toFixed(1)},${(Hd - 4 - e.v / 100 * (Hd - 8)).toFixed(1)}`).join(' ');
       const last = energy[energy.length - 1];
-      $('eline').innerHTML = `<svg viewBox="0 0 ${Wd + 50} ${Hd + 18}" width="100%" role="img" aria-label="Energia sălii în ultimele 10 minute, acum ${last.v}">
-        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - v / 100 * Hd}" y2="${Hd - v / 100 * Hd}" stroke="#e8eaf3" stroke-width="1"/><text x="${Wd + 6}" y="${Hd - v / 100 * Hd + 4}" fill="#5f6684" font-size="12">${v}</text>`).join('')}
-        <polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="${((last.t - t0) / 600000 * Wd).toFixed(1)}" cy="${(Hd - last.v / 100 * Hd).toFixed(1)}" r="4" fill="#4058e0" stroke="#ffffff" stroke-width="2"/>
-        <text x="0" y="${Hd + 15}" fill="#5f6684" font-size="12">acum 10 min</text><text x="${Wd}" y="${Hd + 15}" fill="#5f6684" font-size="12" text-anchor="end">acum</text></svg>`;
+      drawn.delete($('eline'));
+      $('eline').innerHTML = `<div class="enow num">${last.v}<span class="eu">din 100, acum</span></div>
+        <svg viewBox="0 0 ${Wd} ${Hd}" preserveAspectRatio="none" role="img" aria-label="Energia sălii în ultimele 10 minute, acum ${last.v} din 100">
+        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - 4 - v / 100 * (Hd - 8)}" y2="${Hd - 4 - v / 100 * (Hd - 8)}" stroke="#e8eaf3" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}
+        <polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+        <div class="eaxis"><span>acum 10 min</span><span>acum</span></div>`;
     }
 
     // ---- ecranul „Tarabe” ----
     // Scara secvențială Delfi: un singur indigo, de la deschis la închis.
     const SEQ = ['#eef0ff', '#d3d9fb', '#aab6f5', '#7d8fec', '#4f6bed', '#2f3fb0'];
     function renderTarabe(st) {
-        const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
-      $('posT').innerHTML = rows.map((p) => {
+      $('posWrap').hidden = false; $('posEmpty').hidden = true;
+      const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
+      swap($('posT'), rows.map((p) => {
         const pr = agent.proposals.find((x) => x.status === 'asteapta' && (x.key === 'muta:' + p.id || x.key === 'oferta:' + p.id));
         const w = Math.round(p.wait), wc = p.wait > 20 ? 'badTxt' : p.wait > 10 ? 'warnTxt' : '';
-        const what = pr ? `<button class="go" data-ap="${pr.id}">Aprob: ${esc(pr.ce)}</button>` : p.wait > 10 ? '<span class="dim">agentul caută o soluție</span>' : '<span class="dim">—</span>';
-        return `<tr><td>${esc(p.n)}</td><td class="n">${p.staff}</td><td class="n">${fmt(p.perHour)}</td><td class="n ${wc}">${w}${wc ? (wc === 'badTxt' ? ' ■' : ' ▲') : ''}</td><td class="n ${p.lostHour > 0 ? 'badTxt' : 'dim'}">${p.lostHour > 0 ? fmt(p.lostHour) : '0'}</td><td>${what}</td></tr>`;
-      }).join('');
-      $('posT').querySelectorAll('[data-ap]').forEach((b) => b.onclick = () => decide(b.dataset.ap, 'aprob'));
-      $('formula').innerHTML = `<b>Minute de așteptat</b> = oameni la coadă ÷ câți servește punctul pe minut. <b>Pierdut</b> = cei care renunță peste ${ASSUMED.balkMin} min (${ASSUMED.balkShare * 100}% din cei care vin) sau pleacă din coadă × coșul mediu. Presupus: coș ${ASSUMED.basket.bar} lei la bar, ${ASSUMED.basket.food} la mâncare, ${ASSUMED.basket.st} la tarabe; un om servește ${ASSUMED.rate.bar} clienți/min la bar. La BP se leagă de brățările cashless pe care le aveți deja.`;
-      $('moves').innerHTML = f.moves.length ? '<b>Aprobate:</b> ' + f.moves.map((m) => `${m.at} · ${m.n} din ${esc(m.fromN)} la ${esc(m.toN)}`).join(' · ') : '';
+        const what = pr ? `<button class="go" data-act="aprob" data-id="${pr.id}" data-k="ap${pr.id}">Aprob: ${esc(pr.ce)}</button>` : p.wait > 10 ? '<span class="dim">agentul caută o soluție</span>' : '<span class="dim">nimic, coada e mică</span>';
+        return `<tr><td>${esc(p.n)}</td><td class="n">${p.staff}</td><td class="n">${fmt(p.perHour)}</td><td class="n ${wc}">${w} min${mark(wc === 'badTxt' ? 'crit' : wc ? 'warn' : '')}</td><td class="n ${p.lostHour > 0 ? 'badTxt' : 'dim'}">${p.lostHour > 0 ? fmt(p.lostHour) : '0'}</td><td>${what}</td></tr>`;
+      }).join(''));
+      $('formula').textContent = `Pierdut = oamenii care renunță la coadă (peste ${ASSUMED.balkMin} min) × coșul mediu presupus: ${ASSUMED.basket.bar} lei la bar, ${ASSUMED.basket.food} la mâncare, ${ASSUMED.basket.st} la tarabe. Cu datele de la casele festivalului, cifrele devin reale.`;
+      $('moves').innerHTML = f.moves.length ? '<b>Mutări aprobate:</b> ' + f.moves.map((m) => `${m.at} · ${m.n} din ${esc(m.fromN)} la ${esc(m.toN)}`).join(' · ') : '';
 
       const heat = f.heat();
       const max = Math.max(1, ...heat.flat().filter((x) => x != null));
-      const cell = (v) => { if (v == null) return '<div style="background:#f5f6fb;color:#767d99">—</div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 3 ? '#ffffff' : '#141a33'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
-      $('heat').style.gridTemplateColumns = `110px repeat(${HOURS.length}, minmax(0, 1fr))`;
-      $('heat').innerHTML = '<div class="h"></div>' + HOURS.map((h) => `<div class="h">${String(h).padStart(2, '0')}:00</div>`).join('') +
-        f.pos.map((p, i) => `<div class="rl">${esc(p.n)}</div>` + heat[i].map(cell).join('')).join('');
+      const cell = (v) => { if (v == null) return '<div class="later" title="Ora n-a început încă"></div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 3 ? '#ffffff' : '#141a33'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
+      $('heat').style.gridTemplateColumns = `120px repeat(${HOURS.length}, minmax(0, 1fr))`;
+      swap($('heat'), '<div class="h"></div>' + HOURS.map((h) => `<div class="h">${String(h).padStart(2, '0')}:00</div>`).join('') +
+        f.pos.map((p, i) => `<div class="rl" title="${esc(p.n)}">${esc(p.n)}</div>` + heat[i].map(cell).join('')).join(''));
       $('legend').innerHTML = '<span>puțin</span>' + SEQ.map((c) => `<i style="background:${c}"></i>`).join('') + '<span>mult</span>';
     }
 
@@ -336,11 +530,15 @@
     function renderArtisti() {
       const realE = energy.map((e) => e.v);
       const realAvg = realE.length ? Math.round(realE.reduce((a, b) => a + b, 0) / realE.length) : null;
-      const real = `<tr class="real-row"><td><b>Sala HackStage</b> ${badge(true)}</td><td class="dim">acum</td><td>${spark(realE.slice(-60))}</td><td class="n">${realAvg ?? '—'}</td><td class="n dim">—</td><td class="n">${encore.total || 0}</td><td class="n dim">din server</td><td class="n dim">—</td></tr>`;
+      const vot = encore === null ? (votesErr ? '<span class="dim">nu ajung la vot</span>' : '<span class="sk" style="height:20px;width:48px;display:inline-block" aria-label="se încarcă"></span>') : fmt(encore.total || 0);
+      const noReal = !realE.length && encore !== null && !(encore.total > 0);
+      const real = noReal
+        ? `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td colspan="7"><div class="inrow"><span>Nicio măsurătoare încă: energometrul e oprit și nimeni n-a votat pentru DJ de pe telefon.</span><a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a><a class="btnlink" href="artist.html" target="_blank">Pornește un vot ↗</a></div></td></tr>`
+        : `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td class="dim">acum</td><td>${realE.length ? spark(realE.slice(-60)) : '<span class="dim">energometrul e oprit</span>'}</td><td class="n">${realAvg ?? '—'}</td><td class="n dim">—</td><td class="n">${vot}</td><td class="n dim">—</td><td class="n dim">—</td></tr>`;
       const rows = f.artists().map((a) => a.state === 'urmeaza'
-        ? `<tr><td>${esc(a.artist.name)} ${badge(false)}</td><td class="dim">${a.at} · ${esc(ZONES[a.stage].n)}</td><td colspan="6" class="dim">urmează</td></tr>`
-        : `<tr><td>${esc(a.artist.name)} ${badge(false)}${a.state === 'acum' ? ' <span class="acc">● cântă</span>' : ''}</td><td class="dim">${a.at} · ${esc(ZONES[a.stage].n)}</td><td>${spark(a.energy)}</td><td class="n">${a.energyAvg}</td><td class="n">${Math.round(a.stay * 100)}%</td><td class="n dim">—</td><td class="n">${a.fans}</td><td class="n ${a.barIndex < 0 ? 'goodTxt' : ''}">${a.barIndex < 0 ? '▼ ' : a.barIndex > 0 ? '▲ ' : ''}${pct(a.barIndex)}</td></tr>`).join('');
-      $('artT').innerHTML = real + rows;
+        ? `<tr><td>${esc(a.artist.name)} ${badge(false)}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td colspan="6" class="dim">urmează la ${a.at}: cifrele apar din primul minut al setului</td></tr>`
+        : `<tr><td>${esc(a.artist.name)} ${badge(false)}${a.state === 'acum' ? ' <span class="live">cântă acum</span>' : ''}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td>${spark(a.energy)}</td><td class="n">${a.energyAvg}</td><td class="n">${Math.round(a.stay * 100)}%</td><td class="n dim">—</td><td class="n">${a.fans}</td><td class="n ${a.barIndex < 0 ? 'goodTxt' : ''}">${pct(a.barIndex)}</td></tr>`).join('');
+      swap($('artT'), real + rows);
     }
 
     // Cozile pentru ecranele de zonă și telefoane (zona.html): doar cifre, o dată pe secundă.
@@ -352,22 +550,57 @@
       if (SRV && snap.t - lastQPut > 1900) { lastQPut = snap.t; api.coziPut(snap).catch(() => {}); }
     }
 
+    // Înainte de primul minut (de ex. ?ora=20:00 pe pauză): fiecare card spune ce urmează.
+    function renderBefore() {
+      const m = f.sim.minute, first = 'Primele cifre apar după primul minut de la deschiderea porților.';
+      $('clock').textContent = clock(m);
+      $('act').textContent = currentAct(m).label;
+      if (tab === 'acum') {
+        swap($('alerts'), empty('Seara n-a început încă', `E ${clock(m)}, porțile abia se deschid. ${first}`, startActions()));
+        $('agScore').textContent = '';
+        swap($('agCards'), '<div class="ok">Agentul începe să se uite din primul minut. Propunerile apar aici.</div>');
+        swap($('agLog'), '<li>Încă nimic. Aici apare fiecare propunere, aprobare, refuz și predicție verificată.</li>');
+        renderKey();
+        const later = '<span class="off">din primul minut</span>';
+        $('tiles').removeAttribute('aria-busy');
+        swap($('tiles'), [['În festival acum', later, false], ['Intrați în ultima oră', later, false],
+          ['Energia sălii', energyLive() ? `<span class="acc">${energy[energy.length - 1].v}</span>` : '<span class="off">senzor oprit</span>', true], ['Coada maximă', later, false]]
+          .map(([l, v, real]) => `<div class="tile"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`).join(''));
+        swap($('zones'), empty('Camerele n-au numărat încă', 'Oamenii pe zone apar după primul minut.'));
+        swap($('queues'), empty('Nicio coadă încă', 'Casele se deschid odată cu porțile.'));
+        renderEnergyLine();
+      }
+      if (tab === 'tarabe') {
+        $('posWrap').hidden = true; $('posEmpty').hidden = false;
+        swap($('posEmpty'), empty('Nu s-a vândut nimic încă', first, startActions()));
+        $('formula').textContent = '';
+        $('moves').innerHTML = '';
+        $('heat').style.gridTemplateColumns = '1fr';
+        swap($('heat'), empty('Harta se umple oră cu oră', 'Prima coloană apare după primul minut.'));
+        $('legend').innerHTML = '';
+      }
+      if (tab === 'artisti') renderArtisti();
+    }
+
     function render() {
       const now = f.now();
-      if (!now) return;
+      if (!now) { renderBefore(); return; }
       publishQueues(now);
       $('clock').textContent = now.clock;
       $('act').textContent = currentAct(now.m).label;
       const st = f.posStats();
       if (tab === 'acum') renderAcum(now, st);
-      if (tab === 'tarabe') renderTarabe(st);
+      if (tab === 'tarabe') { renderTarabe(st); }
       if (tab === 'artisti') renderArtisti();
     }
     // ---- „Întreabă” ----
-    const realNow = () => { const xs = energy.map((e) => e.v); return { energyNow: energyLive() ? energy[energy.length - 1].v : null, energyAvg: xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null, votes: encore.total || 0, counts: encore.counts || {} }; };
+    const realNow = () => { const xs = energy.map((e) => e.v); return { energyNow: energyLive() ? energy[energy.length - 1].v : null, energyAvg: xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null, votes: encore?.total || 0, counts: encore?.counts || {} }; };
     let asker = createAsk({ fest: () => f, real: realNow, aiUrl: null });
     (async () => {
       const url = ENCORE.aiUrl;
+      // Serverul de răspunsuri (ai/server.mjs) e opțional și la demo nu rulează: îl căutăm doar cu ?ai=1,
+      // ca un port închis să nu lase erori roșii în consolă.
+      if (new URLSearchParams(location.search).get('ai') !== '1') { $('aiState').textContent = 'Răspund din șablon, cu cifrele exacte din panou. Merge și fără internet.'; return; }
       try {
         const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 1500);
         const r = await fetch(url.replace(/\/$/, '') + '/api/ai/stare', { signal: ctrl.signal });
@@ -375,29 +608,36 @@
         if (!j.ok) throw new Error('fara cheie');
         asker = createAsk({ fest: () => f, real: realNow, aiUrl: url });
         $('aiState').textContent = `Claude e pornit (${j.model}). Dacă nu răspunde în 8 s, răspund din șablon, cu aceleași cifre.`;
-      } catch { $('aiState').textContent = 'Serverul AI e oprit: răspund din șablon, cu cifrele exacte din panou. Merge și fără internet.'; }
+      } catch { $('aiState').textContent = 'Serverul de răspunsuri nu răspunde, așa că răspund din șablon, cu aceleași cifre exacte din panou. Dacă vrei răspunsuri scrise de Claude, pornește-l din folderul ai/ și reîncarcă pagina.'; }
     })();
     const NAMES = { cozi: 'cozi()', vanzari: 'vanzari()', pierderi: 'pierderi()', zone: 'zone()', sosiri: 'sosiri()', artisti: 'artisti()', sala_reala: 'sala_reala()' };
     async function doAsk(q) {
       q = q.trim(); if (!q) return;
       $('q').value = q;
-      const slow = setTimeout(() => { $('ans').innerHTML = '<p class="dim">Caut în date…</p>'; }, 600);
-      const r = await asker.ask(q);
+      // Sub 100 ms nu arătăm nimic (șablonul răspunde instant); peste, un schelet cât un răspuns.
+      $('ans').setAttribute('aria-busy', 'true');
+      const slow = setTimeout(() => { $('ans').innerHTML = `<p class="q-echo">„${esc(q)}”</p><p class="note">Caut în date…</p><span class="sk" style="height:30px;width:90%"></span><span class="sk" style="height:30px;width:70%"></span>`; }, 100);
+      let r;
+      try { r = await asker.ask(q); }
+      catch { r = { text: 'N-am putut calcula răspunsul acum. Cifrele din celelalte file sunt la zi; întreabă din nou peste câteva secunde.', din: 'fara-date', used: [] }; }
       clearTimeout(slow);
+      $('ans').removeAttribute('aria-busy');
       const main = r.used[0]?.out;
       const g = main?.grafic;
       const max = g ? Math.max(1, ...g.rows.map((x) => x[1] || 0)) : 1;
-      $('ans').innerHTML = `<p class="small">„${esc(q)}”</p>
+      $('ans').innerHTML = `<p class="q-echo">„${esc(q)}”</p>
         <p class="answer">${esc(r.text)}</p>
-        ${g && g.rows.length ? `<div><h2 style="margin-bottom:10px">${esc(g.titlu)}</h2><div class="bars">${g.rows.slice(0, 6).map(([l, v], i) => `<div class="hb"><span>${esc(l)}</span><div class="track"><div class="fill" style="width:${(v || 0) / max * 100}%;${i === 0 ? 'background:var(--e-ink)' : ''}"></div></div><span class="r num">${fmt(v || 0)}${g.unitate ? ' ' + esc(g.unitate) : ''}</span></div>`).join('')}</div></div>` : ''}
-        <p class="small">${r.used.length ? `<b>Din ce date:</b> ${r.used.map((u) => `${NAMES[u.name] || esc(u.name)} · ${esc(u.out.interval)}`).join(' · ')} · ` : ''}${r.used.length ? badge(r.used.some((u) => u.out.sursa === 'REAL')) + ' · ' : ''}${r.din === 'ai' ? 'scris de Claude, cifre verificate' : r.din === 'sablon' ? 'răspuns din șablon' : 'fără date'}${r.motiv ? ' · ' + esc(r.motiv) : ''}</p>`;
+        ${g && g.rows.length ? `<div class="stack" style="gap:16px"><h3 class="ans-t">${esc(g.titlu)}</h3><div class="bars">${g.rows.slice(0, 6).map(([l, v], i) => `<div class="hb"><span>${esc(l)}</span><div class="track"><div class="fill" style="width:${(v || 0) / max * 100}%;${i === 0 ? 'background:var(--e-ink)' : ''}"></div></div><span class="r num">${fmt(v || 0)}${g.unitate ? ' ' + esc(g.unitate) : ''}</span></div>`).join('')}</div></div>` : ''}
+        <p class="note">${r.used.length ? `<b>Din ce date:</b> ${r.used.map((u) => `${NAMES[u.name] || esc(u.name)} · ${esc(u.out.interval)}`).join(' · ')} · ` : ''}${r.used.length ? badge(r.used.some((u) => u.out.sursa === 'REAL')) + ' · ' : ''}${r.din === 'ai' ? 'scris de Claude, cifre verificate' : r.din === 'sablon' ? 'răspuns din șablon' : 'fără date'}${r.motiv ? ' · ' + esc(r.motiv) : ''}</p>`;
       const li = document.createElement('li'); li.textContent = q; $('hist').prepend(li);
     }
     $('askF').onsubmit = (e) => { e.preventDefault(); doAsk($('q').value); };
     $('ready').querySelectorAll('[data-q]').forEach((b) => b.onclick = () => doAsk(b.dataset.q));
 
-    // Pornește cu prima oră deja rulată, ca ecranele să nu fie goale.
-    f.runTo(toMinute('20:30'));
+    // Pornește cu prima jumătate de oră deja rulată, ca ecranele să nu fie goale.
+    // Pentru test: ?ora=20:00 pornește seara de la ora dată (20:00 = încă nicio dată).
+    const ORA = /^\d{2}:\d{2}$/.test(QS.get('ora') || '') ? QS.get('ora') : '20:30';
+    f.runTo(toMinute(ORA));
     render();
     setInterval(render, 1000);
   </script>
