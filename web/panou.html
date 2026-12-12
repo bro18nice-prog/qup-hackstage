@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/encore.css">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/panou-delfi.css">
+  <link rel="stylesheet" href="css/miscare.css">
   <style>
     /* Panoul organizatorului: luminos (Delfi), cu mărimea textului, aerul și mișcarea din Kairos.
        Reguli: niciun text sub 14px, text normal 17px, greutăți 400/500/600, spații pe grila de 8px. */
@@ -225,7 +226,7 @@
 </head>
 <body class="delfi">
   <main class="pn">
-    <header class="pn-top">
+    <header class="pn-top mx-apare">
       <div class="brand">
         <h1>QUP · Panoul organizatorului</h1>
         <div class="when"><span class="pn-clock num" id="clock">20:00</span><span id="act"></span></div>
@@ -246,7 +247,7 @@
 
     <section id="t-acum" role="tabpanel">
       <div class="grid4" id="tiles" aria-busy="true"><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div></div>
-      <div class="ad-card" id="agentBox">
+      <div class="ad-card stral-acc mx-apare" id="agentBox">
         <div class="head"><h2 id="agTitle" tabindex="-1">Agentul propune, tu aprobi</h2><span id="agScore"></span></div>
         <div class="keywarn" id="agKey" role="status" hidden></div>
         <div class="cards" id="agCards" aria-live="polite"><span class="sk" style="height:60px"></span></div>
@@ -255,30 +256,30 @@
       </div>
       <div class="alerts" id="alerts" aria-live="polite"></div>
       <div class="grid2">
-        <div class="ad-card"><div class="head"><h2>Oameni pe zone</h2><span class="badge">SIMULAT</span></div><div class="bars" id="zones"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div><p class="note">Linia = 80% din capacitatea sigură.</p></div>
+        <div class="ad-card stral mx-apare"><div class="head"><h2>Oameni pe zone</h2><span class="badge">SIMULAT</span></div><div class="bars" id="zones"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div><p class="note">Linia = 80% din capacitatea sigură.</p></div>
         <div class="stack">
-          <div class="ad-card"><div class="head"><h2>Cele mai lungi cozi</h2><span class="badge">SIMULAT</span></div><div class="bars" id="queues"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div></div>
-          <div class="ad-card"><div class="head"><h2>Energia sălii</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
+          <div class="ad-card stral mx-apare"><div class="head"><h2>Cele mai lungi cozi</h2><span class="badge">SIMULAT</span></div><div class="bars" id="queues"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div></div>
+          <div class="ad-card stral mx-apare"><div class="head"><h2>Energia sălii</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
         </div>
       </div>
     </section>
 
     <section id="t-tarabe" role="tabpanel" hidden>
-      <div class="ad-card">
+      <div class="ad-card stral mx-apare">
         <div class="head"><h2>Unde pierzi bani acum</h2><span class="badge">SIMULAT</span></div>
         <div id="posEmpty" hidden></div>
         <div class="scroll" id="posWrap"><table><thead><tr><th>Punct</th><th class="n">La casă</th><th class="n">Lei / oră</th><th class="n">Coadă</th><th class="n">Pierdut / oră</th><th>Ce faci</th></tr></thead><tbody id="posT"></tbody></table></div>
         <p class="note" id="formula"></p>
         <div id="moves"></div>
       </div>
-      <div class="ad-card" style="margin-top:24px">
+      <div class="ad-card stral mx-apare" style="margin-top:24px">
         <div class="head"><h2>Vânzări pe oră, la fiecare punct</h2><div class="legend" id="legend"></div></div>
         <div class="scroll"><div class="heat" id="heat"></div></div>
       </div>
     </section>
 
     <section id="t-artisti" role="tabpanel" hidden>
-      <div class="ad-card">
+      <div class="ad-card stral mx-apare">
         <div class="head"><h2>Cine merge, din date</h2></div>
         <div class="scroll"><table><thead><tr><th>Artist</th><th>Set</th><th>Energia pe set</th><th class="n">Medie</th><th class="n">Rămași la final</th><th class="n">Voturi pentru DJ</th><th class="n">Fani noi</th><th class="n">Barurile în set</th></tr></thead><tbody id="artT"></tbody></table></div>
         <p class="note">Energia: mișcare + aplauze, 0–100. Barurile în set: minus înseamnă că setul ține lumea în fața scenei.</p>
@@ -286,9 +287,9 @@
     </section>
     <section id="t-intreaba" role="tabpanel" hidden>
       <div class="grid2">
-        <div class="ad-card">
+        <div class="ad-card stral mx-apare">
           <h2>Întreabă datele</h2>
-          <form id="askF"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?"><button class="go">Întreabă</button></form>
+          <form id="askF"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?"><button class="go raza">Întreabă</button></form>
           <div id="ready">
             <button data-q="Unde pierdem bani acum?">Unde pierdem bani acum?</button>
             <button data-q="Care artist a ținut lumea cel mai bine?">Care artist a ținut lumea cel mai bine?</button>
@@ -297,7 +298,7 @@
           <p id="aiState">Verific serverul de răspunsuri…</p>
           <ol id="hist"></ol>
         </div>
-        <div class="ad-card" aria-live="polite" id="ans"><p class="answer" style="color:var(--text-2)">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
+        <div class="ad-card stral mx-apare" aria-live="polite" id="ans"><p class="answer" style="color:var(--text-2)">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
       </div>
     </section>
   </main>
@@ -312,6 +313,7 @@
     import { ZONES } from './js/config.js';
     import { currentAct, toMinute } from './js/schedule.js';
     import { clock } from './js/metrics.js';
+    import { porneste, seteaza, scrie } from './js/miscare.js';
 
     const $ = (id) => document.getElementById(id);
     const QS = new URLSearchParams(location.search);
@@ -325,7 +327,7 @@
 
     // Stare goală: ce s-a întâmplat + ce poți face, nu un card gol.
     const empty = (title, text, actions = '') => `<div class="empty"><b>${title}</b><span>${text}</span>${actions ? `<div class="btns">${actions}</div>` : ''}</div>`;
-    const startActions = () => `${speed === 0 ? '<button class="go" data-act="play">Pornește ceasul</button>' : ''}<button data-act="jump">Sari la 23:00</button>`;
+    const startActions = () => `${speed === 0 ? '<button class="go raza" data-act="play">Pornește ceasul</button>' : ''}<button data-act="jump">Sari la 23:00</button>`;
     // Panoul se redesenează o dată pe secundă: schimbăm HTML-ul doar când diferă și ducem focusul
     // înapoi pe același buton, ca să poți lucra din tastatură fără să pierzi locul.
     const drawn = new WeakMap();
@@ -338,6 +340,52 @@
       if (keep) el.querySelector(`[${keep.name}="${CSS.escape(keep.value)}"]`)?.focus();
       return true;
     }
+
+    // ---- mișcarea Delfi (js/miscare.js) ----
+    // N(): o cifră care urcă de la 0 la prima afișare, apoi trece lin de la valoarea veche la cea nouă.
+    // patch(): dacă s-au schimbat doar cifrele, lățimile barelor și titlurile, le schimbă pe loc (nimic nu sare);
+    // altfel redesenează containerul, iar ce e nou apare ca la deschidere.
+    const N = (v, z = 0) => { const x = (+v || 0).toFixed(z); return `<span class="mx-cifra" data-urca data-z="${z}" data-v="${x}">${scrie(+x, z)}</span>`; };
+    const T = (s) => `<span data-live>${esc(s)}</span>`;
+    const LIVE = ['title', 'style', 'points', 'aria-label'];
+    const shapeOf = (h) => h.replace(/ (?:title|style|points|aria-label|data-v)="[^"]*"/g, '').replace(/(data-z="\d+"|data-live)>[^<]*</g, '$1><');
+    const shapes = new WeakMap(), built = new WeakSet();
+    function cifra(el, v, z) {
+      // cifra încă n-a urcat (cardul ei n-a apărut): doar scriem valoarea, urcă până la ea când apare
+      if (el.hasAttribute('data-urca') && el.closest('.mx-apare:not(.vazut), [hidden]')) { el.textContent = scrie(v, z); return; }
+      seteaza(el, v, { zec: z, dinZero: false });
+    }
+    function patch(el, html) {
+      const sh = shapeOf(html);
+      if (shapes.get(el) === sh) {
+        const tpl = document.createElement('template'); tpl.innerHTML = html;
+        const a = el.querySelectorAll('*'), b = tpl.content.querySelectorAll('*');
+        if (a.length === b.length) {
+          b.forEach((n, i) => {
+            const o = a[i];
+            for (const k of LIVE) { const v = n.getAttribute(k); if (v != null && v !== o.getAttribute(k)) o.setAttribute(k, v); }
+            if (n.hasAttribute('data-live')) { if (o.textContent !== n.textContent) o.textContent = n.textContent; }
+            else if (n.dataset.v != null && n.dataset.v !== o.dataset.v) { o.dataset.v = n.dataset.v; cifra(o, +n.dataset.v, +n.dataset.z); }
+          });
+          return false;
+        }
+      }
+      shapes.set(el, sh); drawn.delete(el); swap(el, html);
+      // Redesenat din alt motiv (ordinea s-a schimbat): cifrele nu mai urcă de la 0, doar apar.
+      if (built.has(el)) el.querySelectorAll('[data-urca]').forEach((x) => x.removeAttribute('data-urca'));
+      built.add(el);
+      porneste(el.closest('[role=tabpanel]') || el);
+      return true;
+    }
+    const VII = ['tiles', 'alerts', 'zones', 'queues', 'eline', 'posT', 'artT'];
+    // Intrarea pe o filă (sau „Reia”): cardurile apar pe rând și cifrele urcă din nou de la 0.
+    function intra(panel, carduri = true) {
+      if (carduri) panel.querySelectorAll('.mx-apare').forEach((x) => x.classList.remove('vazut'));
+      for (const id of VII) { const el = $(id); if (panel.contains(el)) { shapes.delete(el); built.delete(el); } }
+      render();
+      porneste(panel);
+    }
+    const tile = ([l, v, real]) => `<div class="tile stral mx-apare"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`;
 
     let f = createFestival({ seed: 42 });
     let speed = 1, acc = 0, tab = 'acum';
@@ -407,7 +455,7 @@
       publish(); render();
     };
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
-    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; for (const o of [seen, decided]) for (const k in o) delete o[k]; verN = 0; verLast = null; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; render(); };
+    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; for (const o of [seen, decided]) for (const k in o) delete o[k]; verN = 0; verLast = null; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; intra($('t-' + tab), false); };
     // Acțiunile din stările goale și din alerte (un singur ascultător, butoanele se redesenează).
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
@@ -433,10 +481,11 @@
       $('t-' + b.dataset.t).setAttribute('aria-labelledby', b.id);
       b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
       b.onclick = () => {
+        if (tab === b.dataset.t) return;
         tab = b.dataset.t;
         tabs.forEach((x) => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; });
         for (const t of ['acum', 'tarabe', 'artisti', 'intreaba']) $('t-' + t).hidden = t !== tab;
-        render();
+        intra($('t-' + tab));
       };
       b.onkeydown = (e) => {
         const i = tabs.indexOf(b), n = tabs.length;
@@ -451,12 +500,12 @@
       const out = [];
       for (const [z, d] of Object.entries(now.zones)) {
         const fill = d.people / capacity(z);
-        if (fill >= 1) out.push({ sev: 2, what: `${d.name}: ${Math.round(fill * 100)}% din capacitate`, act: 'oprește accesul spre zonă și deschide culoarul lateral' });
-        else if (fill >= 0.8) out.push({ sev: 1, what: `${d.name}: ${Math.round(fill * 100)}% din capacitate`, act: 'trimite 2 stewarzi la intrarea în zonă' });
+        if (fill >= 1) out.push({ sev: 2, what: `${esc(d.name)}: ${N(fill * 100)}% din capacitate`, act: 'oprește accesul spre zonă și deschide culoarul lateral' });
+        else if (fill >= 0.8) out.push({ sev: 1, what: `${esc(d.name)}: ${N(fill * 100)}% din capacitate`, act: 'trimite 2 stewarzi la intrarea în zonă' });
       }
       for (const p of st.filter((x) => x.wait > 10)) {
         const pr = agent.proposals.find((x) => x.status === 'asteapta' && (x.key === 'muta:' + p.id || x.key === 'oferta:' + p.id));
-        out.push({ sev: p.wait > 20 ? 2 : 1, what: `${p.n}: ${Math.round(p.wait)} min de așteptat`, act: pr ? `agentul propune: ${pr.ce.charAt(0).toLowerCase() + pr.ce.slice(1)} (~${fmt(pr.lei)} lei/oră, estimat)` : (() => { const mv = [...f.moves].reverse().find((x) => x.to === p.id && now.m - x.m < 10); return mv ? `mutare aprobată la ${mv.at}, coada scade` : 'deschide o casă în plus'; })(), go: 'tarabe' });
+        out.push({ sev: p.wait > 20 ? 2 : 1, what: `${esc(p.n)}: ${N(p.wait)} min de așteptat`, act: pr ? `agentul propune: ${pr.ce.charAt(0).toLowerCase() + pr.ce.slice(1)} (~${fmt(pr.lei)} lei/oră, estimat)` : (() => { const mv = [...f.moves].reverse().find((x) => x.to === p.id && now.m - x.m < 10); return mv ? `mutare aprobată la ${mv.at}, coada scade` : 'deschide o casă în plus'; })(), go: 'tarabe' });
       }
       if (energyLive()) {
         const mins = [3, 2, 1, 0].map((k) => { const xs = energy.filter((e) => e.t >= Date.now() - (k + 1) * 60000 && e.t < Date.now() - k * 60000).map((e) => e.v); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; });
@@ -501,13 +550,13 @@
         const born = seen[p.id] ??= t;
         const anim = done ? `style="animation-delay:-${t - decided[p.id]}ms"` : t - born < 600 ? `style="animation-delay:-${t - born}ms"` : '';
         const cls = done ? `out ${p.status}` : t - born < 600 ? 'in' : '';
-        return `<div class="pcard ${p.bani ? '' : 'safe'} ${cls}" ${anim}>
+        return `<div class="pcard stral ${p.bani ? '' : 'safe'} ${cls}" ${anim}>
           <div class="meta"><span class="badge">${p.bani ? 'Bani' : 'Siguranță'}</span><span>${esc(p.ora)} · ${done ? 'decis acum' : `expiră în ${Math.max(1, 10 - ((f.now()?.m ?? p.m) - p.m))} min`}</span></div>
           <div class="ce">${esc(p.ce)}</div>
           <div class="why">${esc(p.deCe)}</div>
           <div class="gain">${p.lei ? `~${fmt(p.lei)} lei/oră <span>estimat</span>` : esc(p.risc)}<span> · predicție: ${esc(p.pred.text)}</span></div>
           ${done ? `<div class="verdict" role="status">${p.status === 'aprobat' ? `${CHECK}Aprobat · executat la ${esc(f.now().clock)}` : `Refuzat${p.motiv ? ': ' + esc(p.motiv) : ''}`}</div>`
-            : `<div class="btns"><button class="go" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">Aprob</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div>`}</div>`;
+            : `<div class="btns"><button class="go raza" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">Aprob</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div>`}</div>`;
       }).join('')
         : '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut și scrie aici când găsește o coadă de peste 10 minute sau o zonă plină.</div>';
       // Motivul de refuz ales rămâne ales când cardurile se redesenează.
@@ -521,43 +570,42 @@
     function renderAcum(now, st) {
       renderAgent();
       const al = alerts(now, st);
-      swap($('alerts'), al.length ? al.map((a, i) => `<div class="alert ${a.sev === 2 ? 'crit' : 'warn'}">${ico(a.sev)}<span class="what"><b>${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${esc(a.what)}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.real ? badge(true) : ''}${a.go ? `<button data-act="tab" data-tab="${a.go}" data-k="al${i}">Deschide Tarabe</button>` : ''}</div>`).join('')
+      patch($('alerts'), al.length ? al.map((a, i) => `<div class="alert stral mx-apare ${a.sev === 2 ? 'crit' : 'warn'}">${ico(a.sev)}<span class="what"><b>${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.real ? badge(true) : ''}${a.go ? `<button data-act="tab" data-tab="${a.go}" data-k="al${i}">Deschide Tarabe</button>` : ''}</div>`).join('')
         : '<div class="ok">Nimic de rezolvat acum. Cozile sunt sub 10 minute și zonele sub 80%.</div>');
 
       const arrived = f.minutes.slice(-60).reduce((s, x) => s + x.arrived, 0);
       const worst = [...st].sort((a, b) => b.wait - a.wait)[0];
       const eNow = energyLive() ? energy[energy.length - 1].v : null;
       $('tiles').removeAttribute('aria-busy');
-      swap($('tiles'), [
-        ['În festival acum', fmt(now.total), false],
-        ['Intrați în ultima oră', fmt(arrived), false],
-        ['Energia sălii', eNow === null ? '<span class="off">senzor oprit</span>' : `<span class="acc">${eNow}</span>`, true],
-        ['Coada maximă', `${Math.round(worst.wait)}<span class="u">min</span><span class="sub" title="${esc(worst.n)}">${esc(worst.n)}</span>`, false],
-      ].map(([l, v, real]) => `<div class="tile"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`).join(''));
+      patch($('tiles'), [
+        ['În festival acum', N(now.total), false],
+        ['Intrați în ultima oră', N(arrived), false],
+        ['Energia sălii', eNow === null ? '<span class="off">senzor oprit</span>' : `<span class="acc">${N(eNow)}</span>`, true],
+        ['Coada maximă', `${N(worst.wait)}<span class="u">min</span><span class="sub" title="${esc(worst.n)}">${T(worst.n)}</span>`, false],
+      ].map(tile).join(''));
 
-      swap($('zones'), Object.entries(now.zones).sort((a, b) => b[1].people / capacity(b[0]) - a[1].people / capacity(a[0])).map(([z, d]) => {
+      patch($('zones'), Object.entries(now.zones).sort((a, b) => b[1].people / capacity(b[0]) - a[1].people / capacity(a[0])).map(([z, d]) => {
         const fill = d.people / capacity(z), cls = fill >= 1 ? 'crit' : fill >= 0.8 ? 'warn' : '';
-        return `<div class="hb" title="${esc(d.name)}: ${fmt(d.people)} oameni din ${fmt(capacity(z))} (${Math.round(fill * 100)}%)"><span>${esc(d.name)}</span><div class="track"><div class="fill ${cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num">${fmt(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${Math.round(fill * 100)}%</b>${mark(cls)}</span></div>`;
+        return `<div class="hb" title="${esc(d.name)}: ${fmt(d.people)} oameni din ${fmt(capacity(z))} (${Math.round(fill * 100)}%)"><span>${esc(d.name)}</span><div class="track"><div class="fill mx-bara ${cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num">${N(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${N(fill * 100)}%</b>${mark(cls)}</span></div>`;
       }).join(''));
 
       const top = [...st].sort((a, b) => b.wait - a.wait).slice(0, 5);
       const max = Math.max(15, ...top.map((p) => p.wait));
-      swap($('queues'), top.map((p) => { const cls = p.wait > 20 ? 'crit' : p.wait > 10 ? 'warn' : ''; return `<div class="hb" title="${esc(p.n)}: ${p.queue} oameni la coadă, ${p.staff} la casă"><span>${esc(p.n)}</span><div class="track"><div class="fill ${cls}" style="width:${p.wait / max * 100}%"></div><div class="mark" style="left:${10 / max * 100}%"></div></div><span class="r num"><b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${Math.round(p.wait)}</b> min${mark(cls)}</span></div>`; }).join(''));
+      patch($('queues'), top.map((p) => { const cls = p.wait > 20 ? 'crit' : p.wait > 10 ? 'warn' : ''; return `<div class="hb" title="${esc(p.n)}: ${p.queue} oameni la coadă, ${p.staff} la casă"><span>${esc(p.n)}</span><div class="track"><div class="fill mx-bara ${cls}" style="width:${p.wait / max * 100}%"></div><div class="mark" style="left:${10 / max * 100}%"></div></div><span class="r num"><b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${N(p.wait)}</b> min${mark(cls)}</span></div>`; }).join(''));
 
       renderEnergyLine();
     }
 
     function renderEnergyLine() {
-      if (!energyLive()) { swap($('eline'), empty('Energometrul e oprit', energy.length ? 'Ultima măsurătoare a venit acum peste 10 secunde. Verifică laptopul îndreptat spre sală.' : 'Nicio măsurătoare încă. Pornește energometrul pe laptopul îndreptat spre sală (Edge sau Chrome).', '<a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a>')); return; }
+      if (!energyLive()) { patch($('eline'), empty('Energometrul e oprit', energy.length ? 'Ultima măsurătoare a venit acum peste 10 secunde. Verifică laptopul îndreptat spre sală.' : 'Nicio măsurătoare încă. Pornește energometrul pe laptopul îndreptat spre sală (Edge sau Chrome).', '<a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a>')); return; }
       const Wd = 600, Hd = 120, t1 = Date.now(), t0 = t1 - 600000;
       const pts = energy.map((e) => `${((e.t - t0) / 600000 * Wd).toFixed(1)},${(Hd - 4 - e.v / 100 * (Hd - 8)).toFixed(1)}`).join(' ');
       const last = energy[energy.length - 1];
-      drawn.delete($('eline'));
-      $('eline').innerHTML = `<div class="enow num">${last.v}<span class="eu">din 100, acum</span></div>
+      patch($('eline'), `<div class="enow num">${N(last.v)}<span class="eu">din 100, acum</span></div>
         <svg viewBox="0 0 ${Wd} ${Hd}" preserveAspectRatio="none" role="img" aria-label="Energia sălii în ultimele 10 minute, acum ${last.v} din 100">
         ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - 4 - v / 100 * (Hd - 8)}" y2="${Hd - 4 - v / 100 * (Hd - 8)}" stroke="#e8eaf3" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}
         <polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
-        <div class="eaxis"><span>acum 10 min</span><span>acum</span></div>`;
+        <div class="eaxis"><span>acum 10 min</span><span>acum</span></div>`);
     }
 
     // ---- ecranul „Tarabe” ----
@@ -566,11 +614,11 @@
     function renderTarabe(st) {
       $('posWrap').hidden = false; $('posEmpty').hidden = true;
       const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
-      swap($('posT'), rows.map((p) => {
+      patch($('posT'), rows.map((p) => {
         const pr = agent.proposals.find((x) => x.status === 'asteapta' && (x.key === 'muta:' + p.id || x.key === 'oferta:' + p.id));
         const w = Math.round(p.wait), wc = p.wait > 20 ? 'badTxt' : p.wait > 10 ? 'warnTxt' : '';
-        const what = pr ? `<button class="go" data-act="aprob" data-id="${pr.id}" data-k="ap${pr.id}">Aprob: ${esc(pr.ce)}</button>` : p.wait > 10 ? '<span class="dim">agentul caută o soluție</span>' : '<span class="dim">nimic, coada e mică</span>';
-        return `<tr><td>${esc(p.n)}</td><td class="n">${p.staff}</td><td class="n">${fmt(p.perHour)}</td><td class="n ${wc}">${w} min${mark(wc === 'badTxt' ? 'crit' : wc ? 'warn' : '')}</td><td class="n ${p.lostHour > 0 ? 'badTxt' : 'dim'}">${p.lostHour > 0 ? fmt(p.lostHour) : '0'}</td><td>${what}</td></tr>`;
+        const what = pr ? `<button class="go raza" data-act="aprob" data-id="${pr.id}" data-k="ap${pr.id}">Aprob: ${esc(pr.ce)}</button>` : p.wait > 10 ? '<span class="dim">agentul caută o soluție</span>' : '<span class="dim">nimic, coada e mică</span>';
+        return `<tr><td>${esc(p.n)}</td><td class="n">${p.staff}</td><td class="n">${N(p.perHour)}</td><td class="n ${wc}">${N(w)} min${mark(wc === 'badTxt' ? 'crit' : wc ? 'warn' : '')}</td><td class="n ${p.lostHour > 0 ? 'badTxt' : 'dim'}">${N(Math.max(0, p.lostHour))}</td><td>${what}</td></tr>`;
       }).join(''));
       $('formula').textContent = `Pierdut = oamenii care renunță la coadă (peste ${ASSUMED.balkMin} min) × coșul mediu presupus: ${ASSUMED.basket.bar} lei la bar, ${ASSUMED.basket.food} la mâncare, ${ASSUMED.basket.st} la tarabe. Cu datele de la casele festivalului, cifrele devin reale.`;
       $('moves').innerHTML = f.moves.length ? '<b>Mutări aprobate:</b> ' + f.moves.map((m) => `${m.at} · ${m.n} din ${esc(m.fromN)} la ${esc(m.toN)}`).join(' · ') : '';
@@ -586,19 +634,19 @@
 
     // ---- ecranul „Artiști” ----
     const spark = (xs) => { if (!xs?.length) return '<span class="dim">—</span>'; const Wd = 140, Hd = 30; const pts = xs.map((v, i) => `${(i / Math.max(1, xs.length - 1) * Wd).toFixed(1)},${(Hd - v / 100 * Hd).toFixed(1)}`).join(' '); return `<svg width="${Wd}" height="${Hd}" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2"/></svg>`; };
-    const pct = (x) => x == null ? '—' : `${x > 0 ? '+' : ''}${Math.round(x * 100)}%`;
+    const pct = (x) => x == null ? '—' : `${x > 0 ? '+' : ''}${N(x * 100)}%`;
     function renderArtisti() {
       const realE = energy.map((e) => e.v);
       const realAvg = realE.length ? Math.round(realE.reduce((a, b) => a + b, 0) / realE.length) : null;
-      const vot = encore === null ? (votesErr ? '<span class="dim">nu ajung la vot</span>' : '<span class="sk" style="height:20px;width:48px;display:inline-block" aria-label="se încarcă"></span>') : fmt(encore.total || 0);
+      const vot = encore === null ? (votesErr ? '<span class="dim">nu ajung la vot</span>' : '<span class="sk" style="height:20px;width:48px;display:inline-block" aria-label="se încarcă"></span>') : N(encore.total || 0);
       const noReal = !realE.length && encore !== null && !(encore.total > 0);
       const real = noReal
         ? `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td colspan="7"><div class="inrow"><span>Nicio măsurătoare încă: energometrul e oprit și nimeni n-a votat pentru DJ de pe telefon.</span><a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a><a class="btnlink" href="artist.html" target="_blank">Pornește un vot ↗</a></div></td></tr>`
-        : `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td class="dim">acum</td><td>${realE.length ? spark(realE.slice(-60)) : '<span class="dim">energometrul e oprit</span>'}</td><td class="n">${realAvg ?? '—'}</td><td class="n dim">—</td><td class="n">${vot}</td><td class="n dim">—</td><td class="n dim">—</td></tr>`;
+        : `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td class="dim">acum</td><td>${realE.length ? spark(realE.slice(-60)) : '<span class="dim">energometrul e oprit</span>'}</td><td class="n">${realAvg == null ? '—' : N(realAvg)}</td><td class="n dim">—</td><td class="n">${vot}</td><td class="n dim">—</td><td class="n dim">—</td></tr>`;
       const rows = f.artists().map((a) => a.state === 'urmeaza'
         ? `<tr><td>${esc(a.artist.name)} ${badge(false)}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td colspan="6" class="dim">urmează la ${a.at}: cifrele apar din primul minut al setului</td></tr>`
-        : `<tr><td>${esc(a.artist.name)} ${badge(false)}${a.state === 'acum' ? ' <span class="live">cântă acum</span>' : ''}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td>${spark(a.energy)}</td><td class="n">${a.energyAvg}</td><td class="n">${Math.round(a.stay * 100)}%</td><td class="n dim">—</td><td class="n">${a.fans}</td><td class="n ${a.barIndex < 0 ? 'goodTxt' : ''}">${pct(a.barIndex)}</td></tr>`).join('');
-      swap($('artT'), real + rows);
+        : `<tr><td>${esc(a.artist.name)} ${badge(false)}${a.state === 'acum' ? ' <span class="live">cântă acum</span>' : ''}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td>${spark(a.energy)}</td><td class="n">${N(a.energyAvg)}</td><td class="n">${N(a.stay * 100)}%</td><td class="n dim">—</td><td class="n">${N(a.fans)}</td><td class="n ${a.barIndex < 0 ? 'goodTxt' : ''}">${pct(a.barIndex)}</td></tr>`).join('');
+      patch($('artT'), real + rows);
     }
 
     // Cozile pentru ecranele de zonă și telefoane (zona.html): doar cifre, o dată pe secundă.
@@ -616,18 +664,18 @@
       $('clock').textContent = clock(m);
       $('act').textContent = currentAct(m).label;
       if (tab === 'acum') {
-        swap($('alerts'), empty('Seara n-a început încă', `E ${clock(m)}, porțile abia se deschid. ${first}`, startActions()));
+        patch($('alerts'), empty('Seara n-a început încă', `E ${clock(m)}, porțile abia se deschid. ${first}`, startActions()));
         $('agScore').textContent = '';
         swap($('agCards'), '<div class="ok">Agentul începe să se uite din primul minut. Propunerile apar aici.</div>');
         swap($('agLog'), '<li>Încă nimic. Aici apare fiecare propunere, aprobare, refuz și predicție verificată.</li>');
         renderKey();
         const later = '<span class="off">din primul minut</span>';
         $('tiles').removeAttribute('aria-busy');
-        swap($('tiles'), [['În festival acum', later, false], ['Intrați în ultima oră', later, false],
-          ['Energia sălii', energyLive() ? `<span class="acc">${energy[energy.length - 1].v}</span>` : '<span class="off">senzor oprit</span>', true], ['Coada maximă', later, false]]
-          .map(([l, v, real]) => `<div class="tile"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`).join(''));
-        swap($('zones'), empty('Camerele n-au numărat încă', 'Oamenii pe zone apar după primul minut.'));
-        swap($('queues'), empty('Nicio coadă încă', 'Casele se deschid odată cu porțile.'));
+        patch($('tiles'), [['În festival acum', later, false], ['Intrați în ultima oră', later, false],
+          ['Energia sălii', energyLive() ? `<span class="acc">${N(energy[energy.length - 1].v)}</span>` : '<span class="off">senzor oprit</span>', true], ['Coada maximă', later, false]]
+          .map(tile).join(''));
+        patch($('zones'), empty('Camerele n-au numărat încă', 'Oamenii pe zone apar după primul minut.'));
+        patch($('queues'), empty('Nicio coadă încă', 'Casele se deschid odată cu porțile.'));
         renderEnergyLine();
       }
       if (tab === 'tarabe') {
@@ -686,10 +734,11 @@
       const main = r.used[0]?.out;
       const g = main?.grafic;
       const max = g ? Math.max(1, ...g.rows.map((x) => x[1] || 0)) : 1;
-      $('ans').innerHTML = `<p class="q-echo">„${esc(q)}”</p>
+      $('ans').innerHTML = `<div class="stack mx-apare" style="gap:16px"><p class="q-echo">„${esc(q)}”</p>
         <p class="answer">${esc(r.text)}</p>
-        ${g && g.rows.length ? `<div class="stack" style="gap:16px"><h3 class="ans-t">${esc(g.titlu)}</h3><div class="bars">${g.rows.slice(0, 6).map(([l, v], i) => `<div class="hb"><span>${esc(l)}</span><div class="track"><div class="fill" style="width:${(v || 0) / max * 100}%;${i === 0 ? 'background:var(--e-ink)' : ''}"></div></div><span class="r num">${fmt(v || 0)}${g.unitate ? ' ' + esc(g.unitate) : ''}</span></div>`).join('')}</div></div>` : ''}
-        <p class="note">${r.used.length ? `<b>Din ce date:</b> ${r.used.map((u) => `${NAMES[u.name] || esc(u.name)} · ${esc(u.out.interval)}`).join(' · ')} · ` : ''}${r.used.length ? badge(r.used.some((u) => u.out.sursa === 'REAL')) + ' · ' : ''}${r.din === 'ai' ? 'scris de Claude, cifre verificate' : r.din === 'sablon' ? 'răspuns din șablon' : 'fără date'}${r.motiv ? ' · ' + esc(r.motiv) : ''}</p>`;
+        ${g && g.rows.length ? `<div class="stack" style="gap:16px"><h3 class="ans-t">${esc(g.titlu)}</h3><div class="bars">${g.rows.slice(0, 6).map(([l, v], i) => `<div class="hb"><span>${esc(l)}</span><div class="track"><div class="fill mx-bara" style="width:${(v || 0) / max * 100}%;${i === 0 ? 'background:var(--e-ink)' : ''}"></div></div><span class="r num">${N(v || 0)}${g.unitate ? ' ' + esc(g.unitate) : ''}</span></div>`).join('')}</div></div>` : ''}
+        <p class="note">${r.used.length ? `<b>Din ce date:</b> ${r.used.map((u) => `${NAMES[u.name] || esc(u.name)} · ${esc(u.out.interval)}`).join(' · ')} · ` : ''}${r.used.length ? badge(r.used.some((u) => u.out.sursa === 'REAL')) + ' · ' : ''}${r.din === 'ai' ? 'scris de Claude, cifre verificate' : r.din === 'sablon' ? 'răspuns din șablon' : 'fără date'}${r.motiv ? ' · ' + esc(r.motiv) : ''}</p></div>`;
+      porneste($('ans'));
       const li = document.createElement('li'); li.textContent = q; $('hist').prepend(li);
     }
     $('askF').onsubmit = (e) => { e.preventDefault(); doAsk($('q').value); };
@@ -702,6 +751,7 @@
     // Starea nouă pleacă imediat: după o reîncărcare, telefoanele nu mai arată propunerile de dinainte.
     agentTick(); if (agentMin === -1) publish();
     render();
+    porneste();
     setInterval(render, 1000);
   </script>
   <script type="module" src="js/nav.js"></script>

@@ -143,6 +143,20 @@ html:has(body.delfi) { background: #f1f2f9; }
 @keyframes sk-sheen { to { background-position: -200% 0; } }
 .delfi .tile:has(.sk) { gap: 8px; }
 
+/* Mișcarea Delfi (css/miscare.css + js/miscare.js, legate doar în panou.html; aici nu schimbă nimic altundeva).
+   Strălucirea e indigo-ul Delfi (--e-acc); cardurile de alertă strălucesc în culoarea lor. */
+.delfi { --mx-glow: 64, 88, 224; }
+.delfi .alert.crit, .delfi .pcard.safe { --mx-glow: 201, 55, 44; }
+.delfi .alert.warn { --mx-glow: 201, 138, 34; }
+@media (hover: hover) and (pointer: fine) {
+  .delfi .stral:hover { box-shadow: 0 1px 2px rgba(23, 30, 72, .05), 0 14px 34px -14px rgba(var(--mx-glow), .45); }
+  .delfi button.go.raza:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 4px rgba(var(--mx-glow), .16), 0 10px 28px -8px rgba(var(--mx-glow), .55); }
+}
+/* Cifra care urcă își ține lățimea (min-width merge doar pe inline-block), ca „min”, „%” să nu se miște. */
+.delfi .mx-cifra { display: inline-block; text-align: right; }
+/* Barele: cresc la apariție (transform) și se lungesc lin la fiecare secundă (width). */
+.delfi .hb .fill.mx-bara { transition: transform .7s var(--ease), width .45s var(--ease); }
+
 @media (max-width: 640px) {
   .delfi .pn { padding: 12px 12px 32px; }
   .delfi .pn-top { border-radius: 22px; }
