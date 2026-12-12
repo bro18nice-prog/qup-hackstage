@@ -503,6 +503,9 @@ def zones_from_cfg(cfg, width, height):
     return zones
 
 
+SKIPPED = []  # camerele live care n-au pornit, cu motivul (apar pe pagină, ca să știi ce s-a întâmplat)
+
+
 def load_cameras(args):
     """Camerele din --cameras (mai multe surse), altfel una singură din --source și zones.json."""
     if args.cameras:
@@ -514,8 +517,10 @@ def load_cameras(args):
             try:
                 cams.append(Camera(cid, c.get("name", cid), c["source"], c, args.detector, args.model, args.conf))
                 print(f"{c.get('name', cid)}: {c['source']}", flush=True)
-            except RuntimeError as e:  # o cameră fără video nu oprește demo-ul
+            except Exception as e:  # o cameră fără video nu oprește demo-ul
                 print(f"{c.get('name', cid)}: sărită ({e})", flush=True)
+                if str(c.get("source")).isdigit() or c.get("source") == "telefon":
+                    SKIPPED.append({"id": cid, "name": c.get("name", cid), "reason": str(e)})
         if not cams:
             raise SystemExit("Nicio cameră nu are video. Verifică sursele din " + args.cameras)
         return cams
@@ -631,6 +636,16 @@ def main():
                 "cameras": cameras,
                 "history": list(history),
             }
+            # camerele live apar mereu pe pagină (ca să poți reveni la ele), chiar dacă acum nu trimit imagine
+            for c in cams:
+                if c.is_live and c not in shown:
+                    why = ("Scanează codul QR cu telefonul și apasă „Pornește camera”." if c.source == "telefon"
+                           else "Camera laptopului nu trimite imagine (e folosită de altă aplicație?).")
+                    data["cameras"].insert(0, {"id": c.id, "name": c.name, "people": 0, "status": "off", "reason": why, "detector": c.det.kind,
+                                            "source": "telefon" if c.source == "telefon" else "camera", "frame": None})
+            for sk in reversed(SKIPPED):
+                data["cameras"].insert(0, {"id": sk["id"], "name": sk["name"], "people": 0, "status": "off",
+                                        "reason": "Nu a pornit: " + sk["reason"], "frame": None})
             write_atomic_json(out_json, data)
             print(" | ".join(f"{c['name']}: {c['people']}" for c in cameras), f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
 
@@ -648,20 +663,36 @@ def main():
 PHONE_IN = os.path.join(WEB_DATA, "telefon_in.jpg")
 
 
-def lan_ip():
-    """Adresa laptopului în rețeaua locală (Wi-Fi), ca telefonul să-l găsească."""
+def lan_ips():
+    """Adresele laptopului în rețeaua locală, cea mai probabilă prima (fără VirtualBox, WSL sau Hyper-V)."""
     import socket
+    ips = []
     try:
         sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sk.connect(("8.8.8.8", 80))  # nu trimite nimic, doar alege placa de rețea
-        ip = sk.getsockname()[0]
+        sk.connect(("8.8.8.8", 80))  # nu trimite nimic, doar alege placa de rețea cu ieșire
+        ips.append(sk.getsockname()[0])
         sk.close()
-        return ip
     except OSError:
-        try:
-            return socket.gethostbyname(socket.gethostname())
-        except OSError:
-            return "127.0.0.1"
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.append(info[4][0])
+    except OSError:
+        pass
+    bad = ("127.", "169.254.", "192.168.56.", "172.17.", "172.18.", "172.19.", "172.2", "172.3")
+    out = []
+    for ip in ips:
+        if ip not in out and not ip.startswith(bad):
+            out.append(ip)
+    # hotspotul telefonului (Android 192.168.43.x / 192.168.x, iPhone 172.20.10.x) și Wi-Fi-ul obișnuit
+    for ip in ips:
+        if ip.startswith("172.20.10.") and ip not in out:
+            out.insert(0, ip)
+    return out or ["127.0.0.1"]
+
+
+def lan_ip():
+    return lan_ips()[0]
 
 
 def serve_pages(port=5174, phone_port=5175):
@@ -691,8 +722,9 @@ def serve_pages(port=5174, phone_port=5175):
 
         def do_GET(self):
             if self.path.startswith("/api/lan"):
-                ip = lan_ip()
-                return self.send_json({"ip": ip, "url": f"https://{ip}:{phone_port}/telefon.html"})
+                ips = lan_ips()
+                return self.send_json({"ip": ips[0], "url": f"https://{ips[0]}:{phone_port}/telefon.html",
+                                       "urls": [f"https://{ip}:{phone_port}/telefon.html" for ip in ips]})
             return super().do_GET()
 
         def do_POST(self):

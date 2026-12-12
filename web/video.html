@@ -24,6 +24,9 @@
     .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .cam { background: #000; border: 2px solid var(--n-line, transparent); border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; color: inherit; text-align: left; font: inherit; }
     .cam.on { border-color: var(--n-acc, #2ee6a6); }
+    .cam.off img { visibility: hidden; }
+    .cam.off { background: repeating-linear-gradient(135deg, #111 0 10px, #161616 10px 20px); }
+    .cam.off strong { font-size: 12px; opacity: .7; }
     .cam img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
     .cam div { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 13px; }
     .cam strong { font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -32,6 +35,7 @@
     .phone canvas { border-radius: 8px; background: #fff; flex: none; }
     .phone div { flex: 1; min-width: 180px; font-size: 14px; }
     .phone p { margin: 0 0 8px; }
+    #phoneAlt button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 2px 8px; margin: 2px; cursor: pointer; font: inherit; }
     .help code { background: var(--panel); padding: 2px 6px; border-radius: 6px; }
     .help p + p { margin-top: 8px; }
     .open-local { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; text-decoration: none; }
@@ -130,7 +134,8 @@
             <div>
               <p>Scanează codul cu telefonul și apasă „Pornește camera”. Imaginea apare aici ca o cameră nouă.</p>
               <p class="muted" id="phoneUrl">Pornește analiza (Qup DEMO) ca să apară codul.</p>
-              <p class="muted">Telefonul și laptopul în aceeași rețea Wi-Fi. La avertismentul de securitate alege „Avansat → Continuă” (certificatul e al laptopului de demo).</p>
+              <p class="muted" id="phoneAlt"></p>
+              <p class="muted">Cel mai sigur: laptopul conectat la hotspotul telefonului. O singură dată pe laptop: <b>start\telefon-firewall.bat</b> (deschide portul 5175). La avertismentul de securitate de pe telefon: „Avansat → Continuă”.</p>
             </div>
           </div>
         </div>
@@ -243,25 +248,34 @@
         const multi = cams.length > 1;
         if (!cams.some((c) => c.id === selected)) selected = cams[0]?.id ?? null;
         const cur = cams.find((c) => c.id === selected);
-        $('frame').src = base + (cur ? cur.frame : 'data/live_frame.jpg') + '?t=' + Date.now();
+        // Camera aleasă nu trimite acum imagine (ex. telefonul nu e conectat): spunem de ce, în locul imaginii.
+        if (cur && !cur.frame) {
+          $('frame').hidden = true; $('empty').hidden = false; $('empty').textContent = cur.reason || 'Camera nu trimite imagine.';
+        } else {
+          $('frame').src = base + (cur ? cur.frame : 'data/live_frame.jpg') + '?t=' + Date.now();
+        }
         $('cams').hidden = !multi;
         if (multi) {
           const box = $('cams');
-          if (box.children.length !== cams.length) {
+          if (box.dataset.ids !== cams.map((c) => c.id).join()) {
+            box.dataset.ids = cams.map((c) => c.id).join();
             box.innerHTML = cams.map((c) => `
               <button class="cam" data-id="${esc(c.id)}"><img alt="${esc(c.name)}"><div><span>${esc(c.name)}</span><strong></strong></div></button>`).join('');
           }
           cams.forEach((c, i) => {
             const b = box.children[i];
             b.classList.toggle('on', c.id === selected);
-            b.querySelector('strong').textContent = c.people;
+            b.querySelector('strong').textContent = c.frame ? c.people : 'oprită';
+            b.classList.toggle('off', !c.frame);
+            if (!c.frame) { b.querySelector('img').removeAttribute('src'); return; }
             // Imaginea nouă se arată abia după ce s-a încărcat, ca miniaturile să nu clipească.
             const img = new Image();
             img.onload = () => { b.querySelector('img').src = img.src; };
             img.src = base + c.frame + '?t=' + Date.now();
           });
         }
-        $('kNowSub').textContent = multi ? `în toate cele ${cams.length} camere` : 'în tot cadrul';
+        const on = cams.filter((c) => c.frame).length;
+        $('kNowSub').textContent = multi ? `în toate cele ${on} camere active` : 'în tot cadrul';
         $('chartTitle').textContent = multi ? 'Oameni pe camere, ultimele 3 minute' : 'Oameni pe zone, ultimele 3 minute';
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
@@ -313,9 +327,14 @@
         try {
           const r = await fetch(b + 'api/lan', { cache: 'no-store' });
           if (!r.ok) continue;
-          const { url } = await r.json();
-          drawQr($('qr'), url, 180);
-          $('phoneUrl').textContent = url;
+          const { url, urls = [url] } = await r.json();
+          const show = (u) => { drawQr($('qr'), u, 180); $('phoneUrl').textContent = u; };
+          show(urls[0]);
+          // Laptopul are mai multe adrese (ex. Wi-Fi și hotspot): dacă telefonul nu se conectează, încearcă alta.
+          $('phoneAlt').innerHTML = urls.length > 1
+            ? 'Nu se conectează? Încearcă: ' + urls.map((u, i) => `<button type="button" data-u="${esc(u)}">adresa ${i + 1}</button>`).join(' ')
+            : '';
+          $('phoneAlt').onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.u); };
           return;
         } catch {}
       }
@@ -324,7 +343,7 @@
     let liveBusy = false;
     setInterval(() => {
       const cam = (last?.cameras || []).find((c) => c.id === selected);
-      if (!cam || !(['fete', 'persoane'].includes(cam.detector) || cam.source === 'telefon') || liveBusy) return;
+      if (!cam || !cam.frame || !(['fete', 'persoane'].includes(cam.detector) || cam.source === 'telefon') || liveBusy) return;
       liveBusy = true;
       const img = new Image();
       img.onload = () => { $('frame').src = img.src; liveBusy = false; };
