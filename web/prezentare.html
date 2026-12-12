@@ -134,10 +134,8 @@ b,strong{font-weight:600}
 @keyframes raza{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
 .public{position:absolute;left:0;right:0;bottom:0;height:120px;z-index:-1;background:var(--pinza);
   clip-path:polygon(0 100%,0 62%,2% 55%,4% 60%,6% 48%,8% 56%,10% 44%,12% 58%,14% 50%,16% 40%,18% 54%,20% 46%,22% 58%,24% 42%,26% 52%,28% 30%,29% 34%,30% 50%,32% 44%,34% 56%,36% 46%,38% 52%,40% 38%,42% 50%,44% 44%,46% 56%,48% 36%,50% 48%,52% 42%,54% 54%,56% 46%,58% 28%,59% 32%,60% 50%,62% 44%,64% 56%,66% 48%,68% 40%,70% 54%,72% 46%,74% 58%,76% 44%,78% 52%,80% 34%,82% 48%,84% 56%,86% 46%,88% 52%,90% 40%,92% 56%,94% 48%,96% 58%,98% 50%,100% 56%,100% 100%)}
-.puncte{position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background-image:radial-gradient(circle,rgba(255,255,255,.14) 1.2px,transparent 1.6px);background-size:28px 28px;
-  -webkit-mask-image:radial-gradient(260px circle at var(--mx,50%) var(--my,40%),#000,transparent 75%);
-  mask-image:radial-gradient(260px circle at var(--mx,50%) var(--my,40%),#000,transparent 75%)}
+.multime{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 45%);mask-image:linear-gradient(180deg,transparent 0%,#000 45%)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(32px,5vw,64px);align-items:start}
 .eticheta-sus{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text-2);font-size:.875rem;font-weight:500;margin-bottom:24px}
 .eticheta-sus .p{width:8px;height:8px;border-radius:50%;background:var(--bine);box-shadow:0 0 0 4px rgba(74,222,128,.2);animation:puls 2s var(--ease) infinite}
@@ -223,6 +221,8 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .banda{overflow:hidden;padding:8px 0 16px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .banda-sir{display:flex;gap:12px;width:max-content;animation:banda 40s linear infinite}
 .cip{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text-2);font-size:.9375rem;white-space:nowrap}
+.cip b{font-weight:600;color:var(--text);margin-right:8px;font-variant-numeric:tabular-nums}
+.cip.bine::before{background:var(--bine)}.cip.atentie::before{background:var(--portocaliu)}
 .cip::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--text-3);margin-right:10px;vertical-align:middle}
 @keyframes banda{to{transform:translateX(-50%)}}
 
@@ -295,6 +295,31 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .telefon .vr.al-meu .loc{color:var(--bine)}
 .telefon .jos{margin-top:auto;font-size:.8125rem;color:var(--text-3);text-align:center}
 .cronometru{font-variant-numeric:tabular-nums;color:var(--text);font-weight:600}
+
+/* Viu: egalizator, marginea care se aprinde, intrările legate de scroll */
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;margin-left:6px;vertical-align:-1px}
+.eq i{width:3px;height:100%;border-radius:2px;background:var(--bine);transform-origin:bottom;animation:eq 1s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-duration:.7s}.eq i:nth-child(3){animation-duration:1.2s;animation-delay:-.4s}
+.eq i:nth-child(4){animation-duration:.8s;animation-delay:-.2s}.eq i:nth-child(5){animation-duration:1.1s;animation-delay:-.6s}
+@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.card.lumina::before{inset:0;height:auto;border-radius:inherit;padding:1px;opacity:0;transition:opacity .3s;
+  background:radial-gradient(260px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.55),transparent 65%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@media (hover:hover) and (pointer:fine){.card.lumina:hover::before{opacity:1}}
+.hm-marcaj span{animation:marcaj 2.4s var(--ease) infinite}
+@keyframes marcaj{0%,100%{box-shadow:0 0 0 0 rgba(244,244,246,.45)}50%{box-shadow:0 0 0 6px rgba(244,244,246,0)}}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .sec .sec-cap,.sec .card,.sec .pas-sag,.final{animation:urca linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+    .sec .card:nth-child(2){animation-range:entry 6% entry 61%}
+    .sec .card:nth-child(3){animation-range:entry 12% entry 67%}
+    .sec .card:nth-child(4){animation-range:entry 18% entry 73%}
+    .hm-c i{animation:aprinde linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
+    @keyframes urca{from{opacity:0;transform:translateY(40px) scale(.97)}}
+    @keyframes aprinde{from{opacity:.15}}
+  }
+}
 
 /* Harta camerelor (HTML, lizibilă) */
 .hm{padding:clamp(20px,2.4vw,28px);display:flex;flex-direction:column;gap:20px}
@@ -515,7 +540,7 @@ footer a:hover{color:var(--text)}
   <section class="hero">
     <div class="cer" aria-hidden="true"></div>
     <div class="raze" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="puncte" aria-hidden="true"></div>
+    <canvas class="multime" aria-hidden="true"></canvas>
     <div class="public" aria-hidden="true"></div>
     <div class="wrap">
       <div>
@@ -551,7 +576,7 @@ footer a:hover{color:var(--text)}
             <div class="mini-cifre">
               <div class="mc"><p>În festival acum</p><b data-viu="public">17.050</b><small>în 7 zone</small></div>
               <div class="mc"><p>Coada maximă</p><b class="atentie"><span data-viu="coada">23</span> min</b><small>Food 2 · peste prag</small></div>
-              <div class="mc"><p>Energia sălii</p><b><span data-viu="energie">83</span><span class="din">/100</span></b><small class="trend"><span class="viu" aria-hidden="true"></span><span data-viu="trend">↑ +6 în 5 min</span></small></div>
+              <div class="mc"><p>Energia sălii <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></p><b><span data-viu="energie">83</span><span class="din">/100</span></b><small class="trend"><span class="viu" aria-hidden="true"></span><span data-viu="trend">↑ +6 în 5 min</span></small></div>
             </div>
             <div class="propunere">
               <div class="cap"><span class="pastila zona">Zone</span><span>22:59 · expiră în 8 min</span></div>
@@ -598,8 +623,8 @@ footer a:hover{color:var(--text)}
 
   <div class="banda" aria-hidden="true">
     <div class="banda-sir">
-      <span class="cip">Camere care doar numără</span><span class="cip">Cozi și zone pline</span><span class="cip">Energia sălii</span><span class="cip">QUP propune, omul aprobă</span><span class="cip">Votul pentru setul DJ-ului</span><span class="cip">Raportul pentru artist</span><span class="cip">Vremea și harta festivalului</span>
-      <span class="cip">Camere care doar numără</span><span class="cip">Cozi și zone pline</span><span class="cip">Energia sălii</span><span class="cip">QUP propune, omul aprobă</span><span class="cip">Votul pentru setul DJ-ului</span><span class="cip">Raportul pentru artist</span><span class="cip">Vremea și harta festivalului</span>
+      <span class="cip bine"><b>23:01</b>Shelly a aprobat: Food 1 apare pe ecrane</span><span class="cip atentie"><b>23:02</b>Food 2: coada scade la 19 min</span><span class="cip bine"><b>23:03</b>Intrarea Nord: a doua poartă deschisă</span><span class="cip neutru"><b>23:04</b>412 voturi pentru „Nu mă lași”</span><span class="cip bine"><b>23:05</b>Energia sălii urcă la 86/100</span><span class="cip atentie"><b>23:07</b>Pică sunetul la scena principală</span><span class="cip atentie"><b>23:08</b>1.240 de oameni pleacă spre bar</span><span class="cip bine"><b>23:10</b>Sunetul revine, publicul se întoarce</span><span class="cip neutru"><b>23:12</b>Votantul norocos: cod la merch</span>
+      <span class="cip bine"><b>23:01</b>Shelly a aprobat: Food 1 apare pe ecrane</span><span class="cip atentie"><b>23:02</b>Food 2: coada scade la 19 min</span><span class="cip bine"><b>23:03</b>Intrarea Nord: a doua poartă deschisă</span><span class="cip neutru"><b>23:04</b>412 voturi pentru „Nu mă lași”</span><span class="cip bine"><b>23:05</b>Energia sălii urcă la 86/100</span><span class="cip atentie"><b>23:07</b>Pică sunetul la scena principală</span><span class="cip atentie"><b>23:08</b>1.240 de oameni pleacă spre bar</span><span class="cip bine"><b>23:10</b>Sunetul revine, publicul se întoarce</span><span class="cip neutru"><b>23:12</b>Votantul norocos: cod la merch</span>
     </div>
   </div>
 
@@ -677,9 +702,9 @@ footer a:hover{color:var(--text)}
         <figure class="card hm" aria-label="Harta densității pe zone între 22:45 și 23:30: la 23:07 pică sunetul și rândul Spre bar se aprinde">
           <div class="hm-cap"><p class="hm-t">Ce au văzut camerele · 22:45–23:30</p><span class="pastila">date demo</span></div>
           <div class="hm-cifre">
-            <div><p>Au plecat spre bar după 23:07</p><b class="atentie">1.240</b><small>în 5 minute</small></div>
+            <div><p>Au plecat spre bar după 23:07</p><b class="atentie" data-count="1240">1.240</b><small>în 5 minute</small></div>
             <div><p>Densitate maximă</p><b>4,5 / m²</b><small>Scena principală, 23:06</small></div>
-            <div><p>S-au întors la scenă</p><b class="bine">980</b><small>până la 23:24</small></div>
+            <div><p>S-au întors la scenă</p><b class="bine" data-count="980">980</b><small>până la 23:24</small></div>
           </div>
           <div class="hm-grila">
             <div class="hm-r"><span>Scena principală</span><div class="hm-c"><i style="--a:0.53"></i><i style="--a:0.59"></i><i style="--a:0.64"></i><i style="--a:0.70"></i><i style="--a:0.75"></i><i style="--a:0.80"></i><i style="--a:0.83"></i><i style="--a:0.83"></i><i style="--a:0.66"></i><i style="--a:0.56"></i><i style="--a:0.53"></i><i style="--a:0.58"></i><i style="--a:0.64"></i><i style="--a:0.70"></i><i style="--a:0.73"></i><i style="--a:0.75"></i></div></div>
@@ -706,9 +731,9 @@ footer a:hover{color:var(--text)}
         <div class="pm-bara"><span class="titlu">QUP · Panoul lui Shelly</span><span class="ora">23:01</span><span class="pastila">date demo</span></div>
         <div class="pm-cifre">
           <div class="mc"><p>În festival acum</p><b>17.050</b><small>în 7 zone</small></div>
-          <div class="mc"><p>Intrați în ultima oră</p><b>2.650</b><small>mai ales la Intrarea Nord</small></div>
+          <div class="mc"><p>Intrați în ultima oră</p><b data-count="2650">2.650</b><small>mai ales la Intrarea Nord</small></div>
           <div class="mc"><p>Coada maximă</p><b class="atentie">23 min</b><small>Food 2 · peste prag</small></div>
-          <div class="mc"><p>Energia sălii</p><b>83<span class="din">/100</span></b><small class="trend"><span class="viu" aria-hidden="true"></span>↑ +6 în 5 min</small></div>
+          <div class="mc"><p>Energia sălii <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></p><b>83<span class="din">/100</span></b><small class="trend"><span class="viu" aria-hidden="true"></span>↑ +6 în 5 min</small></div>
         </div>
         <p class="pm-t"><span class="viu" aria-hidden="true"></span>Agentul propune, Shelly aprobă</p>
         <div class="pm-props">
@@ -791,10 +816,10 @@ footer a:hover{color:var(--text)}
         <figure class="card rp" aria-label="Raportul după concert pentru Mara Vest">
           <div class="pm-bara"><span class="titlu">Raport · Mara Vest</span><span class="ora">22:45–23:58 · Scena principală</span><span class="pastila">date demo</span></div>
           <div class="rp-mari">
-            <div><p>Vârf de public</p><b>14.450</b><small>la 23:55</small></div>
+            <div><p>Vârf de public</p><b data-count="14450">14.450</b><small>la 23:55</small></div>
             <div><p>Au rămas până la final</p><b>91%</b><small>13.150 de oameni</small></div>
             <div><p>Energie medie</p><b>82<span class="din">/100</span></b><small>vârf la „Vara asta”</small></div>
-            <div><p>Fani noi</p><b class="bine">640</b><small>„anunță-mă”, de la 16 ani</small></div>
+            <div><p>Fani noi</p><b class="bine" data-count="640">640</b><small>„anunță-mă”, de la 16 ani</small></div>
           </div>
           <div class="rp-graf-loc">
             <p class="rp-t">Publicul în fața scenei, minut cu minut</p>
@@ -969,6 +994,7 @@ footer a:hover{color:var(--text)}
   linkuri.forEach(a => { const s = document.querySelector(a.getAttribute("href")); if (s) io.observe(s); });
 
   // Lumina după mouse: punctele din erou și cardurile
+  document.querySelectorAll(".card").forEach(c => c.classList.add("lumina"));
   if (fin && misca) {
     const hero = document.querySelector(".hero");
     hero.addEventListener("pointermove", e => {
@@ -1082,6 +1108,46 @@ footer a:hover{color:var(--text)}
     });
   }
   deseneazaVot();
+
+
+  // Mulțimea din erou: puncte care se leagănă pe ritm (~124 BPM) și se luminează sub mouse
+  (() => {
+    const cv = document.querySelector(".multime"), hero = document.querySelector(".hero");
+    if (!cv) return;
+    const cx = cv.getContext("2d");
+    let W = 0, H = 0, dpr = 1, pct = [], mx = -999, my = -999, vede = true, t0 = performance.now();
+    const pas = 26;
+    const masoara = () => {
+      const r = hero.getBoundingClientRect();
+      dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height;
+      cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pct = [];
+      for (let y = H * .35; y < H; y += pas) for (let x = pas / 2; x < W; x += pas) {
+        const k = (y - H * .35) / (H * .65);
+        pct.push({ x: x + (Math.random() - .5) * 8, y, k, f: Math.random() * Math.PI * 2, cald: Math.random() < .05 });
+      }
+    };
+    const deseneaza = acum => {
+      const t = (acum - t0) / 1000, bataie = t * 2 * Math.PI * (124 / 60);
+      cx.clearRect(0, 0, W, H);
+      for (const p of pct) {
+        const sus = Math.max(0, Math.sin(bataie + p.x * .012 + p.f * .3)) * (2 + p.k * 5);
+        const d = Math.hypot(p.x - mx, p.y - my), aproape = Math.max(0, 1 - d / 240);
+        const a = .07 + p.k * .16 + aproape * .55;
+        cx.fillStyle = p.cald ? `rgba(251,146,60,${Math.min(1, a + .15)})` : `rgba(244,244,246,${a})`;
+        const r = 1.1 + p.k * .9 + aproape * 1.4;
+        cx.beginPath(); cx.arc(p.x, p.y - sus - aproape * 6, r, 0, 7); cx.fill();
+      }
+    };
+    masoara();
+    addEventListener("resize", () => { masoara(); if (!misca) deseneaza(t0); });
+    if (fin) hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
+    hero.addEventListener("pointerleave", () => { mx = my = -999; });
+    if (!misca) { deseneaza(t0); return; }
+    new IntersectionObserver(es => { vede = es[0].isIntersecting; if (vede) requestAnimationFrame(bucla); }).observe(hero);
+    const bucla = acum => { if (!vede || document.hidden) return; deseneaza(acum); requestAnimationFrame(bucla); };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && vede) requestAnimationFrame(bucla); });
+  })();
 
   // Numărătorile din cifre: pornesc o dată, când cardul intră în ecran
   const numara = el => {
