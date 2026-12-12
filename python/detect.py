@@ -21,6 +21,8 @@ Exemple:
 import argparse
 import json
 import os
+import subprocess
+import sys
 import time
 from collections import deque
 
@@ -163,6 +165,7 @@ def main():
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
     ap.add_argument("--no-preview", action="store_true", help="fără fereastra OpenCV (pagina web arată imaginea)")
+    ap.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
 
     source = int(args.source) if args.source.isdigit() else args.source
@@ -185,6 +188,13 @@ def main():
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(source, str) else 0
     read_in_clip = 0
     history = deque(maxlen=180)
+    try:  # după o repornire, păstrăm graficul ultimelor minute
+        with open(out_json, encoding="utf-8") as f:
+            prev = json.load(f)
+        if time.time() - prev.get("timestamp", 0) < 60:
+            history.extend(prev.get("history", []))
+    except Exception:
+        pass
     last_write, frames, t0 = 0.0, 0, time.time()
     while True:
         if total > 10 and read_in_clip >= total - 5:
@@ -246,5 +256,24 @@ def main():
     cv2.destroyAllWindows()
 
 
+def supervise():
+    """Pornește analiza ca proces separat și o repornește dacă se oprește (unele video-uri opresc OpenCV fără eroare)."""
+    cmd = [sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--child"]
+    while True:
+        started = time.time()
+        try:
+            code = subprocess.call(cmd)
+        except KeyboardInterrupt:
+            return
+        print(f"Analiza s-a oprit (cod {code}). O repornesc...", flush=True)
+        if time.time() - started < 3:
+            time.sleep(3)  # dacă moare imediat, nu o repornim în buclă rapidă
+
+
 if __name__ == "__main__":
-    main()
+    if "--child" in sys.argv or "--no-supervise" in sys.argv:
+        if "--no-supervise" in sys.argv:
+            sys.argv.remove("--no-supervise")
+        main()
+    else:
+        supervise()

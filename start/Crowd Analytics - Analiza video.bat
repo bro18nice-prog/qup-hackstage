@@ -20,7 +20,7 @@ if exist "python\video\sursa.txt" set /p SRC=<"python\video\sursa.txt"
 echo Sursa video: %SRC%
 rem Opreste o analiza pornita inainte, ca sa nu scrie doua deodata.
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*detect.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
-rem Analiza ruleaza intr-o fereastra minimizata si porneste singura din nou daca se opreste.
-start "Crowd Analytics - detectie" /min cmd /c "for /l %%i in (0,0,1) do %PY% python\detect.py --source "%SRC%" --no-preview"
+rem Analiza ruleaza intr-o fereastra minimizata si se reporneste singura daca se opreste.
+start "Crowd Analytics - detectie" /min %PY% python\detect.py --source "%SRC%" --no-preview
 timeout /t 3 /nobreak >nul
 start "" "http://localhost:5173/video.html"
