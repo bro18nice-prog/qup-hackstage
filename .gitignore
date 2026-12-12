@@ -21,3 +21,4 @@ python/cameras.local.json
 *.avi
 *.webm
 !python/video/*.mp4
+python/models/

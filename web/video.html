@@ -251,7 +251,7 @@
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
         $('source').textContent = cur && multi ? cur.name : (data.source || '');
-        $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Numărare (OpenCV)', densitate: 'Estimare de mulțime', fete: 'Live · fețele acoperite', hog: 'Detector OpenCV (HOG)' })[cur?.detector || data.detector] || data.detector;
+        $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Numărare (OpenCV)', densitate: 'Estimare de mulțime', fete: 'Live · fețele acoperite', persoane: 'Live · oameni din orice unghi', hog: 'Detector OpenCV (HOG)' })[cur?.detector || data.detector] || data.detector;
         cifra($('kNow'), data.detected);
         cifra($('kFps'), data.fps);
         const zs = Object.entries(data.zones || {});
@@ -296,7 +296,7 @@
     let liveBusy = false;
     setInterval(() => {
       const cam = (last?.cameras || []).find((c) => c.id === selected);
-      if (!cam || cam.detector !== 'fete' || liveBusy) return;
+      if (!cam || !['fete', 'persoane'].includes(cam.detector) || liveBusy) return;
       liveBusy = true;
       const img = new Image();
       img.onload = () => { $('frame').src = img.src; liveBusy = false; };

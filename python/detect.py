@@ -80,6 +80,15 @@ class Detector:
                     raise SystemExit(f"YOLO nu merge: {e}")
                 self.kind = "hog"
         self.boxes = []  # fețele găsite (doar pentru "fete"), ca să fie acoperite în imagine
+        if self.kind == "persoane":
+            self.net = load_ssd()
+            if self.net is None:  # fără rețea (nu s-a putut descărca): rămânem la fețe + cap și umeri
+                self.kind = "fete"
+            else:
+                base = getattr(getattr(cv2, "data", None), "haarcascades", "")
+                fp = os.path.join(base, "haarcascade_frontalface_default.xml")
+                self.faces = cv2.CascadeClassifier(fp) if base and os.path.exists(fp) else None
+                return
         if self.kind == "fete":
             base = getattr(getattr(cv2, "data", None), "haarcascades", "")
             path = os.path.join(base, "haarcascade_frontalface_default.xml")
@@ -105,6 +114,8 @@ class Detector:
         if self.kind == "yolo":
             result = self.yolo(frame, classes=[0], conf=self.conf, verbose=False)[0]
             return [(float((b[0] + b[2]) / 2), float(b[3])) for b in result.boxes.xyxy.cpu().numpy()]
+        if self.kind == "persoane":
+            return self.feet_ssd(frame)
         if self.kind == "fete":
             return self.feet_faces(frame)
         if self.kind == "sus":
@@ -171,6 +182,36 @@ class Detector:
             pts.extend((float(cx) / s, float(cy) / s) for cx, cy in centers)
         return pts
 
+
+    def feet_ssd(self, frame):
+        """Oameni întregi sau pe jumătate, din față, din spate sau din profil (rețea MobileNet-SSD).
+        Pentru imagine acoperim capul fiecăruia (partea de sus a casetei) și orice față găsită."""
+        h, w = frame.shape[:2]
+        blob = cv2.dnn.blobFromImage(cv2.resize(frame, (300, 300)), 0.007843, (300, 300), 127.5)
+        self.net.setInput(blob)
+        out = self.net.forward()[0, 0]
+        pts, boxes, kept = [], [], []
+        for det in out:
+            if int(det[1]) != 15 or det[2] < self.conf:  # 15 = persoană
+                continue
+            x0, y0, x1, y1 = det[3] * w, det[4] * h, det[5] * w, det[6] * h
+            x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
+            if x1 - x0 < 10 or y1 - y0 < 10:
+                continue
+            if any(iou((x0, y0, x1, y1), k) > 0.5 for k in kept):
+                continue
+            kept.append((x0, y0, x1, y1))
+            bw, bh = x1 - x0, y1 - y0
+            pts.append(((x0 + x1) / 2, y0 + bh * 0.3))
+            hh = min(bh * 0.4, bw * 0.9)  # capul: sus, la mijloc
+            boxes.append((x0 + bw * 0.2, y0, bw * 0.6, hh))
+        if self.faces is not None and not self.faces.empty():
+            s = 480 / w
+            g = cv2.equalizeHist(cv2.cvtColor(cv2.resize(frame, (480, int(h * s))), cv2.COLOR_BGR2GRAY))
+            for x, y, fw, fh in self.faces.detectMultiScale(g, 1.15, 5, minSize=(24, 24)):
+                boxes.append((x / s, y / s, fw / s, fh / s))
+        self.boxes = boxes
+        return pts
 
     def feet_faces(self, frame):
         """Camera laptopului (demo live): oamenii după față SAU după cap și umeri (și cu spatele).
@@ -268,6 +309,43 @@ class Detector:
             cv2.fillPoly(self._roi, [np.array([[int(x * w), int(y * h)] for x, y in poly], np.int32)], 255)
         return self._roi
 
+SSD_URLS = {
+    "deploy.prototxt": "https://raw.githubusercontent.com/chuanqi305/MobileNet-SSD/master/deploy.prototxt",
+    "mobilenet_iter_73000.caffemodel": "https://github.com/chuanqi305/MobileNet-SSD/raw/master/mobilenet_iter_73000.caffemodel",
+}
+
+
+def load_ssd():
+    """Rețeaua MobileNet-SSD (≈23 MB), descărcată o singură dată în python/models."""
+    folder = os.path.join(HERE, "models")
+    os.makedirs(folder, exist_ok=True)
+    paths = {}
+    for name, url in SSD_URLS.items():
+        path = os.path.join(folder, name)
+        if not os.path.exists(path) or os.path.getsize(path) < 1000:
+            try:
+                import urllib.request
+                print(f"Descarc {name} (o singură dată)...", flush=True)
+                tmp = path + ".part"
+                urllib.request.urlretrieve(url, tmp)
+                os.replace(tmp, path)
+            except Exception as e:
+                print(f"Nu am putut descărca {name}: {e}. Folosesc detectorul de fețe.", flush=True)
+                return None
+        paths[name] = path
+    try:
+        return cv2.dnn.readNetFromCaffe(paths["deploy.prototxt"], paths["mobilenet_iter_73000.caffemodel"])
+    except cv2.error as e:
+        print(f"Rețeaua nu se poate încărca: {e}. Folosesc detectorul de fețe.", flush=True)
+        return None
+
+
+def iou(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])); iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    return inter / max(1e-6, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
+
+
 def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None, boxes=None):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
@@ -341,6 +419,11 @@ class Camera:
         else:
             self.cap = cv2.VideoCapture(self.source)
         self.mirror = bool(zcfg.get("mirror"))
+        if isinstance(self.source, int):  # camera laptopului: imagine mai mare și mai clară, cu întârziere mică
+            self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+            self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         if not self.cap.isOpened():
             raise RuntimeError(f"Nu pot deschide sursa: {source}")
         self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
@@ -384,21 +467,22 @@ class Camera:
         self.frames += 1
         if self.mirror:
             frame = cv2.flip(frame, 1)  # camera laptopului: ca într-o oglindă
-        self.frame = frame
-        self.feet, self.dots, self.heat, self.boxes = [], [], None, []
+        feet, dots, heat, boxes = [], [], None, []
         for det, show in self.regions:
             pts = det.feet(frame)
-            self.feet += pts
-            self.boxes += getattr(det, "boxes", [])
+            feet += pts
+            boxes += getattr(det, "boxes", [])
             if show == "dots":
-                self.dots += pts
+                dots += pts
             elif det.heat is not None:
-                self.heat = det.heat if self.heat is None else cv2.bitwise_or(self.heat, det.heat)
-        self.counts = {z["key"]: 0 for z in self.zones}
-        for p in self.feet:
+                heat = det.heat if heat is None else cv2.bitwise_or(heat, det.heat)
+        counts = {z["key"]: 0 for z in self.zones}
+        for p in feet:
             for z in self.zones:
                 if cv2.pointPolygonTest(z["pts"], p, False) >= 0:
-                    self.counts[z["key"]] += 1
+                    counts[z["key"]] += 1
+        # totul deodată, ca firul care scrie pagina să nu vadă o stare pe jumătate
+        self.frame, self.feet, self.dots, self.heat, self.boxes, self.counts = frame, feet, dots, heat, boxes, counts
         return True
 
 
@@ -438,7 +522,7 @@ def main():
     ap.add_argument("--source", help="fișier video sau index de cameră (0, 1, ...)")
     ap.add_argument("--cameras", help="fișier JSON cu mai multe camere (vezi python/cameras.json)")
     ap.add_argument("--zones", default=os.path.join(HERE, "zones.json"))
-    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate", "fete"])
+    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate", "fete", "persoane"])
     ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
@@ -466,22 +550,30 @@ def main():
         c.step()
     live = [c for c in cams if isinstance(c.source, int)]
     rest = [c for c in cams if not isinstance(c.source, int)]
-    turn, last_live = 0, 0.0
-    while True:
-        # Camera live (laptopul) e citită la fiecare pas, ca imaginea ei să fie fluidă;
-        # clipurile înregistrate se iau pe rând, câte unul pe pas.
-        alive = [c for c in live if c.step()]
-        if rest:
-            c = rest[turn % len(rest)]; turn += 1
-            if c.step() or c.frame is not None: alive.append(c)
-        if not alive:
-            break
-        if live and time.time() - last_live >= 0.12:
-            last_live = time.time()
-            for c in live:
+
+    def live_loop(c):
+        """Camera laptopului merge pe firul ei: imaginea se actualizează des, oricât de grele sunt clipurile."""
+        import threading
+        last = 0.0
+        while True:
+            if not c.step():
+                time.sleep(0.05); continue
+            if time.time() - last >= 0.1:
+                last = time.time()
                 write_atomic_jpg(os.path.join(WEB_DATA, f"cam_{c.id}.jpg"),
                                  privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur,
                                                enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
+    import threading
+    for c in live:
+        threading.Thread(target=live_loop, args=(c,), daemon=True).start()
+    turn = 0
+    while True:
+        # clipurile înregistrate se iau pe rând, câte unul pe pas
+        if rest:
+            c = rest[turn % len(rest)]; turn += 1
+            c.step()
+        else:
+            time.sleep(0.05)
 
         now = time.time()
         if now - last_write >= args.every:
@@ -509,7 +601,8 @@ def main():
             cameras = []
             for c in cams:
                 jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
+                if not isinstance(c.source, int):  # camera live își scrie singură imaginea, pe firul ei
+                  write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1), "detector": c.det.kind,
                                 "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
                                 "frame": f"data/{jpg}"})
