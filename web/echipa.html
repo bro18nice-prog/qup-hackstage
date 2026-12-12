@@ -217,9 +217,14 @@
     .lat { padding: 20px 16px; gap: 16px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
     .lat .who { padding: 0 8px; }
     .lat-nav { display: grid; gap: 2px; }
-    .lat-b { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .2s var(--out, ease), color .2s var(--out, ease); }
-    @media (hover: hover) and (pointer: fine) { .lat-b:hover { background: var(--card-2, #1f1f24); color: var(--n-ink); } }
-    .lat-b[aria-current] { background: var(--card-2, #1f1f24); color: var(--n-ink); box-shadow: inset 3px 0 0 var(--n-ink); }
+    .lat-b { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .15s var(--out, ease), color .15s var(--out, ease); }
+    .lat-b { color: var(--n-dim); }
+    .lat-b[aria-current] { background: rgba(255, 255, 255, .06); color: var(--n-ink); }
+    /* Hover: un singur buton aprins (fundal mai deschis); cât ții mouse-ul pe meniu, cel marcat se stinge. */
+    @media (hover: hover) and (pointer: fine) {
+      .lat-b:hover { background: rgba(255, 255, 255, .12); color: var(--n-ink); }
+      .lat-nav:hover .lat-b[aria-current]:not(:hover) { background: none; color: var(--n-dim); }
+    }
     .lat-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: -2px; }
     .layout section[id], .layout .card[id] { scroll-margin-top: 24px; }
     #lat .n .up { color: var(--n-good-ink); } #lat .n .dn { color: var(--n-bad-ink); } #lat .n b { font-weight: 600; }

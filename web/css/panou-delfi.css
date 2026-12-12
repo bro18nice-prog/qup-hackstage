@@ -234,8 +234,12 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 .delfi .lat-nav { display: grid; gap: 2px; }
 .delfi .lat-g { padding: 12px 12px 4px; font-size: 14px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--n-faint); }
 .delfi .lat-b { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--n-dim); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .2s var(--ease), color .2s var(--ease); }
-@media (hover: hover) and (pointer: fine) { .delfi .lat-b:hover { background: var(--n-card-2); color: var(--n-ink); } }
-.delfi .lat-b[aria-current] { background: var(--n-card-2); color: var(--n-ink); box-shadow: inset 3px 0 0 var(--n-ink); }
+.delfi .lat-b[aria-current] { background: rgba(255, 255, 255, .06); color: var(--n-ink); }
+/* Hover: un singur buton aprins (fundal mai deschis); cât ții mouse-ul pe meniu, cel marcat se stinge. */
+@media (hover: hover) and (pointer: fine) {
+  .delfi .lat-b:hover { background: rgba(255, 255, 255, .12); color: var(--n-ink); }
+  .delfi .lat-nav:hover .lat-b[aria-current]:not(:hover) { background: none; color: var(--n-dim); }
+}
 .delfi .lat-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: -2px; }
 /* Cifrele mari ale festivalului: plăci ca cele de sus, cu ▲/▼ dedesubt. */
 .delfi .bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr)); gap: 12px; }
