@@ -6,6 +6,7 @@
   <title>Analiză pe video · Crowd Analytics</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/miscare.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
     .vgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
     @media (max-width: 1000px) { .vgrid { grid-template-columns: 1fr; } }
@@ -23,24 +24,47 @@
     .help { font-size: 14px; line-height: 1.7; }
     .help code { background: var(--panel); padding: 2px 6px; border-radius: 6px; }
     .help p + p { margin-top: 8px; }
-    .open-local { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--violet); color: #0b0820; font-weight: 600; text-decoration: none; }
+    .open-local { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; text-decoration: none; }
     .open-local:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { .frame .rec::before { animation: none; } }
 
-    /* Mișcarea Delfi (css/miscare.css): lumină violet pe carduri, zonele aglomerate în culoarea alertei. */
-    :root { --mx-glow: 167, 139, 250; }
+    /* Mișcarea Delfi (css/miscare.css): lumina e roz din tema Noapte, zonele aglomerate în culoarea alertei. */
     .kpi .value { font-variant-numeric: tabular-nums; }
-    .kpi.plin { --mx-glow: 255, 84, 112; border-color: rgba(255, 84, 112, .45); }
+    .kpi.plin { --mx-glow: 248, 113, 113; border-color: rgba(248, 113, 113, .5); background: var(--n-bad-bg); }
     .kpi.plin .value { color: var(--red); }
-    .kpi.cald { --mx-glow: 255, 181, 71; }
+    .kpi.cald { --mx-glow: 251, 191, 36; border-color: rgba(251, 191, 36, .45); }
     .zone { border-radius: 10px; padding: 10px 8px; margin: 0 -8px; }
     .zone strong { font-variant-numeric: tabular-nums; }
     /* Barele zonelor: transform în loc de lățime (fără relayout), culoarea trece lin. */
-    #zones .fill { width: 100%; transform: scaleX(0); transition: transform .7s var(--mx-ease), background-color .4s var(--mx-ease); }
+    #zones .fill { width: 100%; transform-origin: left center; transform: scaleX(0); transition: transform .7s var(--mx-ease), background-color .4s var(--mx-ease); }
     @media (prefers-reduced-motion: reduce) { #zones .fill { transition: none; } }
+    /* Tema Noapte (css/tema-noapte.css): variabilele din css/style.css trec pe paleta comună; fără violet. */
+    body.noapte { --bg: var(--n-bg); --panel: var(--n-card); --panel-2: var(--n-card); --line: var(--n-line); --text: var(--n-ink); --muted: var(--n-dim); --violet: var(--n-acc); --green: var(--n-good); --amber: var(--n-warn); --red: var(--n-bad); }
+    .top { border-bottom-color: var(--n-line); }
+    .logo { background: var(--n-acc); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+    .privacy { color: var(--n-good); border-color: rgba(74, 222, 128, .35); }
+    .card { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 16px; }
+    .card h3 { color: var(--n-ink); }
+    .kpi { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 12px 16px; }
+    .kpi .value { color: var(--n-ink); font-size: 28px; }
+    .kpi .label, .kpi .sub { color: var(--n-dim); }
+    /* Imaginea camerei pe negru curat; eticheta detectorului neutră, LIVE în roșu (stare, nu accent). */
+    .frame { background: #000; border: 1px solid var(--n-line); }
+    .frame .tag { background: rgba(9, 9, 11, .78); color: var(--n-ink); border: 1px solid var(--n-line-2); text-transform: none; }
+    .frame .rec { background: #b4232f; color: #fff; }
+    .zone { border-bottom-color: var(--n-line); }
+    .zone-top { color: var(--n-dim); }
+    .zone-top .n { color: var(--n-ink); }
+    .zone-top strong { color: var(--n-ink); }
+    .track { height: 8px; background: var(--n-card-2); }
+    .legend { color: var(--n-dim); }
+    .legend i { height: 4px; }
+    .help code { background: var(--n-card-2); border: 1px solid var(--n-line); color: var(--n-ink); }
+    .open-local { color: var(--n-acc-ink); border-radius: 12px; }
+    .open-local:focus-visible { outline: 2px solid var(--n-ink); outline-offset: 2px; }
   </style>
 </head>
-<body>
+<body class="noapte">
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true"></div>
@@ -79,9 +103,9 @@
       </div>
       <div style="display:grid;gap:16px;align-content:start">
         <div class="kpis">
-          <div class="kpi stral mx-apare"><div class="label">Persoane detectate acum</div><div class="value" id="kNow">–</div><div class="sub">în tot cadrul</div></div>
+          <div class="kpi stral mx-apare"><div class="label">Persoane detectate acum</div><div class="value n-cifra" id="kNow">–</div><div class="sub">în tot cadrul</div></div>
           <div class="kpi stral mx-apare"><div class="label">Cea mai plină zonă</div><div class="value" id="kTop">–</div><div class="sub" id="kTopSub">–</div></div>
-          <div class="kpi stral mx-apare"><div class="label">Vârf în ultimele 3 min</div><div class="value" id="kPeak">–</div><div class="sub" id="kPeakSub">persoane în cadru</div></div>
+          <div class="kpi stral mx-apare"><div class="label">Vârf în ultimele 3 min</div><div class="value n-cifra" id="kPeak">–</div><div class="sub" id="kPeakSub">persoane în cadru</div></div>
           <div class="kpi stral mx-apare"><div class="label">Viteză de analiză</div><div class="value" id="kFps">–</div><div class="sub">cadre pe secundă</div></div>
         </div>
         <div class="card stral mx-apare">
@@ -92,7 +116,7 @@
           <h3>Analiza video rulează pe laptopul de demo</h3>
           <div class="help">
             <p>Imaginea nu pleacă din laptop, deci pe adresa online nu are ce să apară. Pe laptop: pornește scurtătura <strong>Crowd Analytics - Analiza video</strong>, apoi deschide pagina locală.</p>
-            <p><a class="open-local raza" href="http://localhost:5173/video.html">Deschide pe laptop (localhost:5173) →</a></p>
+            <p><a class="open-local n-btn raza" href="http://localhost:5173/video.html">Deschide pe laptop (localhost:5173) →</a></p>
           </div>
         </div>
         <div class="card stral mx-apare" id="help" hidden>
@@ -127,8 +151,10 @@
     }
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const COLORS = ['#a78bfa', '#2ee6a6', '#ffb547', '#ff8050', '#60a5fa', '#f472b6'];
-    const heat = (d) => (d == null ? '#a78bfa' : d > 2.5 ? '#ff5470' : d > 1.5 ? '#ffb547' : '#2ee6a6');
+    // Zonele în ordine fixă (paleta verificată pe fundal închis: daltonism + contrast).
+    const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#ff4fa3', '#0aac23'];
+    // Barele: gri pentru context, roz pentru zona cea mai plină, galben/roșu doar la aglomerare.
+    const heat = (d, top) => (d > 2.5 ? '#f87171' : d > 1.5 ? '#fbbf24' : top ? '#ff4fa3' : '#5d5d68');
     const chart = $('chart'), ctx = chart.getContext('2d');
     let last = null;
 
@@ -148,7 +174,7 @@
       const max = Math.max(4, ...hist.flatMap((p) => keys.map((k) => p.zones[k] || 0)));
       const pl = 30, pb = 18, y = (v) => h - pb - (v / max) * (h - pb - 8);
       ctx.font = '14px Inter, system-ui, sans-serif';
-      ctx.strokeStyle = 'rgba(148,163,184,.2)'; ctx.fillStyle = 'rgba(203,213,225,.6)';
+      ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#a3a3ad';
       for (let i = 0; i <= 4; i++) { const v = Math.round(max * i / 4); ctx.beginPath(); ctx.moveTo(pl, y(v)); ctx.lineTo(w, y(v)); ctx.stroke(); ctx.fillText(String(v), 4, y(v) + 4); }
       if (hist.length < 2) return;
       const dx = (w - pl) / Math.max(1, hist.length - 1);
@@ -208,8 +234,8 @@
         const keys = Object.keys(data.zones || {});
         $('zones').querySelectorAll('.zone').forEach((row) => { if (!keys.includes(row.dataset.k)) row.remove(); });
         Object.entries(data.zones || {}).forEach(([k, z], i) => {
-          const row = zoneRow(k), c = heat(z.density);
-          row.style.setProperty('--mx-glow', z.density > 2.5 ? '255, 84, 112' : z.density > 1.5 ? '255, 181, 71' : '167, 139, 250');
+          const row = zoneRow(k), c = heat(z.density, z.people === maxPeople && z.people > 0);
+          row.style.setProperty('--mx-glow', z.density > 2.5 ? '248, 113, 113' : z.density > 1.5 ? '251, 191, 36' : '255, 79, 163');
           row.querySelector('.n').textContent = z.name;
           cifra(row.querySelector('strong'), z.people);
           row.querySelector('.d').textContent = z.density != null ? ` · ${String(z.density).replace('.', ',')}/m²` : '';
