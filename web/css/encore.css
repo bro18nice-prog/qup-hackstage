@@ -41,7 +41,8 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .ph-foot { margin-top: auto; font-size: 12px; color: var(--e-dim); line-height: 1.5; }
 .countdown { font-size: 64px; }
 .lights { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; font-family: var(--e-cond); font-weight: 800; font-size: 40px; text-transform: uppercase; color: #000; }
-.lights.on { display: grid; }
+.lights.on { display: grid; text-align: center; padding: 24px; }
+.lights-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; font-family: var(--e-text); font-size: 13px; font-weight: 600; text-transform: none; opacity: .55; }
 
 /* ---------- ecranul de scenă (lat, pentru proiector) ---------- */
 .st { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4vw; align-items: center; padding: 5vh 5vw; }

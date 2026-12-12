@@ -36,7 +36,7 @@
         <button id="start" class="go big-go">Pornește encore-ul</button>
         <button id="stop">Oprește votul</button>
         <button id="reveal" class="go">Dezvăluie</button>
-        <button id="lights">Lumini acum</button>
+        <select id="pattern" aria-label="Efectul luminilor"><option value="val">Val (sclipiri)</option><option value="pulse">Puls lent</option><option value="win">Câștigătorul</option></select><button id="lights">Lumini acum</button>
       </div>
       <div class="live" id="live"></div>
     </section>
@@ -115,7 +115,7 @@
     $('start').onclick = () => act('porneste', { seconds: +$('secs').value || undefined });
     $('stop').onclick = () => act('opreste');
     $('reveal').onclick = () => act('dezvaluie');
-    $('lights').onclick = () => act('lumini');
+    $('lights').onclick = () => act('lumini', { pattern: $('pattern').value });
     $('sim').onclick = () => act('simuleaza', { n: 200 });
     $('reset').onclick = () => { if (confirm('Resetez runda și voturile de encore?')) act('reset'); };
     $('planB').onclick = () => {

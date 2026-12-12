@@ -19,7 +19,7 @@
   <div class="lights" id="lights" aria-hidden="true"></div>
 
   <script type="module">
-    import { createLink, createOutbox, phaseOf } from './js/encore/link.js';
+    import { createLink, createOutbox, phaseOf, deviceId } from './js/encore/link.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const MINE = 'qup-encore-mine';
@@ -42,7 +42,8 @@
         if (!on && lock) { await lock.release(); lock = null; }
       } catch { /* refuzat: rămâne textul de mai jos */ }
     }
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+    // Telefonul eliberează Wake Lock când pagina e ascunsă: îl cerem din nou la revenire.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (lock === null && (state?.phase === 'vot' || state?.lights)) keepAwake(true); render(); } });
 
     function updateNet() {
       const p = outbox.pending();
@@ -158,24 +159,50 @@
       runLights();
     }
 
-    // Luminile: pornesc toate odată (ora serverului), max 3 schimbări/s, se opresc singure la 30 s.
-    let lightTimer = null;
+    // Luminile: pornesc toate odată (ora serverului), cu 4 s de numărătoare „ridică telefonul”.
+    // Maximum 3 schimbări bruște pe secundă (crize fotosensibile), oprire singură la 30 s,
+    // verde fix pentru cine cere mișcare redusă, iar o atingere le oprește pe telefonul tău.
+    const LEN = 30000, PRE = 4000;
+    const seed = [...deviceId()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const waveOff = (seed % 1000) / 1000 * 2000; // fiecare telefon pornește valul în alt moment
+    let lightTimer = null, lightKey = null, stoppedKey = null;
+    function lightColor(L, t, still) {
+      if (still) return { bg: '#00ff00', text: L.pattern === 'win' ? (state?.winner || '') : '' };
+      if (L.pattern === 'win') {
+        if (t < 12000) return { bg: Math.floor(t / 400) % 2 ? '#00ff00' : '#ffffff', text: state?.winner || '' }; // 2,5 schimbări/s
+        return { bg: '#00ff00', text: state?.winner || '' };
+      }
+      if (L.pattern === 'pulse') { // respirație lentă: fără schimbări bruște
+        const k = 0.5 + 0.5 * Math.sin(t / 2000 * Math.PI * 2);
+        return { bg: `rgb(0, ${Math.round(30 + 225 * k)}, 0)`, text: '' };
+      }
+      // „val”: aprins 0,7 s din fiecare 2 s, în alt moment pe fiecare telefon (1 schimbare/s)
+      return { bg: ((t + waveOff) % 2000) < 700 ? '#00ff00' : '#000000', text: '' };
+    }
     function runLights() {
       const L = state?.lights;
       const el = $('lights');
-      if (!L) { el.classList.remove('on'); return; }
-      const t = now() - L.startAt;
-      if (t < 0 || t > 30000) { el.classList.remove('on'); return; }
-      if (lightTimer) return;
+      const key = L ? L.pattern + ':' + L.startAt : null;
+      const t = L ? now() - L.startAt : 0;
+      const active = L && key !== stoppedKey && t > -PRE && t < LEN;
+      if (!active) { if (lightTimer) { clearInterval(lightTimer); lightTimer = null; } el.classList.remove('on'); lightKey = null; return; }
+      if (lightTimer && lightKey === key) return;
+      if (lightTimer) clearInterval(lightTimer);
+      lightKey = key;
+      keepAwake(true);
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       el.classList.add('on');
-      lightTimer = setInterval(() => {
-        const t2 = now() - L.startAt;
-        if (t2 > 30000 || !state?.lights) { clearInterval(lightTimer); lightTimer = null; el.classList.remove('on'); return; }
-        const beat = Math.floor(t2 / 400) % 2; // 2,5 schimbări pe secundă
-        el.style.background = still ? '#00ff00' : (beat ? '#00ff00' : '#ffffff');
-        el.textContent = state.winner || '';
-      }, 100);
+      el.onclick = () => { stoppedKey = key; runLights(); };
+      const tick = () => {
+        const L2 = state?.lights, t2 = now() - L.startAt;
+        if (!L2 || L2.startAt !== L.startAt || t2 >= LEN || stoppedKey === key) { runLights(); return; }
+        if (t2 < 0) { el.style.background = '#000'; el.style.color = '#00ff00'; el.innerHTML = `<span>Ridică telefonul<br><span style="font-size:3em">${Math.ceil(-t2 / 1000)}</span></span>`; return; }
+        const c = lightColor(L, t2, still);
+        el.style.background = c.bg; el.style.color = '#000';
+        el.innerHTML = `<span>${c.text ? c.text.replace(/[&<>"']/g, '') : ''}</span><small class="lights-hint">Atinge ecranul ca să oprești</small>`;
+      };
+      tick();
+      lightTimer = setInterval(tick, 100);
     }
 
     async function refresh() {
