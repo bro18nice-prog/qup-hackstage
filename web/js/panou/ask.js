@@ -144,7 +144,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
   async function ask(q) {
     const name = route(q);
     // Înainte de primul minut al serii nu există încă cifre simulate (doar sala reală poate avea).
-    if (!fest().now() && name !== 'sala_reala') return { text: 'Seara încă n-a început, deci n-am cifre de arătat. Primele apar după primul minut de la deschiderea porților: pornește ceasul sau sari la 22:50.', din: 'fara-date', used: [] };
+    if (!fest().now() && name !== 'sala_reala') return { text: 'Seara încă n-a început, deci n-am cifre de arătat. Primele apar după primul minut de la deschiderea porților: pornește ceasul sau sari la 23:00.', din: 'fara-date', used: [] };
     if (aiUrl) {
       try {
         const { text, used } = await viaAI(q);

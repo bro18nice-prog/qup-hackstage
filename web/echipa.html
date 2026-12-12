@@ -567,9 +567,9 @@
 
     $('csv').onclick = () => {
       const R = report, enc = renderVote(R);
-      const L = [['Artist', R.st.artist.name], ['Set', `${R.st.at}-${clockOf(R.st.end)}`], ['Varf de public', R.peak], ['Ramasi la final %', R.peak ? Math.round(R.ppl[R.ppl.length - 1] / R.peak * 100) : 0], ['Energia medie', R.st.energyAvg], ['Fani noi', R.st.fans], [],
-        ['#', 'Piesa', 'Ora', 'Energia', 'Oameni la final', 'Schimbare %'], ...R.rows.map((r) => r.later ? [r.k, r.name, r.at, 'urmeaza', '', ''] : [r.k, r.name, r.at, r.energy, r.endPpl, Math.round(r.change * 100)]), [],
-        ['Votul dinainte de set', 'Voturi'], ...enc, [], ['Oras', 'Fani noi'], ...R.cities];
+      const L = [['Artist', R.st.artist.name], ['Set', `${R.st.at}-${clockOf(R.st.end)}`], ['Vârf de public', R.peak], ['Rămași la final %', R.peak ? Math.round(R.ppl[R.ppl.length - 1] / R.peak * 100) : 0], ['Energia medie', R.st.energyAvg], ['Fani noi', R.st.fans], [],
+        ['#', 'Piesa', 'Ora', 'Energia', 'Oameni la final', 'Schimbare %'], ...R.rows.map((r) => r.later ? [r.k, r.name, r.at, 'urmează', '', ''] : [r.k, r.name, r.at, r.energy, r.endPpl, Math.round(r.change * 100)]), [],
+        ['Votul dinainte de set', 'Voturi'], ...enc, [], ['Oraș', 'Fani noi'], ...R.cities];
       const csv = '﻿' + L.map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

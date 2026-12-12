@@ -90,7 +90,6 @@
 
     /* Ecranul „Acum”: cifre, alerte, propuneri, apoi graficele */
     body.delfi #t-acum:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    body.delfi #tiles { order: 1; } body.delfi #alerts { order: 2; } body.delfi #agentBox { order: 3; } body.delfi #t-acum > .grid2 { order: 4; }
 
     /* Alertele: fond de stare pe tot cardul, fără dungă colorată */
     body.delfi .alerts { display: grid; gap: 8px; min-height: 128px; align-content: start; }
@@ -123,7 +122,24 @@
     body.delfi .pcard .btns select { grid-column: 1 / -1; grid-row: 2; }
     body.delfi .pcard .btns .go { padding: 8px 24px !important; }
     body.delfi .pcard select { min-width: 0; width: 100%; padding: 8px 16px !important; }
-    body.delfi #agentBox details summary { font-size: var(--t-sec); color: var(--text-2); cursor: pointer; width: fit-content; }
+    /* Propunerea care apare: urcă 8px și se aprinde (360 ms). Decizia: cardul se face verde sau gri,
+       stă 1,8 s ca să se vadă de la proiector, apoi se stinge și trece în jurnal. */
+    body.delfi .pcard.in { animation: pc-in .36s var(--out) both; }
+    @keyframes pc-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+    body.delfi .pcard.out { animation: pc-out 2.4s linear both; }
+    @keyframes pc-out { 0%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.97); } }
+    body.delfi .pcard.aprobat { border-color: rgba(23, 105, 58, .35); background: linear-gradient(180deg, var(--good-bg), #fff 70%); }
+    body.delfi .pcard.refuzat { background: var(--card-2); }
+    body.delfi .verdict { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; padding: 8px 16px; border-radius: 999px; font-size: var(--t-sec); font-weight: 600; background: var(--card-2); color: var(--ink-2); }
+    body.delfi .aprobat .verdict { background: var(--good); color: #fff; }
+    body.delfi .verdict .ck { width: 18px; height: 18px; flex: none; }
+    body.delfi .verline { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; font-size: var(--t-sec); line-height: 1.45; animation: pc-in .36s var(--out) both; }
+    body.delfi .verline.hit { background: var(--good-bg); color: #0f4a28; }
+    body.delfi .verline.miss { background: var(--warn-bg); color: #5c3b00; }
+    body.delfi .verline .ck { width: 20px; height: 20px; flex: none; padding: 3px; border-radius: 999px; background: var(--good); color: #fff; box-sizing: content-box; }
+    body.delfi #agVer:empty { display: none; }
+    body.delfi #agScore .slow { color: var(--e-warn); font-weight: 500; }
+    body.delfi #agentBox details summary { font-size: var(--t-sec); color: var(--text-2); cursor: pointer; width: fit-content; padding-block: 10px; line-height: 24px; }
     body.delfi #agLog { margin: 12px 0 0; padding-left: 24px; display: grid; gap: 4px; font-size: var(--t-meta); color: var(--ink-2); }
 
     /* Bare orizontale (zone, cozi, răspunsuri) */
@@ -200,7 +216,11 @@
       body.delfi .answer { font-size: 20px; }
       body.delfi #askF { flex-wrap: wrap; } body.delfi #q { flex-basis: 100%; } body.delfi #askF .go { flex: 1; }
     }
-    @media (prefers-reduced-motion: reduce) { body.delfi .badge.real::before { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      body.delfi .badge.real::before { animation: none; }
+      body.delfi .pcard.in, body.delfi .verline { animation: none; }
+      @keyframes pc-out { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+    }
   </style>
 </head>
 <body class="delfi">
@@ -218,21 +238,22 @@
       </nav>
       <div class="ctl" aria-label="Ceasul simulării">
         <select id="speed" aria-label="Viteza"><option value="0">Pauză</option><option value="1" selected>1 min/s</option><option value="3">3 min/s</option><option value="8">8 min/s</option></select>
-        <button id="jump">Sari la 22:50</button>
+        <button id="jump">Sari la 23:00</button>
         <button id="slow">Simulează: Bar 4 cu 1 om</button>
         <button id="reset">Reia (seed 42)</button>
       </div>
     </header>
 
     <section id="t-acum" role="tabpanel">
-      <div class="alerts" id="alerts" aria-live="polite"></div>
+      <div class="grid4" id="tiles" aria-busy="true"><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div></div>
       <div class="ad-card" id="agentBox">
         <div class="head"><h2 id="agTitle" tabindex="-1">Agentul propune, tu aprobi</h2><span id="agScore"></span></div>
         <div class="keywarn" id="agKey" role="status" hidden></div>
         <div class="cards" id="agCards" aria-live="polite"><span class="sk" style="height:60px"></span></div>
+        <div id="agVer" role="status"></div>
         <details><summary>Jurnalul agentului</summary><ol id="agLog"></ol></details>
       </div>
-      <div class="grid4" id="tiles" aria-busy="true"><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div></div>
+      <div class="alerts" id="alerts" aria-live="polite"></div>
       <div class="grid2">
         <div class="ad-card"><div class="head"><h2>Oameni pe zone</h2><span class="badge">SIMULAT</span></div><div class="bars" id="zones"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div><p class="note">Linia = 80% din capacitatea sigură.</p></div>
         <div class="stack">
@@ -285,9 +306,9 @@
     import { createFestival, capacity, HOURS, ASSUMED } from './js/panou/data.js';
     import { createLink } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
-    import { api, adminKey } from './js/encore/backend.js';
+    import { api, adminKey, MODE } from './js/encore/backend.js';
     import { createAsk } from './js/panou/ask.js';
-    import { createAgent, REFUZ_MOTIVE } from './js/panou/agent.js';
+    import { createAgent, REFUZ_MOTIVE, TIP } from './js/panou/agent.js';
     import { ZONES } from './js/config.js';
     import { currentAct, toMinute } from './js/schedule.js';
     import { clock } from './js/metrics.js';
@@ -304,7 +325,7 @@
 
     // Stare goală: ce s-a întâmplat + ce poți face, nu un card gol.
     const empty = (title, text, actions = '') => `<div class="empty"><b>${title}</b><span>${text}</span>${actions ? `<div class="btns">${actions}</div>` : ''}</div>`;
-    const startActions = () => `${speed === 0 ? '<button class="go" data-act="play">Pornește ceasul</button>' : ''}<button data-act="jump">Sari la 22:50</button>`;
+    const startActions = () => `${speed === 0 ? '<button class="go" data-act="play">Pornește ceasul</button>' : ''}<button data-act="jump">Sari la 23:00</button>`;
     // Panoul se redesenează o dată pe secundă: schimbăm HTML-ul doar când diferă și ducem focusul
     // înapoi pe același buton, ca să poți lucra din tastatură fără să pierzi locul.
     const drawn = new WeakMap();
@@ -330,11 +351,14 @@
     const publish = () => {
       const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap });
       if (!api) return;
-      if (!adminKey()) { keyState = 'lipsa'; return; }
-      api.agentPut(snap).then((r) => { keyState = r && r.ok === false ? 'gresita' : null; }).catch(() => { keyState = 'net'; });
+      // Cu Supabase cheia e obligatorie. Serverul de pe laptop primește laptopul și fără cheie.
+      if (!adminKey() && MODE === 'supabase') { keyState = 'lipsa'; return; }
+      api.agentPut(snap).then((r) => { keyState = r && r.ok === false ? (adminKey() ? 'gresita' : 'lipsa') : null; }).catch(() => { keyState = 'net'; });
     };
     const agentTick = () => { const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); publish(); } };
-    const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { publish(); render(); } };
+    // decided[id] = ora reală a deciziei: cardul mai stă 2,4 s cu „Aprobat” / „Refuzat”, apoi trece în jurnal.
+    const decided = {};
+    const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { decided[id] = Date.now(); publish(); render(); setTimeout(render, LEAVE + 20); } };
     if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
     // „Resetează tot” din pagina „Înainte de pitch” (același browser): panoul o ia de la capăt.
     addEventListener('storage', (e) => { if (e.key === 'qup-reset' && e.newValue) $('reset').click(); });
@@ -362,16 +386,28 @@
     pollVotes(); setInterval(pollVotes, 2000);
 
     // ---- ceasul simulării: 1 s real = `speed` minute de festival ----
+    // Cât așteaptă o propunere, ceasul merge de 4 ori mai încet (1 min de festival = 4 s): o propunere
+    // expiră în 10 min de festival, deci juratul are 40 s s-o aprobe de pe telefon, nu 10.
+    const waiting = () => agent.proposals.some((p) => p.status === 'asteapta');
+    const SLOW = 0.25;
     setInterval(() => {
-      acc += speed * f.ticksPerMinute / 4;
+      acc += (speed > 0 && waiting() ? Math.min(speed, SLOW) : speed) * f.ticksPerMinute / 4;
       while (acc >= 1) { f.tick(); acc--; agentTick(); }
     }, 250);
     $('speed').onchange = (e) => { speed = +e.target.value; };
     // Pentru test: ?viteza=0 pornește pe pauză.
     if (['0', '1', '3', '8'].includes(QS.get('viteza'))) { speed = +QS.get('viteza'); $('speed').value = QS.get('viteza'); }
-    $('jump').onclick = () => { f.runTo(toMinute('22:50')); agentTick(); render(); };
+    // Saltul pentru demo: agentul se uită la fiecare minut sărit (jurnalul rămâne întreg). Cu seed 42,
+    // la 23:00 nu e încă nimic de propus; la 23:03–23:05 apar alerta, oferta și mutarea, deci în
+    // 1–3 secunde după salt, sub ochii juriului.
+    const JUMP = toMinute('23:00');
+    const jumpState = () => { const past = f.sim.minute >= JUMP; $('jump').disabled = past; $('jump').title = past ? 'E deja după 23:00. „Reia (seed 42)” o ia de la 20:30.' : ''; };
+    $('jump').onclick = () => {
+      while (f.sim.minute < JUMP) { f.tick(); const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); } }
+      publish(); render();
+    };
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
-    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; render(); };
+    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; for (const o of [seen, decided]) for (const k in o) delete o[k]; verN = 0; verLast = null; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; render(); };
     // Acțiunile din stările goale și din alerte (un singur ascultător, butoanele se redesenează).
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
@@ -429,6 +465,8 @@
       return out.sort((a, b) => b.sev - a.sev).slice(0, 4);
     }
 
+    const seen = {}, LEAVE = 2400;
+    const CHECK = '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const ST = { asteapta: 'așteaptă', aprobat: 'aprobat', refuzat: 'refuzat', expirat: 'expirat', inlocuit: 'înlocuit de una mai mare' };
     const KEY_MSG = {
       lipsa: 'Propunerile se văd doar pe acest laptop: telefonul juriului le primește după ce pui cheia de admin. O pui o dată, în panoul artistului.',
@@ -439,21 +477,43 @@
       swap($('agKey'), keyState ? `<span>${KEY_MSG[keyState]}</span>${keyState !== 'net' ? '<a class="btnlink" href="artist.html" target="_blank">Deschide panoul artistului ↗</a>' : ''}` : '');
       $('agKey').hidden = !keyState;
     }
+    // Ultima predicție verificată stă 12 s sus în cardul agentului: „a nimerit” sau „a ratat”, cu cifrele.
+    let verN = 0, verLast = null;
+    function renderVer() {
+      const v = agent.proposals.filter((p) => p.verificat);
+      if (v.length > verN) { verLast = { p: v[0], t: Date.now() }; } verN = v.length;
+      const on = verLast && Date.now() - verLast.t < 12000, p = on && verLast.p;
+      swap($('agVer'), on ? `<div class="verline ${p.verificat.nimerit ? 'hit' : 'miss'}">${p.verificat.nimerit ? CHECK : ''}<span><b>Predicție verificată: ${p.verificat.nimerit ? 'a nimerit' : 'a ratat'}.</b> ${esc(p.ce)} · prezis ${esc(p.pred.text)}, real ${p.verificat.real}${esc(p.pred.unit)}</span></div>` : '');
+    }
     function renderAgent() {
+      renderVer();
       const sc = agent.score();
-      $('agScore').innerHTML = sc.verificate ? `A nimerit <b class="acc">${sc.nimerite} din ${sc.verificate}</b> predicții` : 'Fiecare propunere se verifică la 10 min după aprobare';
       const pend = agent.proposals.filter((p) => p.status === 'asteapta');
-      const html = pend.length ? pend.map((p) => `<div class="pcard ${p.bani ? '' : 'safe'}">
-          <div class="meta"><span class="badge">${p.bani ? 'Bani' : 'Siguranță'}</span><span>${esc(p.ora)} · expiră în ${Math.max(1, 10 - ((f.now()?.m ?? p.m) - p.m))} min</span></div>
+      $('agScore').innerHTML = (sc.verificate ? `A nimerit <b class="acc">${sc.nimerite} din ${sc.verificate}</b> predicții` : 'Fiecare propunere se verifică la 10 min după aprobare')
+        + (pend.length && speed > SLOW ? ' · <span class="slow">ceasul merge mai încet cât aștepți decizia</span>' : '');
+      // Cele mai vechi primele: o propunere nouă se adaugă la sfârșit și nu mută cardul de sub cursor.
+      // Una tocmai decisă mai stă 2,4 s, cu decizia scrisă pe ea, apoi pleacă.
+      const t = Date.now();
+      const shown = agent.proposals.filter((p) => p.status === 'asteapta' || (decided[p.id] && t - decided[p.id] < LEAVE)).reverse();
+      const html = shown.length ? shown.map((p) => {
+        const done = p.status !== 'asteapta';
+        // Animațiile pornesc de unde au rămas, chiar dacă cardul se redesenează: întârziere negativă.
+        const born = seen[p.id] ??= t;
+        const anim = done ? `style="animation-delay:-${t - decided[p.id]}ms"` : t - born < 600 ? `style="animation-delay:-${t - born}ms"` : '';
+        const cls = done ? `out ${p.status}` : t - born < 600 ? 'in' : '';
+        return `<div class="pcard ${p.bani ? '' : 'safe'} ${cls}" ${anim}>
+          <div class="meta"><span class="badge">${p.bani ? 'Bani' : 'Siguranță'}</span><span>${esc(p.ora)} · ${done ? 'decis acum' : `expiră în ${Math.max(1, 10 - ((f.now()?.m ?? p.m) - p.m))} min`}</span></div>
           <div class="ce">${esc(p.ce)}</div>
           <div class="why">${esc(p.deCe)}</div>
           <div class="gain">${p.lei ? `~${fmt(p.lei)} lei/oră <span>estimat</span>` : esc(p.risc)}<span> · predicție: ${esc(p.pred.text)}</span></div>
-          <div class="btns"><button class="go" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">Aprob</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div></div>`).join('')
+          ${done ? `<div class="verdict" role="status">${p.status === 'aprobat' ? `${CHECK}Aprobat · executat la ${esc(f.now().clock)}` : `Refuzat${p.motiv ? ': ' + esc(p.motiv) : ''}`}</div>`
+            : `<div class="btns"><button class="go" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">Aprob</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div>`}</div>`;
+      }).join('')
         : '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut și scrie aici când găsește o coadă de peste 10 minute sau o zonă plină.</div>';
       // Motivul de refuz ales rămâne ales când cardurile se redesenează.
       const whys = Object.fromEntries([...$('agCards').querySelectorAll('[data-why]')].map((x) => [x.dataset.why, x.value]));
       if (swap($('agCards'), html)) $('agCards').querySelectorAll('[data-why]').forEach((x) => { if (whys[x.dataset.why]) x.value = whys[x.dataset.why]; });
-      swap($('agLog'), agent.journal.length ? agent.journal.slice(0, 15).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(j.tip.replace('agent_', '').replace(/_/g, ' '))} · ${esc(j.text)}</li>`).join('')
+      swap($('agLog'), agent.journal.length ? agent.journal.slice(0, 15).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(TIP[j.tip] || j.tip)} · ${esc(j.text)}</li>`).join('')
         : '<li>Încă nimic. Aici apare fiecare propunere, aprobare, refuz și predicție verificată.</li>');
       renderKey();
     }
@@ -583,6 +643,7 @@
     }
 
     function render() {
+      jumpState();
       const now = f.now();
       if (!now) { renderBefore(); return; }
       publishQueues(now);
@@ -638,6 +699,8 @@
     // Pentru test: ?ora=20:00 pornește seara de la ora dată (20:00 = încă nicio dată).
     const ORA = /^\d{2}:\d{2}$/.test(QS.get('ora') || '') ? QS.get('ora') : '20:30';
     f.runTo(toMinute(ORA));
+    // Starea nouă pleacă imediat: după o reîncărcare, telefoanele nu mai arată propunerile de dinainte.
+    agentTick(); if (agentMin === -1) publish();
     render();
     setInterval(render, 1000);
   </script>
