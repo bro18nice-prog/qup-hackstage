@@ -117,7 +117,7 @@ export const POI_TYPES = {
   food:    { label: 'Food truck',    color: '#ff8050', split: { zone: 'food', share: 0.45 }, dwell: [5, 10] },
   umbra:   { label: 'Umbrele',       color: '#2ee6a6', add: 0.6, shade: true, dwell: [6, 14] },
   apa:     { label: 'Punct de apă',  color: '#60a5fa', add: 0.8, dwell: [2, 4] },
-  sponsor: { label: 'Stand sponsor', color: '#a78bfa', add: 1.0, dwell: [3, 7] },
+  sponsor: { label: 'Stand sponsor', color: '#ff4fa3', add: 1.0, dwell: [3, 7] },
 };
 
 // Soarele: zonele marcate `sunny` sunt evitate cât e soare și cald; umbrelele puse în zonă anulează efectul.

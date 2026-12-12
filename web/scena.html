@@ -12,32 +12,32 @@
        Mărimile folosesc min(vw, vh), ca să încapă pe ambele formate. Doar aspect; logica e mai jos. */
     /* Tema Noapte (negru + roz, Archivo) din css/tema-noapte.css. Textul secundar e mai deschis decât în panouri
        (#d4d4dc, 13:1), fiindcă proiectorul spală contrastul. */
-    :root { --st-text: "Archivo", system-ui, sans-serif; --st-soft: #d4d4dc; --st-ease: cubic-bezier(.16, 1, .3, 1); }
-    body[data-kiosk] { font-family: var(--st-text); min-height: 100vh; background: radial-gradient(110% 80% at 0% 100%, rgba(255, 79, 163, .09), transparent 60%), var(--e-bg); }
+    :root { --st-soft: #d4d4dc; --st-ease: cubic-bezier(.16, 1, .3, 1); }
+    body[data-kiosk] { font-family: var(--n-font); min-height: 100vh; background: radial-gradient(110% 80% at 0% 100%, rgba(255, 79, 163, .09), transparent 60%), var(--e-bg); }
     ::selection { background: var(--e-acc); color: var(--e-acc-ink); }
     .st { gap: 5vw; padding: 7vh 6vw 13vh; }
     #main { min-width: 0; }
 
-    /* Artistul, deasupra titlului: clar, cu punctul verde de „în direct”. */
-    .st-kicker { display: flex; align-items: center; gap: .65em; font-family: var(--st-text); font-weight: 600; font-size: clamp(18px, min(2vw, 3.2vh), 38px); letter-spacing: .16em; color: var(--st-soft); margin-bottom: 3vh; }
+    /* Artistul, deasupra titlului: clar, cu punctul roz de „în direct”. */
+    .st-kicker { display: flex; align-items: center; gap: .65em; font-family: var(--n-font); font-weight: 600; font-size: clamp(18px, min(2vw, 3.2vh), 38px); letter-spacing: .16em; color: var(--st-soft); margin-bottom: 3vh; }
     .st-kicker::before { content: ""; flex: none; width: .55em; height: .55em; border-radius: 50%; background: var(--e-acc); }
 
     /* Titlul: mare pe ambele formate; rândurile mai aerisite, ca virgula din Ș/Ț să nu atingă rândul următor. */
     .st-title { font-size: clamp(52px, min(8.4vw, 15vh), 200px); line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; }
-    .st-count { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; font-size: clamp(28px, min(3.4vw, 6vh), 72px); color: var(--st-soft); }
+    .st-count { font-family: var(--n-font); font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; font-size: clamp(28px, min(3.4vw, 6vh), 72px); color: var(--st-soft); }
     .st-count b { color: var(--e-acc); }
     .st-clock { font-size: clamp(110px, min(16vw, 30vh), 360px); letter-spacing: -.01em; }
     .st-clock::after { content: "s"; font-size: .3em; margin-left: .06em; color: var(--e-dim); letter-spacing: 0; }
 
     /* Codul QR: mai mare, cu legenda citibilă de departe. */
     .st-qr { width: clamp(220px, min(32vw, 58vh), 540px); padding: clamp(12px, 1.4vw, 22px); border-radius: clamp(16px, 1.6vw, 28px); box-shadow: 0 2vh 6vh -2vh rgba(0, 0, 0, .8); }
-    .st-qr-cap { margin-top: 2.6vh; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; font-size: clamp(20px, min(2.3vw, 3.8vh), 44px); color: var(--e-ink); }
+    .st-qr-cap { margin-top: 2.6vh; font-family: var(--n-font); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; font-size: clamp(20px, min(2.3vw, 3.8vh), 44px); color: var(--e-ink); }
 
     /* Rândul de jos: starea, discretă dar citibilă. */
     .st-status { bottom: 4.5vh; font-size: clamp(16px, min(1.6vw, 2.6vh), 30px); color: var(--st-soft); }
     .st-status { left: 6vw; right: 40vw; }
 
-    /* Dezvăluirea: fiecare rând își umple bara cu procentul lui; câștigătoarea, mare și verde. */
+    /* Dezvăluirea: fiecare rând își umple bara cu procentul lui; câștigătoarea, mare și roz. */
     .reveal { gap: 1.4vh; margin-top: 3.5vh; max-width: 1600px; }
     .rv-row { position: relative; isolation: isolate; grid-template-columns: 1.5em minmax(0, 1fr) auto; gap: 1.6vw; padding: .14em .35em; line-height: 1.05; font-size: clamp(24px, min(3.4vw, 6vh), 80px); }
     .rv-row::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: .1em; background: rgba(255, 255, 255, .1); transform: scaleX(0); transform-origin: left; }
@@ -54,7 +54,7 @@
 
     /* Clasamentul live (vot deschis): rânduri mai mici, bara crește pe loc. */
     /* Locul pentru 6 rânduri e păstrat de la început: când vin voturile, titlul și restul nu sar. */
-    .live-rank { display: grid; gap: .8vh; align-content: start; margin-top: 2.4vh; max-width: 1500px; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; line-height: 1.05; font-size: clamp(20px, min(2.4vw, 4vh), 56px); min-height: calc(6 * 1.29em + 5 * .8vh); }
+    .live-rank { display: grid; gap: .8vh; align-content: start; margin-top: 2.4vh; max-width: 1500px; font-family: var(--n-font); font-weight: 800; text-transform: uppercase; line-height: 1.05; font-size: clamp(20px, min(2.4vw, 4vh), 56px); min-height: calc(6 * 1.29em + 5 * .8vh); }
     .live-rank .rk { border-radius: .1em; padding: .12em .35em; }
     .live-rank .rk-c { grid-template-columns: 1.6em minmax(0, 1fr) 3.4em; gap: 1.4vw; }
     .live-rank .pos { color: var(--st-soft); }
