@@ -10,7 +10,7 @@ const SCREENS = [
     ['video.html', 'Analiză pe video'],
   ]],
   ['Organizator', [
-    ['panou.html', 'Panoul lui Selly'],
+    ['panou.html', 'Panoul organizatorului'],
     ['aprobare.html', 'Aprobare pe telefon'],
     ['zona.html', 'Cozi acum'],
   ]],
@@ -34,9 +34,14 @@ const wrap = document.createElement('div');
 wrap.setAttribute('style', 'position:fixed;left:16px;bottom:16px;z-index:9999;font-family:Inter,system-ui,sans-serif');
 const btn = document.createElement('button');
 btn.type = 'button';
-btn.textContent = '☰ Ecrane';
+// Iconiță desenată (trei linii), nu caracterul ☰; pe telefon rămâne doar iconița, ca butonul să acopere cât mai puțin.
+btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="flex:none"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="qup-nav-t">Ecrane</span>';
+btn.setAttribute('aria-label', 'Ecrane');
 btn.setAttribute('aria-expanded', 'false');
-btn.setAttribute('style', 'background:#141d36;color:#e8ecff;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)');
+btn.setAttribute('style', 'display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;background:#141d36;color:#e8ecff;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:10px 16px;font:500 15px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)');
+const css = document.createElement('style');
+css.textContent = '@media (max-width: 700px) { .qup-nav-t { display: none; } .qup-nav-b { padding: 0 !important; width: 48px; height: 48px; } .qup-nav-sp { height: 72px; } }';
+btn.className = 'qup-nav-b';
 const panel = document.createElement('nav');
 panel.hidden = true;
 panel.setAttribute('aria-label', 'Ecrane');
@@ -50,7 +55,12 @@ btn.addEventListener('click', () => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
 wrap.append(panel, btn);
-if (!PUBLIC) document.body.appendChild(wrap);
+if (!PUBLIC) {
+  document.head.appendChild(css);
+  document.body.appendChild(wrap);
+  // Pe telefon: un spațiu gol la capătul paginii, ca butonul fix să nu acopere ultimul rând de conținut.
+  if (!document.body.hasAttribute('data-kiosk')) { const sp = document.createElement('div'); sp.className = 'qup-nav-sp'; sp.setAttribute('aria-hidden', 'true'); document.body.appendChild(sp); }
+}
 
 // Pe ecranele de proiector (<body data-kiosk>): butonul apare doar cât miști mouse-ul, apoi dispare după 3 s.
 if (document.body.hasAttribute('data-kiosk')) {
