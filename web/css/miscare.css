@@ -50,7 +50,8 @@
 .mx-bara { transform-origin: left center; transition: transform .7s var(--mx-ease); }
 .mx-anim .mx-apare:not(.vazut) .mx-bara { transform: scaleX(0); }
 
-.mx-cifra { font-variant-numeric: tabular-nums; }
+/* inline-block: min-width-ul pus de js cât urcă cifra merge doar așa, ca textul din jur să nu se miște */
+.mx-cifra { display: inline-block; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   .stral, .raza, .mx-apare, .mx-bara { transition-duration: 1ms !important; }
