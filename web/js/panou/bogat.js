@@ -222,7 +222,7 @@ export function createBogat({ N, esc, fmt, patch, swap, badge }) {
       const imax = ore.reduce((b, o, i) => o.aparenta > ore[b].aparenta ? i : b, 0);
       const hot = 32;
       const step = W / ore.length;
-      chart = `<div class="bg-vg"><div class="bg-vmax">Cel mai cald: <b class="num">${n1(ore[imax].aparenta)} °C</b> resimțit, la ${esc(ora(ore[imax].ora))}</div>
+      chart = `<div class="bg-vg"><div class="bg-vmax">Cel mai cald în orele de mai jos: <b class="num">${n1(ore[imax].aparenta)} °C</b> resimțit, la ${esc(ora(ore[imax].ora))}</div>
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Temperatura resimțită pe ore, între ${lo} și ${hi} grade">
           ${hot > lo && hot < hi ? `<line x1="0" x2="${W}" y1="${y(hot)}" y2="${y(hot)}" stroke="rgba(251,191,36,.6)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ''}
           <polyline points="${pts}" fill="none" stroke="#d4d4da" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
@@ -231,7 +231,7 @@ export function createBogat({ N, esc, fmt, patch, swap, badge }) {
         <div class="eaxis"><span>${esc(ora(ore[0].ora))}</span><span>${hot > lo && hot < hi ? 'linia punctată = 32 °C resimțit' : ''}</span><span>${esc(ora(ore[ore.length - 1].ora))}</span></div></div>`;
     }
     const al = v.alerta;
-    const alerta = al ? `<div class="alert warn"><span class="what"><b>Alertă meteo${al.nivel ? ' · ' + esc(al.nivel) : ''}</b> <span class="act">${esc(al.text)} → <b>apă gratuită + umbră</b>: dublează punctele de apă și deschide corturile de umbră; vezi Siguranța.</span></span></div>`
+    const alerta = al ? `<div class="alert warn"><span class="what"><b>Alertă meteo${al.nivel ? ' · ' + esc(al.nivel) : ''}</b> <span class="act">${esc(al.text)}${/apă gratuită/i.test(al.text) ? '' : ' → <b>apă gratuită + umbră</b>'}: dublează punctele de apă și deschide corturile de umbră; vezi Siguranța.</span></span></div>`
       : '<div class="ok">Fără alertă meteo. Punctele de apă gratuită rămân deschise ca de obicei.</div>';
     const zile = (v.zile || []).slice(0, 5);
     swap(box, `${alerta}${chart}${zile.length ? `<div class="scroll"><table><thead><tr><th>Ziua</th><th class="n">Max / min</th><th class="n">Ploaie</th><th class="n">Vânt</th><th class="n">UV</th></tr></thead><tbody>${zile.map((d) => `<tr><td>${zi(d.data)}</td><td class="n">${n1(d.tmax)}° / ${n1(d.tmin)}°</td><td class="n">${n1(d.ploaie_mm)} mm</td><td class="n">${Math.round(d.vant_kmh)} km/h</td><td class="n ${d.uv >= 8 ? 'warnTxt' : ''}">${n1(d.uv)}</td></tr>`).join('')}</tbody></table></div>` : ''}
