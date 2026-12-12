@@ -12,6 +12,9 @@ Detector:
   - "sus": pentru camere montate sus, care filmează mulțimea de deasupra. Desparte oamenii de
     podea (culoare și contrast) și estimează câte persoane are fiecare grup după mărimea lui.
     Mărimea unei persoane se dă în zones.json ("person_size", ca parte din lățimea cadrului).
+  - "densitate": pentru mulțimi dense (mii de oameni, filmate de sus). Nu numără oamenii unul câte unul,
+    ci găsește suprafața acoperită de mulțime (textura măruntă a capetelor) și o împarte la locul unei persoane.
+    E o estimare, ca la numărătorile oficiale ale mulțimilor.
 
 Exemple:
   python detect.py --source video/demo.mp4
@@ -24,6 +27,7 @@ import os
 import subprocess
 import sys
 import time
+import unicodedata
 from collections import deque
 
 import cv2
@@ -58,9 +62,12 @@ def write_atomic_jpg(path, img):
 
 
 class Detector:
-    def __init__(self, kind, model, conf, person_size=0.075):
+    def __init__(self, kind, model, conf, person_size=0.075, cfg=None):
         self.conf = conf
+        self.cfg = cfg or {}
+        self._roi = None
         self.person_size = person_size
+        self.heat = None  # masca mulțimii (doar pentru "densitate"), pentru imaginea din pagină
         self.kind = kind
         self.yolo = None
         if kind in ("auto", "yolo"):
@@ -72,7 +79,7 @@ class Detector:
                 if kind == "yolo":
                     raise SystemExit(f"YOLO nu merge: {e}")
                 self.kind = "hog"
-        if self.kind == "sus":
+        if self.kind in ("sus", "densitate"):
             return
         if self.kind == "hog":
             if not hasattr(cv2, "HOGDescriptor"):
@@ -90,6 +97,8 @@ class Detector:
             return [(float((b[0] + b[2]) / 2), float(b[3])) for b in result.boxes.xyxy.cpu().numpy()]
         if self.kind == "sus":
             return self.feet_overhead(frame)
+        if self.kind == "densitate":
+            return self.feet_density(frame)
         h, w = frame.shape[:2]
         scale = 800 / w if w > 800 else 1.0
         small = cv2.resize(frame, (int(w * scale), int(h * scale))) if scale != 1.0 else frame
@@ -139,13 +148,65 @@ class Detector:
         return pts
 
 
-def privacy_frame(frame, zones, feet, width=640):
+    def feet_density(self, frame):
+        """Mulțimi dense: suprafața cu textură măruntă (capete, umeri) împărțită la locul unei persoane."""
+        h, w = frame.shape[:2]
+        W = 640
+        s = W / w
+        im = cv2.resize(frame, (W, int(h * s)), interpolation=cv2.INTER_AREA)
+        g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+        if self.cfg.get("clahe"):  # scene întunecate (concert în sală): contrast local mai mare
+            g = cv2.createCLAHE(3.0, (8, 8)).apply(g)
+        g = g.astype(np.float32)
+        mu = cv2.blur(g, (3, 3))
+        sd = np.sqrt(np.maximum(cv2.blur(g * g, (3, 3)) - mu * mu, 0))
+        tex = cv2.blur(sd, (9, 9))  # cât de „mărunt” e cadrul în jurul fiecărui punct
+        hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
+        green = (hsv[..., 0] > 30) & (hsv[..., 0] < 90) & (hsv[..., 1] > 60)  # vegetația nu e mulțime
+        mask = ((tex > self.cfg.get("texture", 18)) & ~green).astype(np.uint8) * 255
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        roi = self.roi_mask(mask.shape)
+        if roi is not None:
+            mask &= roi
+        self.heat = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+        # Un punct pe fiecare loc de persoană din mulțime: o grilă cu pasul cât o persoană.
+        # Filmat din lateral, oamenii din spate (sus în cadru) sunt mai mici: pasul crește spre partea de jos.
+        far = self.cfg.get("person_size_far", self.person_size)
+        near = self.cfg.get("person_size_near", self.person_size)
+        H = mask.shape[0]
+        rows = np.nonzero(mask.any(axis=1))[0]
+        top, bottom = (rows[0], rows[-1] + 1) if len(rows) else (0, H)
+        pts, y = [], float(top)
+        while y < bottom:
+            f = (y - top) / max(1, bottom - top)  # 0 = cel mai departe, 1 = cel mai aproape
+            step = max(2.0, (far + (near - far) * f) * W)
+            row = int(y + step / 2)
+            if row >= bottom:
+                break
+            xs = np.nonzero(mask[row, ::max(1, int(step))])[0]
+            pts.extend(((x * int(step) + step / 2) / s, row / s) for x in xs)
+            y += step
+        return pts
+
+    def roi_mask(self, shape):
+        """Zona în care se caută mulțimea (ex. fără tavan și scenă), din "roi" în cameras.json."""
+        poly = self.cfg.get("roi")
+        if not poly:
+            return None
+        if self._roi is None or self._roi.shape != shape:
+            h, w = shape
+            self._roi = np.zeros(shape, np.uint8)
+            cv2.fillPoly(self._roi, [np.array([[int(x * w), int(y * h)] for x, y in poly], np.int32)], 255)
+        return self._roi
+
+def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
     small = cv2.resize(frame, (width, int(h * s)), interpolation=cv2.INTER_AREA)
     # Estompare ușoară (fețele nu se recunosc, siluetele se văd) și puțin mai întunecat, ca punctele să iasă în evidență.
-    soft = cv2.GaussianBlur(small, (0, 0), max(2.0, width / 220))
+    sigma = (blur if blur is not None else 2.9) * width / 640
+    soft = cv2.GaussianBlur(small, (0, 0), max(0.6, sigma))
     soft = cv2.convertScaleAbs(soft, alpha=0.8, beta=0)
     overlay = soft.copy()
     for z in zones:
@@ -154,9 +215,18 @@ def privacy_frame(frame, zones, feet, width=640):
     soft = cv2.addWeighted(overlay, 0.6, soft, 0.4, 0)
     for z in zones:
         x, y = (z["pts"] * s).astype(np.int32).min(axis=0)
-        label = z["name"].encode("ascii", "ignore").decode() or z["key"]
+        label = unicodedata.normalize("NFKD", z["name"]).encode("ascii", "ignore").decode() or z["key"]
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (166, 230, 46), 1, cv2.LINE_AA)
+    if heat is not None:  # mulțime densă: zona ocupată ușor colorată și conturată, restul imaginii normal
+        m = cv2.resize(heat, (soft.shape[1], soft.shape[0]), interpolation=cv2.INTER_NEAREST)
+        tint = soft.copy()
+        on = m > 0
+        tint[on] = (0.72 * tint[on] + 0.28 * np.array([112, 84, 255])).astype(np.uint8)
+        contours, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        contours = [c for c in contours if cv2.contourArea(c) > m.size * 0.002]
+        cv2.drawContours(tint, contours, -1, (112, 84, 255), 2, cv2.LINE_AA)
+        return tint
     r = max(4, int(width / 100))
     for x, y in feet:
         c = (int(x * s), int(y * s))
@@ -165,11 +235,91 @@ def privacy_frame(frame, zones, feet, width=640):
     return soft
 
 
+class Camera:
+    """O sursă video cu zonele și detectorul ei. Video-urile se reiau de la capăt, pentru demo."""
+
+    def __init__(self, cid, name, source, zcfg, detector, model, conf):
+        self.id, self.name = cid, name
+        self.source = int(source) if str(source).isdigit() else source
+        self.cap = cv2.VideoCapture(self.source)
+        if not self.cap.isOpened():
+            raise RuntimeError(f"Nu pot deschide sursa: {source}")
+        self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
+        self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
+        self.zones = zones_from_cfg(zcfg, self.width, self.height)
+        kind = detector if detector != "auto" else zcfg.get("detector", "auto")
+        self.det = Detector(kind, model, conf, zcfg.get("person_size", 0.075), zcfg)
+        self.blur = zcfg.get("blur")
+        # Unele fișiere opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
+        self.total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(self.source, str) else 0
+        self.read_in_clip, self.frames = 0, 0
+        self.frame, self.feet, self.counts = None, [], {z["key"]: 0 for z in self.zones}
+
+    def reopen(self):
+        self.cap.release()
+        self.cap = cv2.VideoCapture(self.source)
+        self.read_in_clip = 0
+
+    def step(self):
+        if self.total > 10 and self.read_in_clip >= self.total - 5:
+            self.reopen()
+        ok, frame = self.cap.read()
+        self.read_in_clip += 1
+        if not ok:
+            if not isinstance(self.source, str):
+                return False
+            self.reopen()
+            ok, frame = self.cap.read()
+            if not ok:
+                return False
+        self.frames += 1
+        self.frame = frame
+        self.feet = self.det.feet(frame)
+        self.counts = {z["key"]: 0 for z in self.zones}
+        for p in self.feet:
+            for z in self.zones:
+                if cv2.pointPolygonTest(z["pts"], p, False) >= 0:
+                    self.counts[z["key"]] += 1
+        return True
+
+
+def zones_from_cfg(cfg, width, height):
+    zones = []
+    for key, z in cfg["zones"].items():
+        pts = np.array([[int(x * width), int(y * height)] for x, y in z["polygon"]], dtype=np.int32)
+        zones.append({"key": key, "name": z.get("name", key), "m2": z.get("m2"), "pts": pts})
+    return zones
+
+
+def load_cameras(args):
+    """Camerele din --cameras (mai multe surse), altfel una singură din --source și zones.json."""
+    if args.cameras:
+        with open(args.cameras, encoding="utf-8") as f:
+            cfg = json.load(f)
+        cams = []
+        for i, c in enumerate(cfg["cameras"], 1):
+            cid = c.get("id", f"cam{i}")
+            try:
+                cams.append(Camera(cid, c.get("name", cid), c["source"], c, args.detector, args.model, args.conf))
+                print(f"{c.get('name', cid)}: {c['source']}", flush=True)
+            except RuntimeError as e:  # o cameră fără video nu oprește demo-ul
+                print(f"{c.get('name', cid)}: sărită ({e})", flush=True)
+        if not cams:
+            raise SystemExit("Nicio cameră nu are video. Verifică sursele din " + args.cameras)
+        return cams
+    if args.source is None:
+        raise SystemExit("Dă --source (un video sau 0 pentru cameră) sau --cameras (fișier cu mai multe camere).")
+    with open(args.zones, encoding="utf-8") as f:
+        zcfg = json.load(f)
+    return [Camera("cam1", zcfg.get("name", "Camera 1"), args.source, zcfg, args.detector, args.model, args.conf)]
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", required=True, help="fișier video sau index de cameră (0, 1, ...)")
+    ap.add_argument("--source", help="fișier video sau index de cameră (0, 1, ...)")
+    ap.add_argument("--cameras", help="fișier JSON cu mai multe camere (vezi python/cameras.json)")
     ap.add_argument("--zones", default=os.path.join(HERE, "zones.json"))
-    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus"])
+    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate"])
     ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
@@ -178,25 +328,12 @@ def main():
     ap.add_argument("--din-scurtatura", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
 
-    source = int(args.source) if args.source.isdigit() else args.source
-    cap = cv2.VideoCapture(source)
-    if not cap.isOpened():
-        raise SystemExit(f"Nu pot deschide sursa: {args.source}")
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
-    zones = load_zones(args.zones, width, height)
-    with open(args.zones, encoding="utf-8") as f:
-        zcfg = json.load(f)
-    kind = args.detector if args.detector != "auto" else zcfg.get("detector", "auto")
-    det = Detector(kind, args.model, args.conf, zcfg.get("person_size", 0.075))
+    cams = load_cameras(args)
+    multi = len(cams) > 1
     os.makedirs(WEB_DATA, exist_ok=True)
     out_json = os.path.join(WEB_DATA, "live_counts.json")
-    out_jpg = os.path.join(WEB_DATA, "live_frame.jpg")
-    print(f"Detector: {det.kind} · sursa: {args.source} · {width}x{height}")
+    print(f"Camere: {len(cams)} · detector: {cams[0].det.kind}", flush=True)
 
-    # Unele fișiere video opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
-    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(source, str) else 0
-    read_in_clip = 0
     history = deque(maxlen=180)
     try:  # după o repornire, păstrăm graficul ultimelor minute
         with open(out_json, encoding="utf-8") as f:
@@ -205,64 +342,64 @@ def main():
             history.extend(prev.get("history", []))
     except Exception:
         pass
-    last_write, frames, t0 = 0.0, 0, time.time()
+    last_write, t0 = 0.0, time.time()
     while True:
-        if total > 10 and read_in_clip >= total - 5:
-            cap.release()
-            cap = cv2.VideoCapture(source)
-            read_in_clip = 0
-        ok, frame = cap.read()
-        read_in_clip += 1
-        if not ok:
-            read_in_clip = 0
-            if isinstance(source, str):  # video terminat: îl redeschidem și îl luăm de la capăt
-                cap.release()
-                cap = cv2.VideoCapture(source)
-                ok, frame = cap.read()
-                if not ok:
-                    raise SystemExit(f"Nu mai pot citi video-ul: {args.source}")
-            else:
-                break
-        frames += 1
-        feet = det.feet(frame)
-        counts = {z["key"]: 0 for z in zones}
-        for p in feet:
-            for z in zones:
-                if cv2.pointPolygonTest(z["pts"], p, False) >= 0:
-                    counts[z["key"]] += 1
+        alive = [c for c in cams if c.step()]
+        if not alive:
+            break
 
         now = time.time()
         if now - last_write >= args.every:
-            fps = frames / max(0.001, now - t0)
-            frames, t0, last_write = 0, now, now
-            history.append({"t": round(now, 1), "detected": len(feet), "zones": counts})
+            dt = max(0.001, now - t0)
+            fps = {c.id: c.frames / dt for c in cams}
+            for c in cams:
+                c.frames = 0
+            t0, last_write = now, now
+            # Zonele tuturor camerelor; cu mai multe camere, cheia și numele au și camera.
+            zones, flat = {}, {}
+            for c in cams:
+                for z in c.zones:
+                    key = f"{c.id}/{z['key']}" if multi else z["key"]
+                    n = c.counts[z["key"]]
+                    flat[key] = n
+                    zones[key] = {
+                        "name": f"{c.name} · {z['name']}" if multi else z["name"],
+                        "camera": c.id,
+                        "people": n,
+                        "density": round(n / z["m2"], 2) if z.get("m2") else None,
+                    }
+            detected = sum(len(c.feet) for c in cams)
+            history.append({"t": round(now, 1), "detected": detected, "zones": flat,
+                            "cams": {c.id: len(c.feet) for c in cams}})
+            cameras = []
+            for c in cams:
+                jpg = f"cam_{c.id}.jpg"
+                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.feet, heat=c.det.heat, blur=c.blur))
+                cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1),
+                                "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
+                                "frame": f"data/{jpg}"})
+            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, heat=cams[0].det.heat, blur=cams[0].blur))
             data = {
                 "timestamp": now,
-                "source": os.path.basename(str(args.source)) if isinstance(source, str) else f"camera {source}",
-                "detector": det.kind,
-                "fps": round(fps, 1),
-                "detected": len(feet),
-                "zones": {
-                    z["key"]: {
-                        "name": z["name"],
-                        "people": counts[z["key"]],
-                        "density": round(counts[z["key"]] / z["m2"], 2) if z.get("m2") else None,
-                    }
-                    for z in zones
-                },
+                "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
+                "detector": cams[0].det.kind,
+                "fps": round(min(fps.values()), 1),
+                "detected": detected,
+                "zones": zones,
+                "cameras": cameras,
                 "history": list(history),
             }
             write_atomic_json(out_json, data)
-            write_atomic_jpg(out_jpg, privacy_frame(frame, zones, feet))
-            print(json.dumps({k: v["people"] for k, v in data["zones"].items()}, ensure_ascii=False), f"· {fps:.1f} cadre/s")
+            print(" | ".join(f"{c['name']}: {c['people']}" for c in cameras), f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
 
         if not args.no_preview:
-            view = privacy_frame(frame, zones, feet, width=960)
+            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, width=960, heat=cams[0].det.heat, blur=cams[0].blur)
             cv2.imshow("Crowd Analytics - analiza video (q pentru iesire)", view)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 
-    cap.release()
+    for c in cams:
+        c.cap.release()
     cv2.destroyAllWindows()
 
 

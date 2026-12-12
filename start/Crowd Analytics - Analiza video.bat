@@ -15,7 +15,10 @@ echo Sursa video: %SRC%
 rem Opreste analiza pornita inainte din scurtatura, ca sa nu ruleze doua.
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*--din-scurtatura*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 rem Analiza (si pagina, pe portul 5174) intr-o fereastra minimizata, care o reporneste daca se opreste.
-start "Crowd Analytics - analiza (nu inchide)" /min cmd /c "for /l %%i in (0,0,1) do %PY% python\detect.py --source "%SRC%" --no-preview --din-scurtatura"
+rem Cu python\cameras.json se analizeaza toate camerele de acolo (cele fara video sunt sarite).
+set "ARGS=--source "%SRC%""
+if exist "python\cameras.json" set "ARGS=--cameras python\cameras.json"
+start "Crowd Analytics - analiza (nu inchide)" /min cmd /c "for /l %%i in (0,0,1) do %PY% python\detect.py %ARGS% --no-preview --din-scurtatura"
 rem Asteapta pana raspunde pagina, apoi o deschide.
 powershell -NoProfile -Command "for($i=0;$i -lt 40;$i++){ try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:5174/video.html' -TimeoutSec 1 | Out-Null; break } catch { Start-Sleep -Milliseconds 300 } }"
 rem Deschide pagina in Chrome (sau in browserul implicit, daca Chrome lipseste).

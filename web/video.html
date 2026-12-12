@@ -12,7 +12,7 @@
     @media (max-width: 1000px) { .vgrid { grid-template-columns: 1fr; } }
     .frame { position: relative; border-radius: 12px; overflow: hidden; background: #050814; aspect-ratio: 16 / 9; display: grid; place-items: center; }
     .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .frame .tag { position: absolute; left: 12px; top: 12px; }
+    .frame .tag { position: absolute; left: 12px; bottom: 12px; }
     .frame .empty { margin: 0; padding: 16px; text-align: center; }
     .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; color: #fff; background: #c42d48; padding: 4px 10px; border-radius: 999px; }
     .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s ease-in-out 3; /* clipește de 3 ori, apoi stă aprins: fără buclă infinită */ }
@@ -21,6 +21,12 @@
     .zone:last-child { border-bottom: 0; }
     .zone-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
     .zone-top strong { font-size: 22px; }
+    .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    .cam { background: #050814; border: 2px solid transparent; border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; color: inherit; text-align: left; font: inherit; }
+    .cam.on { border-color: var(--accent, #2ee6a6); }
+    .cam img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+    .cam div { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 13px; }
+    .cam strong { font-size: 15px; }
     .help { font-size: 14px; line-height: 1.7; }
     .help code { background: var(--panel); padding: 2px 6px; border-radius: 6px; }
     .help p + p { margin-top: 8px; }
@@ -93,17 +99,18 @@
             <span class="pill live tag" id="det" hidden>–</span>
             <span class="rec" id="rec" hidden>LIVE</span>
           </div>
+          <div class="cams" id="cams" hidden></div>
           <p class="muted" style="margin-top:8px">Imaginea e micșorată și estompată intenționat. Pentru fiecare persoană păstrăm doar un punct și numărul din zonă.</p>
         </div>
         <div class="card stral mx-apare">
-          <h3>Oameni pe zone, ultimele 3 minute</h3>
+          <h3 id="chartTitle">Oameni pe zone, ultimele 3 minute</h3>
           <canvas id="chart"></canvas>
           <div class="legend" id="legend"></div>
         </div>
       </div>
       <div style="display:grid;gap:16px;align-content:start">
         <div class="kpis">
-          <div class="kpi stral mx-apare"><div class="label">Persoane detectate acum</div><div class="value n-cifra" id="kNow">–</div><div class="sub">în tot cadrul</div></div>
+          <div class="kpi stral mx-apare"><div class="label">Persoane detectate acum</div><div class="value n-cifra" id="kNow">–</div><div class="sub" id="kNowSub">în tot cadrul</div></div>
           <div class="kpi stral mx-apare"><div class="label">Cea mai plină zonă</div><div class="value" id="kTop">–</div><div class="sub" id="kTopSub">–</div></div>
           <div class="kpi stral mx-apare"><div class="label">Vârf în ultimele 3 min</div><div class="value n-cifra" id="kPeak">–</div><div class="sub" id="kPeakSub">persoane în cadru</div></div>
           <div class="kpi stral mx-apare"><div class="label">Viteză de analiză</div><div class="value" id="kFps">–</div><div class="sub">cadre pe secundă</div></div>
@@ -157,6 +164,7 @@
     const heat = (d, top) => (d > 2.5 ? '#f87171' : d > 1.5 ? '#fbbf24' : top ? '#ff4fa3' : '#5d5d68');
     const chart = $('chart'), ctx = chart.getContext('2d');
     let last = null;
+    let selected = null;
 
     function size() {
       const w = chart.parentElement.clientWidth, d = window.devicePixelRatio || 1;
@@ -170,8 +178,10 @@
       const d = window.devicePixelRatio || 1, w = chart.width / d, h = chart.height / d;
       ctx.clearRect(0, 0, w, h);
       const hist = data.history || [];
-      const keys = Object.keys(data.zones || {});
-      const max = Math.max(4, ...hist.flatMap((p) => keys.map((k) => p.zones[k] || 0)));
+      const multi = (data.cameras || []).length > 1;
+      const keys = multi ? data.cameras.map((c) => c.id) : Object.keys(data.zones || {});
+      const val = (p, k) => (multi ? (p.cams || {})[k] : p.zones[k]) || 0;
+      const max = Math.max(4, ...hist.flatMap((p) => keys.map((k) => val(p, k))));
       const pl = 30, pb = 18, y = (v) => h - pb - (v / max) * (h - pb - 8);
       ctx.font = '14px Inter, system-ui, sans-serif';
       ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#a3a3ad';
@@ -180,7 +190,7 @@
       const dx = (w - pl) / Math.max(1, hist.length - 1);
       keys.forEach((k, i) => {
         ctx.strokeStyle = COLORS[i % COLORS.length]; ctx.lineWidth = 2; ctx.beginPath();
-        hist.forEach((p, j) => { const X = pl + j * dx, Y = y(p.zones[k] || 0); j ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+        hist.forEach((p, j) => { const X = pl + j * dx, Y = y(val(p, k)); j ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
         ctx.stroke();
       });
     }
@@ -213,10 +223,33 @@
         $('help').hidden = true;
         $('rec').hidden = false;
         $('frame').hidden = false; $('empty').hidden = true; $('det').hidden = false;
-        $('frame').src = base + 'data/live_frame.jpg?t=' + Date.now();
+        const cams = data.cameras || [];
+        const multi = cams.length > 1;
+        if (!cams.some((c) => c.id === selected)) selected = cams[0]?.id ?? null;
+        const cur = cams.find((c) => c.id === selected);
+        $('frame').src = base + (cur ? cur.frame : 'data/live_frame.jpg') + '?t=' + Date.now();
+        $('cams').hidden = !multi;
+        if (multi) {
+          const box = $('cams');
+          if (box.children.length !== cams.length) {
+            box.innerHTML = cams.map((c) => `
+              <button class="cam" data-id="${esc(c.id)}"><img alt="${esc(c.name)}"><div><span>${esc(c.name)}</span><strong></strong></div></button>`).join('');
+          }
+          cams.forEach((c, i) => {
+            const b = box.children[i];
+            b.classList.toggle('on', c.id === selected);
+            b.querySelector('strong').textContent = c.people;
+            // Imaginea nouă se arată abia după ce s-a încărcat, ca miniaturile să nu clipească.
+            const img = new Image();
+            img.onload = () => { b.querySelector('img').src = img.src; };
+            img.src = base + c.frame + '?t=' + Date.now();
+          });
+        }
+        $('kNowSub').textContent = multi ? `în toate cele ${cams.length} camere` : 'în tot cadrul';
+        $('chartTitle').textContent = multi ? 'Oameni pe camere, ultimele 3 minute' : 'Oameni pe zone, ultimele 3 minute';
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
-        $('source').textContent = data.source || '';
+        $('source').textContent = cur && multi ? cur.name : (data.source || '');
         $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Cameră de sus (OpenCV)', hog: 'Detector OpenCV (HOG)' })[data.detector] || data.detector;
         cifra($('kNow'), data.detected);
         cifra($('kFps'), data.fps);
@@ -245,7 +278,8 @@
           // ordinea din date; mutăm doar dacă e nevoie (mutarea ar opri tranziția barei)
           if ($('zones').children[i] !== row) $('zones').insertBefore(row, $('zones').children[i] || null);
         });
-        $('legend').innerHTML = Object.entries(data.zones || {}).map(([k, z], i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(z.name)}</span>`).join('');
+        $('legend').innerHTML = (multi ? cams.map((c) => c.name) : Object.values(data.zones || {}).map((z) => z.name))
+          .map((n, i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(n)}</span>`).join('');
         drawChart(data);
         ok = true;
       } catch {
@@ -257,6 +291,7 @@
       misses = ok ? 0 : misses + 1;
       setTimeout(poll, ok ? 1000 : Math.min(10000, 2000 + misses * 1000));
     }
+    $('cams').addEventListener('click', (e) => { const b = e.target.closest('.cam'); if (b) { selected = b.dataset.id; poll(); } });
     size();
     porneste();
     if (LOCAL) poll();
