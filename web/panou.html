@@ -314,9 +314,18 @@
       $('artT').innerHTML = real + rows;
     }
 
+    // Cozile pentru ecranele de zonă și telefoane (zona.html): doar cifre, o dată pe secundă.
+    let qBC = null; try { qBC = new BroadcastChannel('qup-cozi'); } catch { }
+    function publishQueues(now) {
+      const snap = { t: Date.now(), ora: now.clock, sursa: 'SIMULAT', pos: f.pos.map((p) => ({ id: p.id, n: p.n, zone: p.zone, m: p.m, wait: Math.round(p.wait), open: p.staff > 0 })), ecrane: agent.snapshot().screens };
+      localStorage.setItem('qup-cozi', JSON.stringify(snap));
+      qBC?.postMessage(snap);
+    }
+
     function render() {
       const now = f.now();
       if (!now) return;
+      publishQueues(now);
       $('clock').textContent = now.clock;
       $('act').textContent = currentAct(now.m).label;
       const st = f.posStats();

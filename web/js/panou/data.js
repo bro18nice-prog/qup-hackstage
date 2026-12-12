@@ -15,17 +15,18 @@ export const ASSUMED = {
   balkShare: 0.35,                                // cât renunță
 };
 
+// m = metri de la ecranul zonei (presupus, pentru „~2 min · 50 m”).
 export const POS = [
-  { id: 'b1', n: 'Bar 1', zone: 'bar', staff: 4, w: 1 },
-  { id: 'b2', n: 'Bar 2', zone: 'bar', staff: 4, w: 1 },
-  { id: 'b3', n: 'Bar 3', zone: 'bar', staff: 3, w: 0.7 },
-  { id: 'b4', n: 'Bar 4', zone: 'bar', staff: 4, w: 1.3 },
-  { id: 'f1', n: 'Food 1', zone: 'food', staff: 3, w: 1 },
-  { id: 'f2', n: 'Food 2', zone: 'food', staff: 3, w: 1 },
-  { id: 'f3', n: 'Food 3', zone: 'food', staff: 2, w: 0.6 },
-  { id: 't1', n: 'Taraba 1', zone: 'st', staff: 2, w: 1 },
-  { id: 't2', n: 'Taraba 2', zone: 'st', staff: 2, w: 1 },
-  { id: 't3', n: 'Taraba 3', zone: 'st', staff: 1, w: 0.8 },
+  { id: 'b1', m: 20, n: 'Bar 1', zone: 'bar', staff: 4, w: 1 },
+  { id: 'b2', m: 45, n: 'Bar 2', zone: 'bar', staff: 4, w: 1 },
+  { id: 'b3', m: 80, n: 'Bar 3', zone: 'bar', staff: 3, w: 0.7 },
+  { id: 'b4', m: 30, n: 'Bar 4', zone: 'bar', staff: 4, w: 1.3 },
+  { id: 'f1', m: 15, n: 'Food 1', zone: 'food', staff: 3, w: 1 },
+  { id: 'f2', m: 40, n: 'Food 2', zone: 'food', staff: 3, w: 1 },
+  { id: 'f3', m: 70, n: 'Food 3', zone: 'food', staff: 2, w: 0.6 },
+  { id: 't1', m: 10, n: 'Taraba 1', zone: 'st', staff: 2, w: 1 },
+  { id: 't2', m: 35, n: 'Taraba 2', zone: 'st', staff: 2, w: 1 },
+  { id: 't3', m: 60, n: 'Taraba 3', zone: 'st', staff: 1, w: 0.8 },
 ];
 
 export const capacity = (z) => Math.round(ZONES[z].m2 * THRESHOLD);
