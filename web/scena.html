@@ -108,9 +108,15 @@
       const rows = ranked(res.counts, s); // la egalitate, întâi câștigătoarea aplauzelor
       const total = Math.max(1, res.total);
       const label = s.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă';
+      // Procente care dau exact 100 (cele mai mari resturi primesc punctul rămas).
+      const pct = Object.fromEntries(rows.map(([o, n]) => [o, Math.floor(n / total * 100)]));
+      if (res.total > 0) {
+        let rest = 100 - Object.values(pct).reduce((a, b) => a + b, 0);
+        rows.slice().sort((x, y) => (y[1] / total * 100 % 1) - (x[1] / total * 100 % 1)).forEach(([o]) => { if (rest > 0) { pct[o]++; rest--; } });
+      }
       $('main').innerHTML = `<p class="st-kicker">${esc(s.artist || '')} · ${label}</p><div class="reveal" id="rv">${rows.slice().reverse().map(([o, n]) => {
         const pos = rows.findIndex((r) => r[0] === o) + 1;
-        return `<div class="rv-row ${pos === 1 ? 'win' : ''}"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${Math.round(n / total * 100)}%</span></div>`;
+        return `<div class="rv-row ${pos === 1 ? 'win' : ''}"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${pct[o]}%</span></div>`;
       }).join('')}</div><p class="st-count num" style="margin-top:3vh"><b>${res.total}</b> voturi</p>`;
       const els = [...document.querySelectorAll('.rv-row')];
       els.forEach((el, i) => setTimeout(() => el.classList.add('show'), 300 + i * 1100));
