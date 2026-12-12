@@ -24,8 +24,6 @@
 <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Archivo-100-900-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("js")</script>
-<!-- Vercel Web Analytics: fără cookie-uri, doar totaluri; se încarcă doar online -->
-<script>if(/\.vercel\.app$/.test(location.hostname)){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};const s=document.createElement("script");s.defer=true;s.src="/_vercel/insights/script.js";document.head.appendChild(s)}</script>
 <style>
 /* QUP, site-ul de prezentare. Șablonul e cel al site-ului Delfi (antet-pastilă, erou cu ecran viu din produs,
    bandă, cifre, secțiuni, preț, întrebări), pe culorile QUP din tema „Noapte”: negru adânc, carduri gri închis,
@@ -125,7 +123,7 @@ b,strong{font-weight:600}
   radial-gradient(40% 40% at 85% 20%,rgba(140,60,255,.18),transparent 70%),
   linear-gradient(180deg,#09090b 0%,#120814 55%,#1f0a1c 100%)}
 .raze{position:absolute;inset:0;z-index:-2;pointer-events:none}
-.raze i{position:absolute;bottom:-10%;width:22vw;max-width:340px;height:120%;transform-origin:50% 100%;
+.raze i{position:absolute;bottom:-10%;width:22vw;max-width:340px;height:120%;transform-origin:50% 100%;will-change:transform;
   background:linear-gradient(0deg,rgba(255,79,163,.22),rgba(255,79,163,0) 80%);clip-path:polygon(44% 100%,56% 100%,100% 0,0 0);
   filter:blur(6px);opacity:.8;animation:raza 14s var(--ease) infinite alternate}
 .raze i:nth-child(1){left:8%;--a:-18deg;--b:6deg}
@@ -189,7 +187,7 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .mr{display:grid;grid-template-columns:118px 1fr 48px;align-items:center;gap:12px;font-size:.875rem;color:var(--text-2)}
 .mr b{text-align:right;font-size:1.125rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .mr .bara{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
-.mr .bara i{display:block;height:100%;width:calc(var(--p)*1%);border-radius:inherit;transition:width 1.6s cubic-bezier(.22,1,.36,1)}
+.mr .bara i{display:block;height:100%;width:100%;border-radius:inherit;transform:scaleX(calc(var(--p) / 100));transform-origin:left;transition:transform 1.6s cubic-bezier(.22,1,.36,1)}
 .mr.plina b{color:var(--portocaliu)}.mr.plina .bara i{background:var(--portocaliu)}
 .mr.libera b{color:var(--bine)}.mr.libera .bara i{background:var(--bine)}
 .decizii{display:flex;gap:8px;margin-top:14px}
@@ -206,11 +204,11 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .zone-lista,.vot-lista{display:grid;gap:10px}
 .zr{display:grid;grid-template-columns:120px 1fr 48px;align-items:center;gap:12px;font-size:.875rem}
 .zr .bara{height:10px;border-radius:999px;background:var(--card-3);overflow:hidden}
-.zr .bara i{display:block;height:100%;width:calc(var(--p)*1%);border-radius:inherit;background:rgba(255,255,255,.4);transition:width .9s var(--ease)}
+.zr .bara i{display:block;height:100%;width:100%;border-radius:inherit;background:rgba(255,255,255,.4);transform:scaleX(calc(var(--p) / 100));transform-origin:left;transition:transform .9s var(--ease)}
 .zr.plina .bara i{background:var(--portocaliu)}.zr.libera .bara i{background:var(--bine)}
 .zr b{text-align:right;font-variant-numeric:tabular-nums}
 .vr{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:var(--r-3);background:var(--card-2);position:relative;overflow:hidden;font-size:.9375rem}
-.vr::before{content:"";position:absolute;inset:0;width:calc(var(--p)*1%);background:rgba(255,255,255,.07);transition:width .9s var(--ease)}
+.vr::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.07);transform:scaleX(calc(var(--p) / 100));transform-origin:left;transition:transform .9s var(--ease)}
 .vr>*{position:relative}
 .vr .loc{color:var(--text-3);font-variant-numeric:tabular-nums}
 .vr b{font-variant-numeric:tabular-nums}
@@ -219,7 +217,8 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 
 /* Banda de sub erou */
 .banda{overflow:hidden;padding:8px 0 16px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.banda-sir{display:flex;gap:12px;width:max-content;animation:banda 40s linear infinite}
+.banda-sir{display:flex;gap:12px;width:max-content;animation:banda 40s linear infinite;will-change:transform}
+@media (hover:hover) and (pointer:fine){.banda:hover .banda-sir{animation-play-state:paused}}
 .cip{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text-2);font-size:.9375rem;white-space:nowrap}
 .cip b{font-weight:600;color:var(--text);margin-right:8px;font-variant-numeric:tabular-nums}
 .cip.bine::before{background:var(--bine)}.cip.atentie::before{background:var(--portocaliu)}
@@ -472,7 +471,7 @@ footer a:hover{color:var(--text)}
   .sig{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:760px){
-  :root{--r:22px}
+  :root{--r:22px;--sticla-blur:blur(12px) saturate(1.4)}
   .cifre{grid-template-columns:1fr}
   .hm-cifre{grid-template-columns:1fr 1fr}
   .hm-cifre>div:nth-child(2){display:none}
@@ -492,7 +491,7 @@ footer a:hover{color:var(--text)}
   .marca .nume{display:none}
   .mini-pastile{margin-left:0}
 }
-@media (pointer:coarse){.mini-pastile button,.captura .file button{min-height:44px}}
+@media (pointer:coarse){.mini-pastile button,.captura .file button,.btn-mic,.stare button{min-height:44px}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
@@ -1102,8 +1101,14 @@ footer a:hover{color:var(--text)}
   function deseneazaVot() {
     const s = [...piese].sort((a, b) => b.v - a.v), max = s[0].v;
     listeVot.forEach(l => {
-      const tel = l.dataset.vot === "telefon";
-      l.innerHTML = s.slice(0, tel ? 5 : 4).map((p, i) =>
+      const tel = l.dataset.vot === "telefon", top = s.slice(0, tel ? 5 : 4), ordine = top.map(p => p.t).join("|");
+      // aceeași ordine: doar barele și cifrele se schimbă (alunecă); altă ordine: se refac rândurile
+      if (l.dataset.ordine === ordine) {
+        [...l.children].forEach((r, i) => { r.style.setProperty("--p", (top[i].v / max * 100).toFixed(1)); r.querySelector("b").textContent = nr(top[i].v); });
+        return;
+      }
+      l.dataset.ordine = ordine;
+      l.innerHTML = top.map((p, i) =>
         `<div class="vr${tel && p.t === "Vara asta" ? " al-meu" : ""}" style="--p:${(p.v / max * 100).toFixed(1)}"><span class="loc">${i + 1}</span><span>${p.t}</span><b>${nr(p.v)}</b></div>`).join("");
     });
   }
@@ -1193,7 +1198,7 @@ footer a:hover{color:var(--text)}
   }));
   fer.querySelector(".fer-inchide").addEventListener("click", () => fer.close());
   fer.addEventListener("click", e => { if (e.target === fer) fer.close(); });
-  fer.addEventListener("close", () => { cadru.src = "about:blank"; });
+  fer.addEventListener("close", () => { if (!fer.open) cadru.src = "about:blank"; });
   ["pointerenter", "focusin"].forEach(t => car.addEventListener(t, () => pauza = true));
   ["pointerleave", "focusout"].forEach(t => car.addEventListener(t, () => pauza = false));
   new IntersectionObserver(es => vazut = es[0].isIntersecting).observe(car);
