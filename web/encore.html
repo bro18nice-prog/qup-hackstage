@@ -17,6 +17,13 @@
     <p class="ph-foot">Votul e anonim: păstrăm doar piesa aleasă și un cod aleator al telefonului, ca să numărăm un vot pe telefon. Fără cont, fără nume.</p>
   </main>
   <div class="lights" id="lights" aria-hidden="true"></div>
+  <div id="luckyBox" role="alertdialog" aria-live="assertive" hidden style="position:fixed;inset:0;z-index:50;background:#00ff00;color:#000;display:grid;place-content:center;gap:16px;padding:24px;text-align:center">
+    <p class="cond" style="font-size:28px;margin:0">Ai fost ales!</p>
+    <h1 class="cond" style="font-size:56px;line-height:.95;margin:0">Vino pe scenă</h1>
+    <p style="margin:0;font-size:18px">Arată acest cod echipei de lângă scenă:</p>
+    <div class="cond num" id="luckyCode" style="font-size:120px;line-height:1"></div>
+    <button id="luckyOk" style="background:#000;color:#00ff00;border-color:#000;min-height:52px">Am înțeles</button>
+  </div>
 
   <script type="module">
     import { createLink, createOutbox, phaseOf, deviceId } from './js/encore/link.js';
@@ -26,13 +33,28 @@
     const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '{}'); } catch { return {}; } };
 
     const link = createLink();
-    let state = null, ticket = null, offset = 0;
+    let state = null, ticket = null, offset = 0, voteError = '';
+    const rejectedIds = new Set();
     const outbox = createOutbox(link, (u) => {
-      if (u.status === 'respins') { const m = mine(); for (const k in m) if (m[k].voteId === u.voteId) m[k].rejected = u.error; localStorage.setItem(MINE, JSON.stringify(m)); }
+      // Vot refuzat: telefonul uită votul (omul poate încerca din nou) și arată motivul;
+      // un bilet refuzat (ex. serverul a fost schimbat) se aruncă, ca la următorul vot să se ia altul.
+      if (u.status === 'respins') {
+        rejectedIds.add(u.voteId); voteError = u.error || 'Votul n-a fost primit.';
+        const m = mine(); for (const k in m) if (m[k].voteId === u.voteId) delete m[k]; localStorage.setItem(MINE, JSON.stringify(m));
+        if (/codul/i.test(voteError)) { localStorage.removeItem('qup-bilet'); ticket = null; }
+        lastHtml = '';
+      }
       render();
     });
     try { offset = (await link.serverNow()) - Date.now(); } catch { offset = 0; }
     const now = () => Date.now() + offset;
+    // Biletul de sală se ia imediat după scanare (codul de pe ecran expiră în 90 s) și se păstrează pe telefon.
+    const BILET = 'qup-bilet';
+    async function getTicket() {
+      try { const t = JSON.parse(localStorage.getItem(BILET) || 'null'); if (t?.bilet && Date.now() - t.la < 3 * 3600_000) return t; } catch { }
+      try { const t = await link.ticket(); if (t?.bilet) { t.la = Date.now(); localStorage.setItem(BILET, JSON.stringify(t)); } return t; } catch { return null; }
+    }
+    if (link.mode !== 'local') ticket = await getTicket();
 
     // Ecranul nu se stinge cât e votul sau luminile.
     let lock = null;
@@ -54,8 +76,11 @@
     async function cast(option) {
       const m = mine();
       if (m[state.id]) return;
-      if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
+      if (link.mode !== 'local') { if (!ticket?.bilet) ticket = await getTicket(); }
+      else if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
+      voteError = '';
       const v = await outbox.cast(state.id, option, ticket?.bilet || ticket?.round || null);
+      if (rejectedIds.has(v.voteId)) { render(); return; }
       m[state.id] = { option, voteId: v.voteId };
       localStorage.setItem(MINE, JSON.stringify(m));
       if (navigator.vibrate) navigator.vibrate(30);
@@ -125,7 +150,7 @@
         html = `<p class="dim">${esc(state.artist || '')}</p><h1 class="cond ph-title">${esc(title)}</h1>
           <div class="cond countdown num acc" id="cd" aria-label="Secunde rămase"></div>
           <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="${my?.option === o}" ${my ? 'disabled' : ''}><span>${esc(o)}</span>${my?.option === o ? '<small>ai ales ✓</small>' : ''}</button>`).join('')}</div>
-          ${my ? `<p class="ph-sub">${my.rejected ? esc(my.rejected) : 'Ai votat. Ridică telefonul la final.'}</p>` : ''}`;
+          ${my ? `<p class="ph-sub">${my.rejected ? esc(my.rejected) : 'Ai votat. Ridică telefonul la final.'}</p>` : voteError ? `<p class="ph-sub" role="alert" style="color:var(--e-bad)">${esc(voteError)} Încearcă din nou.</p>` : ''}`;
         keepAwake(true);
       } else if (ph === 'inchis') {
         html = `<h1 class="cond ph-title">Votul s-a închis</h1><p class="ph-sub" style="margin-top:12px">Privește ecranul mare. ${my ? 'Ai votat: <b class="acc">' + esc(my.option) + '</b>.' : ''}</p>`;
@@ -137,6 +162,7 @@
         html = shown
           ? `<p class="dim">${state.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă'}</p><h1 class="cond ph-title acc">${esc(state.winner || '…')}</h1>
              <p class="ph-sub" style="margin-top:12px">${my ? (hit ? 'Ai ales câștigătoarea. ' : `Ai ales ${esc(my.option)}. `) : ''}Ridică telefonul: ecranul se aprinde odată cu toată sala.</p>
+             ${state.lucky ? `<p class="ph-sub">${luckyMine ? `Ești pe scenă! Codul tău: <b class="acc num">${esc(luckyMine)}</b>.` : `Artistul a chemat pe scenă codul <b class="acc num">${esc(state.lucky.code)}</b>. De data asta nu e al tău.`}</p>` : ''}
              ${my ? `<p class="ph-sub">Seria ta: <b class="acc num">${streak()}</b> ${streak() === 1 ? 'ghicire' : 'ghiciri'} la rând.</p><button class="go opt" id="card" style="justify-content:center">Cardul meu pentru story</button>` : ''}
              <div class="ad-card" style="padding:14px;gap:10px;margin-top:6px">
                <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
@@ -205,6 +231,21 @@
       lightTimer = setInterval(tick, 100);
     }
 
+    // Lucky winner: când artistul alege, telefonul întreabă „eu sunt?”. Doar cel ales primește codul.
+    let luckyKey = null, luckyMine = null;
+    async function checkLucky() {
+      const L = state?.lucky;
+      if (!L || L.at === luckyKey) return;
+      luckyKey = L.at; luckyMine = null;
+      try { const r = await link.luckyMe(deviceId()); if (r?.ok) luckyMine = r.code; } catch { luckyKey = null; return; }
+      if (luckyMine) {
+        $('luckyCode').textContent = luckyMine; $('luckyBox').hidden = false;
+        navigator.vibrate?.([200, 100, 200, 100, 400]); keepAwake(true); $('luckyOk').focus();
+      }
+      lastHtml = ''; render();
+    }
+    $('luckyOk').onclick = () => { $('luckyBox').hidden = true; };
+
     async function refresh() {
       try { const r = await link.results(); state = r.state; if (state && r.winner) state.winner = r.winner; }
       catch { /* fără semnal: rămâne starea veche */ }
@@ -213,6 +254,7 @@
         if (r) state.winner = Object.entries(r.counts).sort((a, b) => b[1] - a[1])[0]?.[0];
       }
       render();
+      checkLucky();
     }
     link.on(refresh);
     window.addEventListener('online', refresh);

@@ -92,8 +92,8 @@ export const SETTINGS = {
   llmTimeoutSec: 60,
 
   // Supabase pentru votul de pe telefoane. Gol = vot local (doar pe acest laptop).
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://cytksexhukecmfkdafce.supabase.co',
+  supabaseAnonKey: 'sb_publishable_xXsoTWQTWAGdxmE7ruqZ1g_6gX2xxOF',
 
   // Fișierul scris de python/detect.py (detecție pe video real).
   liveCountsUrl: 'data/live_counts.json',

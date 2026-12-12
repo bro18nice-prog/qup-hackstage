@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panoul lui Selly · QUP</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <meta name="theme-color" content="#f1f2f9">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/panou-delfi.css">
   <style>
     .pn { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 16px; }
     .pn-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -67,7 +68,7 @@
     .legend i { width: 22px; height: 10px; border-radius: 2px; display: inline-block; }
   </style>
 </head>
-<body>
+<body class="delfi">
   <main class="pn">
     <header class="pn-top">
       <div>
@@ -90,14 +91,14 @@
 
     <section id="t-acum" role="tabpanel">
       <div class="alerts" id="alerts" aria-live="polite"></div>
-      <div class="ad-card" style="margin-top:14px" id="agentBox">
+      <div class="ad-card" style="margin-top:16px" id="agentBox">
         <div class="row" style="justify-content:space-between"><h2>Agentul propune · tu aprobi</h2><span class="small" id="agScore"></span></div>
         <div class="cards" id="agCards"></div>
-        <details><summary class="small" style="cursor:pointer">Jurnalul agentului</summary><ol class="small" id="agLog" style="margin:8px 0 0;padding-left:18px;display:grid;gap:3px"></ol></details>
+        <details><summary class="small" style="cursor:pointer">Jurnalul agentului</summary><ol class="small" id="agLog" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"></ol></details>
       </div>
-      <div class="grid4" style="margin-top:14px" id="tiles"></div>
+      <div class="grid4" style="margin-top:16px" id="tiles"></div>
       <div class="grid2" style="margin-top:16px">
-        <div class="ad-card"><h2>Oameni pe zone, față de capacitate</h2><div class="bars" id="zones"></div><p class="small">Linia albă = 80% din capacitate (2,5 oameni/m²). Galben peste 80%, roșu peste 100%.</p></div>
+        <div class="ad-card"><h2>Oameni pe zone, față de capacitate</h2><div class="bars" id="zones"></div><p class="small">Linia subțire = 80% din capacitate (2,5 oameni/m²). Galben peste 80%, roșu peste 100%.</p></div>
         <div style="display:grid;gap:16px">
           <div class="ad-card"><h2>Cele mai lungi cozi (minute)</h2><div class="bars" id="queues"></div></div>
           <div class="ad-card"><div class="row" style="justify-content:space-between"><h2>Energia sălii · ultimele 10 minute</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
@@ -130,14 +131,14 @@
       <div class="grid2">
         <div class="ad-card" style="align-content:start">
           <h2>Întreabă datele</h2>
-          <form id="askF" class="row" style="flex-wrap:nowrap"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?" style="flex:1;font:inherit;color:inherit;background:#000;border:1px solid var(--e-line);border-radius:10px;padding:12px"><button class="go">Întreabă</button></form>
+          <form id="askF" class="row" style="flex-wrap:nowrap"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?" style="flex:1;min-width:0"><button class="go">Întreabă</button></form>
           <div class="row" id="ready">
             <button data-q="Unde pierdem bani acum?">Unde pierdem bani acum?</button>
             <button data-q="Care artist a ținut lumea cel mai bine?">Care artist a ținut lumea cel mai bine?</button>
             <button data-q="Când vine și când pleacă lumea?">Când vine și când pleacă lumea?</button>
           </div>
           <p class="small" id="aiState">Verific serverul AI…</p>
-          <ol class="small" id="hist" style="margin:0;padding-left:18px;display:grid;gap:4px"></ol>
+          <ol class="small" id="hist" style="margin:0;padding-left:20px;display:grid;gap:4px"></ol>
         </div>
         <div class="ad-card" style="align-content:start" aria-live="polite" id="ans"><p class="dim">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
       </div>
@@ -148,6 +149,7 @@
     import { createFestival, capacity, HOURS, ASSUMED } from './js/panou/data.js';
     import { createLink } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
+    import { api } from './js/encore/backend.js';
     import { createAsk } from './js/panou/ask.js';
     import { createAgent, REFUZ_MOTIVE } from './js/panou/agent.js';
     import { ZONES } from './js/config.js';
@@ -163,17 +165,28 @@
     let agent = createAgent(() => f), agentMin = -1;
     // Agentul se uită o dată pe minut de festival; starea lui pleacă spre telefonul cu cardul de aprobare.
     let agBC = null; try { agBC = new BroadcastChannel('qup-agent'); } catch { }
-    const publish = () => { const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap }); };
+    // Cu serverul pornit, starea pleacă și spre server, ca telefonul juratului (alt aparat) s-o vadă.
+    const SRV = !!api;
+    const publish = () => { const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap }); if (api) api.agentPut(snap).catch(() => {}); };
     const agentTick = () => { const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); publish(); } };
     const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { publish(); render(); } };
     if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
     addEventListener('storage', (e) => { if (e.key === 'qup-agent-decizie' && e.newValue) { const d = JSON.parse(e.newValue); decide(d.id, d.decizie, d.motiv); } });
+    // Deciziile de pe telefoane, prin server: le citim pe cele noi o dată pe secundă.
+    if (SRV) {
+      let decAfter = 0;
+      setInterval(async () => {
+        try { const r = await api.decisions(decAfter); for (const d of r.decizii) { decAfter = Math.max(decAfter, d.seq); decide(d.id, d.decizie, d.motiv); } } catch { }
+      }, 1000);
+    }
 
     // ---- datele REALE: energometrul și votul de encore ----
     const energy = []; // { t, v }
     const pushEnergy = (ev) => { if (ev && typeof ev.valoare === 'number') { const t = Date.parse(ev.ora) || Date.now(); if (!energy.length || t > energy[energy.length - 1].t) energy.push({ t, v: ev.valoare }); while (energy.length && energy[0].t < Date.now() - 600000) energy.shift(); } };
     try { new BroadcastChannel('qup-energie').onmessage = (e) => pushEnergy(e.data); } catch { }
     setInterval(() => { try { pushEnergy(JSON.parse(localStorage.getItem('qup-energie'))); } catch { } }, 2000);
+    // Energometrul poate fi pe alt laptop: cu serverul, citim energia și de acolo.
+    if (SRV) setInterval(async () => { try { const r = await api.energie(); r.evenimente.forEach(pushEnergy); } catch { } }, 2000);
     const energyLive = () => energy.length && Date.now() - energy[energy.length - 1].t < 10000;
     const link = createLink({ live: true });
     let encore = { total: 0, state: null };
@@ -190,11 +203,24 @@
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
     $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Scenariu: Bar 4 rămâne cu 1 om'; render(); };
 
-    document.querySelectorAll('[role=tab]').forEach((b) => b.onclick = () => {
-      tab = b.dataset.t;
-      document.querySelectorAll('[role=tab]').forEach((x) => x.setAttribute('aria-selected', x === b));
-      for (const t of ['acum', 'tarabe', 'artisti', 'intreaba']) $('t-' + t).hidden = t !== tab;
-      render();
+    // File: clic sau săgeți stânga/dreapta, Home/End; doar fila activă e în ordinea Tab.
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    tabs.forEach((b) => {
+      b.id = 'tab-' + b.dataset.t; b.setAttribute('aria-controls', 't-' + b.dataset.t);
+      $('t-' + b.dataset.t).setAttribute('aria-labelledby', b.id);
+      b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      b.onclick = () => {
+        tab = b.dataset.t;
+        tabs.forEach((x) => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; });
+        for (const t of ['acum', 'tarabe', 'artisti', 'intreaba']) $('t-' + t).hidden = t !== tab;
+        render();
+      };
+      b.onkeydown = (e) => {
+        const i = tabs.indexOf(b), n = tabs.length;
+        const j = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+        if (j == null) return;
+        e.preventDefault(); tabs[j].click(); tabs[j].focus();
+      };
     });
 
     // ---- ecranul „Acum” ----
@@ -251,7 +277,7 @@
         ['În festival acum', fmt(now.total), false],
         ['Intrați în ultima oră', fmt(arrived), false],
         ['Energia sălii', eNow === null ? '<span class="dim" style="font-size:26px">senzor oprit</span>' : `<span class="acc">${eNow}</span>`, true],
-        ['Cea mai lungă coadă', `${Math.round(worst.wait)}<span class="dim" style="font-size:22px"> min · ${esc(worst.n)}</span>`, false],
+        ['Cea mai lungă coadă', `${Math.round(worst.wait)}<span class="dim" style="font-size:22px"> min</span><span class="dim sub" title="${esc(worst.n)}">${esc(worst.n)}</span>`, false],
       ].map(([l, v, real]) => `<div class="tile"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`).join('');
 
       $('zones').innerHTML = Object.entries(now.zones).sort((a, b) => b[1].people / capacity(b[0]) - a[1].people / capacity(a[0])).map(([z, d]) => {
@@ -272,14 +298,15 @@
       const pts = energy.map((e) => `${((e.t - t0) / 600000 * Wd).toFixed(1)},${(Hd - e.v / 100 * Hd).toFixed(1)}`).join(' ');
       const last = energy[energy.length - 1];
       $('eline').innerHTML = `<svg viewBox="0 0 ${Wd + 50} ${Hd + 18}" width="100%" role="img" aria-label="Energia sălii în ultimele 10 minute, acum ${last.v}">
-        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - v / 100 * Hd}" y2="${Hd - v / 100 * Hd}" stroke="#222" stroke-width="1"/><text x="${Wd + 6}" y="${Hd - v / 100 * Hd + 4}" fill="#9a9a92" font-size="11">${v}</text>`).join('')}
-        <polyline points="${pts}" fill="none" stroke="#00ff00" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="${((last.t - t0) / 600000 * Wd).toFixed(1)}" cy="${(Hd - last.v / 100 * Hd).toFixed(1)}" r="4" fill="#00ff00" stroke="#0d0d0c" stroke-width="2"/>
-        <text x="0" y="${Hd + 15}" fill="#9a9a92" font-size="11">acum 10 min</text><text x="${Wd}" y="${Hd + 15}" fill="#9a9a92" font-size="11" text-anchor="end">acum</text></svg>`;
+        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - v / 100 * Hd}" y2="${Hd - v / 100 * Hd}" stroke="#e8eaf3" stroke-width="1"/><text x="${Wd + 6}" y="${Hd - v / 100 * Hd + 4}" fill="#5f6684" font-size="12">${v}</text>`).join('')}
+        <polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="${((last.t - t0) / 600000 * Wd).toFixed(1)}" cy="${(Hd - last.v / 100 * Hd).toFixed(1)}" r="4" fill="#4058e0" stroke="#ffffff" stroke-width="2"/>
+        <text x="0" y="${Hd + 15}" fill="#5f6684" font-size="12">acum 10 min</text><text x="${Wd}" y="${Hd + 15}" fill="#5f6684" font-size="12" text-anchor="end">acum</text></svg>`;
     }
 
     // ---- ecranul „Tarabe” ----
-    const SEQ = ['#11200f', '#14400f', '#126b0e', '#0c9a0a', '#05cc05', '#00ff00'];
+    // Scara secvențială Delfi: un singur indigo, de la deschis la închis.
+    const SEQ = ['#eef0ff', '#d3d9fb', '#aab6f5', '#7d8fec', '#4f6bed', '#2f3fb0'];
     function renderTarabe(st) {
         const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
       $('posT').innerHTML = rows.map((p) => {
@@ -294,7 +321,7 @@
 
       const heat = f.heat();
       const max = Math.max(1, ...heat.flat().filter((x) => x != null));
-      const cell = (v) => { if (v == null) return '<div style="background:#0d0d0c;color:#444">—</div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 4 ? '#001a00' : '#f4f4f0'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
+      const cell = (v) => { if (v == null) return '<div style="background:#f5f6fb;color:#767d99">—</div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 3 ? '#ffffff' : '#141a33'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
       $('heat').style.gridTemplateColumns = `110px repeat(${HOURS.length}, minmax(0, 1fr))`;
       $('heat').innerHTML = '<div class="h"></div>' + HOURS.map((h) => `<div class="h">${String(h).padStart(2, '0')}:00</div>`).join('') +
         f.pos.map((p, i) => `<div class="rl">${esc(p.n)}</div>` + heat[i].map(cell).join('')).join('');
@@ -302,7 +329,7 @@
     }
 
     // ---- ecranul „Artiști” ----
-    const spark = (xs) => { if (!xs?.length) return '<span class="dim">—</span>'; const Wd = 140, Hd = 30; const pts = xs.map((v, i) => `${(i / Math.max(1, xs.length - 1) * Wd).toFixed(1)},${(Hd - v / 100 * Hd).toFixed(1)}`).join(' '); return `<svg width="${Wd}" height="${Hd}" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#00ff00" stroke-width="2"/></svg>`; };
+    const spark = (xs) => { if (!xs?.length) return '<span class="dim">—</span>'; const Wd = 140, Hd = 30; const pts = xs.map((v, i) => `${(i / Math.max(1, xs.length - 1) * Wd).toFixed(1)},${(Hd - v / 100 * Hd).toFixed(1)}`).join(' '); return `<svg width="${Wd}" height="${Hd}" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2"/></svg>`; };
     const pct = (x) => x == null ? '—' : `${x > 0 ? '+' : ''}${Math.round(x * 100)}%`;
     function renderArtisti() {
       const realE = energy.map((e) => e.v);
@@ -315,11 +342,12 @@
     }
 
     // Cozile pentru ecranele de zonă și telefoane (zona.html): doar cifre, o dată pe secundă.
-    let qBC = null; try { qBC = new BroadcastChannel('qup-cozi'); } catch { }
+    let qBC = null, lastQPut = 0; try { qBC = new BroadcastChannel('qup-cozi'); } catch { }
     function publishQueues(now) {
       const snap = { t: Date.now(), ora: now.clock, sursa: 'SIMULAT', pos: f.pos.map((p) => ({ id: p.id, n: p.n, zone: p.zone, m: p.m, wait: Math.round(p.wait), open: p.staff > 0 })), ecrane: agent.snapshot().screens };
       localStorage.setItem('qup-cozi', JSON.stringify(snap));
       qBC?.postMessage(snap);
+      if (SRV && snap.t - lastQPut > 1900) { lastQPut = snap.t; api.coziPut(snap).catch(() => {}); }
     }
 
     function render() {

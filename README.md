@@ -30,6 +30,21 @@ Deschideți:
 
 Fără Supabase, votul merge local: deschideți pagina de vot și dashboard-ul în același browser, în taburi diferite.
 
+## Demo cu telefoanele juraților (serverul QUP)
+
+Votul pentru ultima piesă și „Aprob” de pe telefon au nevoie de serverul comun (`server/server.mjs`, fără `npm install`):
+
+```bash
+npm run server            # sau: node server/server.mjs   (portul 5173; oprește întâi „py -m http.server”)
+```
+
+- Laptopul și telefoanele în aceeași rețea (cel mai sigur: hotspotul unui telefon). Serverul tipărește adresa pentru telefoane, de ex. `http://192.168.x.x:5173`.
+- Pe laptop: `/artist.html` (runda), `/scena.html` (pe proiector, codul QR duce telefoanele la adresa din rețea), `/panou.html` (Selly), `/slides.html`.
+- Pe telefoane: scanează codul de pe scenă; pentru aprobare, `/aprobare.html`.
+- Comenzile (runda, agentul) merg fără cheie de pe laptop; de pe alt aparat cer cheia tipărită la pornire.
+- Altă adresă în QR: `QUP_ADRESA=http://IP:5173`. Alt port: `PORT=5174`.
+- Totul stă în memorie: repornirea serverului golește voturile. Fără server (`py -m http.server`), paginile merg ca înainte, între taburile aceluiași browser (plan B).
+
 ## Concluziile AI: Claude (recomandat), Ollama sau reguli
 
 Dashboard-ul încearcă, în ordine: **Claude** prin serverul din `ai/`, apoi **Ollama** local, apoi **regulile**.

@@ -38,6 +38,7 @@
         <button id="reveal" class="go">Dezvăluie</button>
         <select id="pattern" aria-label="Efectul luminilor"><option value="val">Val (sclipiri)</option><option value="pulse">Puls lent</option><option value="win">Câștigătorul</option></select><button id="lights">Lumini acum</button>
       </div>
+      <div class="row"><button id="lucky">Lucky winner: alege un om pentru scenă</button><span class="dim" id="luckyOut"></span></div>
       <div class="live" id="live"></div>
     </section>
 
@@ -66,11 +67,11 @@
     const preVotes = await createVotes(SETTINGS); // voturile de dinainte de concert (pagina vote.html)
     let artist = ARTISTS[0], picked = [], reasons = {}, res = { state: null, counts: {}, total: 0 };
 
-    $('mode').textContent = link.mode === 'local' ? 'mod local (taburi)' : 'server';
+    $('mode').textContent = { local: 'mod local (taburi)', server: 'server', supabase: 'Supabase' }[link.mode];
     if (link.mode === 'local') $('mode').classList.add('real');
     $('keyCard').hidden = link.mode === 'local';
-    $('key').value = sessionStorage.getItem('qup-admin-key') || '';
-    $('saveKey').onclick = () => { sessionStorage.setItem('qup-admin-key', $('key').value); say('Cheie salvată în această filă.'); };
+    $('key').value = localStorage.getItem('qup-admin-key') || '';
+    $('saveKey').onclick = () => { localStorage.setItem('qup-admin-key', $('key').value.trim()); say('Cheie salvată pe acest laptop (o folosește și panoul lui Selly).'); };
     $('secs').value = ENCORE.voteSeconds;
     $('artist').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
     $('gone').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
@@ -117,6 +118,13 @@
     $('reveal').onclick = () => act('dezvaluie');
     $('lights').onclick = () => act('lumini', { pattern: $('pattern').value });
     $('sim').onclick = () => act('simuleaza', { n: 200 });
+    // Lucky winner: serverul alege pe cineva care a votat câștigătoarea; codul apare pe ecranul mare și pe telefonul lui.
+    $('lucky').onclick = async () => {
+      if (res.state?.lucky && !confirm('Alegi pe altcineva? Codul de acum nu mai e valabil.')) return;
+      const r = await link.admin('norocos');
+      if (r && r.ok === false) say(r.error || 'Nu a mers.'); else say('');
+      refresh();
+    };
     $('reset').onclick = () => { if (confirm('Resetez runda și voturile de encore?')) act('reset'); };
     $('planB').onclick = () => {
       const gone = ARTISTS.find((a) => a.id === $('gone').value);
@@ -135,6 +143,8 @@
       $('reveal').disabled = ph !== 'inchis';
       $('lights').disabled = !s;
       $('sim').disabled = !s;
+      $('lucky').disabled = ph !== 'dezvaluit';
+      $('luckyOut').textContent = s?.lucky ? `Codul de pe scenă: ${s.lucky.code}` : (ph === 'dezvaluit' ? 'Dintre cei care au votat câștigătoarea, de pe telefon.' : 'După dezvăluire.');
     }
     async function refresh() { try { res = await link.results(); } catch { } drawLive(); }
     link.on(refresh);

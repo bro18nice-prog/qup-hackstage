@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitch · QUP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="stylesheet" href="css/encore.css">
+  <style>
+    /* Slide-urile pitch-ului de 4:00 (ordinea din „Plan final reparat”, secțiunea E).
+       Scena de 1920×1080 se scalează la ecran. Taste: → / spațiu / PageDown înainte, ← / PageUp înapoi,
+       1–9 sari la slide, F ecran complet, B ecran negru. Merge și fără internet (fontul cade pe Archivo). */
+    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+0218-021B, U+1E00-1E9F; }
+    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+    :root { --cond: "Barlow Condensed", "Archivo", "Arial Narrow", sans-serif; --txt: "Archivo", system-ui, sans-serif; }
+    html, body { height: 100%; overflow: hidden; background: #000; cursor: default; }
+    body.idle { cursor: none; }
+    .stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    .s { position: absolute; inset: 0; padding: 120px 144px; display: flex; flex-direction: column; justify-content: center; gap: 48px; opacity: 0; visibility: hidden; transition: opacity .35s cubic-bezier(.16, 1, .3, 1), visibility 0s .35s; font-family: var(--txt); color: var(--e-ink); }
+    .s.on { opacity: 1; visibility: visible; transition: opacity .35s cubic-bezier(.16, 1, .3, 1); }
+    .k { font-family: var(--txt); font-size: 32px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--e-acc); }
+    .h { font-family: var(--cond); font-weight: 800; text-transform: uppercase; line-height: .9; letter-spacing: .005em; margin: 0; }
+    .h.xl { font-size: 220px; } .h.l { font-size: 144px; } .h.m { font-size: 104px; }
+    .acc { color: var(--e-acc); }
+    .dim { color: var(--e-dim); }
+    .lead { font-size: 48px; line-height: 1.3; max-width: 1400px; margin: 0; }
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px 64px; margin: 0; padding: 0; list-style: none; }
+    .facts li { border-top: 2px solid var(--e-line); padding-top: 24px; display: grid; gap: 12px; align-content: start; }
+    .facts .n { font-family: var(--cond); font-weight: 800; font-size: 120px; line-height: .9; }
+    .facts .t { font-size: 32px; line-height: 1.3; color: var(--e-ink); }
+    .facts .t small { display: block; font-size: 24px; color: var(--e-dim); margin-top: 8px; }
+    .go { display: inline-flex; align-items: center; gap: 16px; align-self: flex-start; font-size: 36px; font-weight: 700; color: var(--e-acc-ink); background: var(--e-acc); border-radius: 999px; padding: 20px 40px; text-decoration: none; }
+    .go:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+    .steps { display: flex; gap: 24px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-size: 36px; }
+    .steps li { border: 2px solid var(--e-line); border-radius: 999px; padding: 12px 28px; }
+    .steps li::after { content: none; }
+    .price { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+    .price div { border: 2px solid var(--e-line); border-radius: 32px; padding: 40px; display: grid; gap: 16px; align-content: start; }
+    .price div.hl { border-color: var(--e-acc); }
+    .price b { font-family: var(--cond); font-weight: 800; font-size: 96px; line-height: .9; }
+    .price span { font-size: 30px; line-height: 1.3; }
+    .price .w { font-size: 28px; letter-spacing: .1em; text-transform: uppercase; color: var(--e-dim); font-weight: 600; }
+    .foot { position: absolute; left: 144px; right: 144px; bottom: 64px; display: flex; justify-content: space-between; font-size: 24px; color: var(--e-dim); }
+    .math { font-size: 36px; line-height: 1.4; margin: 0; }
+    .math b { color: var(--e-acc); }
+    .bar { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--e-acc); transition: width .35s cubic-bezier(.16, 1, .3, 1); opacity: .6; }
+    .black { position: fixed; inset: 0; background: #000; z-index: 5; }
+    @media (prefers-reduced-motion: reduce) { .s, .s.on, .bar { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+
+    <!-- 0:00–0:20 · deschiderea (ecranul pornește negru; titlul apare după 2 s) -->
+    <section class="s" data-t="0:00" aria-label="Deschiderea">
+      <h1 class="h xl acc" id="open" style="opacity:0;transition:opacity .8s">Ultima piesă<br>o alegeți voi</h1>
+    </section>
+
+    <!-- 0:20–0:50 · problema, doar fapte -->
+    <section class="s" data-t="0:20" aria-label="Problema">
+      <p class="k">Beach, Please! 2026, în fapte</p>
+      <ul class="facts">
+        <li><span class="n">600.000</span><span class="t">de participări într-o ediție<small>155.000 într-o singură zi</small></span></li>
+        <li><span class="n">359</span><span class="t">de cazuri medicale în 3 zile</span></li>
+        <li><span class="n">Ziua 1</span><span class="t">cozi</span></li>
+        <li><span class="n">1</span><span class="t">headliner care n-a mai venit</span></li>
+        <li><span class="n acc">Ghid</span><span class="t">atât face azi aplicația festivalului<small>nimic despre ce simte sala</small></span></li>
+      </ul>
+    </section>
+
+    <!-- 0:50–1:50 · demo publicul -->
+    <section class="s" data-t="0:50" aria-label="Demo: publicul alege">
+      <p class="k">Demo · 1 minut</p>
+      <h2 class="h l">Scanați codul.<br><span class="acc">Alegeți bis-ul.</span></h2>
+      <ol class="steps"><li>Codul QR</li><li>AI-ul propune 3 variante</li><li>Artistul aprobă</li><li>Vot de 15 secunde</li><li>Aplauzele la egalitate</li><li>Luminile</li></ol>
+      <a class="go" href="scena.html" target="qup-demo">Deschide ecranul de scenă →</a>
+    </section>
+
+    <!-- 1:50–2:50 · panoul lui Selly -->
+    <section class="s" data-t="1:50" aria-label="Demo: panoul lui Selly">
+      <p class="k">Aceleași date, pentru organizator</p>
+      <h2 class="h l">Agentul propune.<br><span class="acc">Omul aprobă.</span></h2>
+      <p class="lead dim">Energia sălii de azi, cozile, banii pierduți pe minut. Un jurat apasă „Aprob” și oferta apare pe telefoane.</p>
+      <a class="go" href="panou.html" target="qup-demo">Deschide panoul lui Selly →</a>
+    </section>
+
+    <!-- 2:50–3:10 · Planul B + intimitatea -->
+    <section class="s" data-t="2:50" aria-label="Planul B și intimitatea">
+      <p class="k">Dacă pică netul, pică un ecran, nu concertul</p>
+      <h2 class="h m">Fără fețe.<br>Un copil de 14 ani votează,<br><span class="acc">dar nu intră pe nicio listă.</span></h2>
+      <p class="lead dim">Camera numără mișcare, nu oameni. Votul nu cere cont. Fanii noi intră în raport doar de la 16 ani, cu bifă.</p>
+    </section>
+
+    <!-- 3:10–3:45 · cine plătește -->
+    <section class="s" data-t="3:10" aria-label="Cine plătește">
+      <p class="k">Cine plătește · estimări</p>
+      <div class="price">
+        <div><span class="w">Concert</span><b>~500 €</b><span>pe seară: vot, ecran de scenă, raport pentru artist și sponsor</span></div>
+        <div class="hl"><span class="w">Festival</span><b>~20.000 €</b><span>pe ediție: tot, plus panoul, camerele fără fețe și agentul</span></div>
+        <div><span class="w">Bis-ul sponsorizat</span><b class="acc">WBT</b><span>vinde momentul; noi luăm un procent</span></div>
+      </div>
+      <p class="math">350 de concerte NIBIRU în 2027 × ~500 € ≈ <b>175.000 €</b> + Beach, Please! ≈ 20.000 €.<br><span class="dim">Pentru comparație: Slido cere ~499 $ pentru 5.000 de oameni. Noi lucrăm cu 150.000.</span></p>
+    </section>
+
+    <!-- 3:45–4:00 · închiderea -->
+    <section class="s" data-t="3:45" aria-label="Pilotul">
+      <p class="k">Primul pilot</p>
+      <h2 class="h xl">Sezonul<br><span class="acc">NIBIRU 2027</span></h2>
+      <p class="lead"><b class="acc">QUP</b> <span class="dim">· AI-ul citește publicul. Omul decide.</span></p>
+      <div class="foot"><span>QUP · HackStage 2026 · Live &amp; Festivals</span><span>Mulțumim.</span></div>
+    </section>
+
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="black" id="black" hidden></div>
+
+  <script>
+    const S = [...document.querySelectorAll('.s')];
+    const stage = document.getElementById('stage');
+    let i = Math.max(0, Math.min(S.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+    const fit = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${k}) translate(-50%, -50%)`; };
+    function show(n) {
+      i = Math.max(0, Math.min(S.length - 1, n));
+      S.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; });
+      document.getElementById('bar').style.width = `${(i + 1) / S.length * 100}%`;
+      history.replaceState(null, '', '#' + (i + 1));
+      document.title = `${i + 1}/${S.length} · ${S[i].dataset.t} · Pitch · QUP`;
+      // Deschiderea: 2 secunde de negru, apoi titlul.
+      const o = document.getElementById('open'); o.style.opacity = 0; if (i === 0) setTimeout(() => { if (i === 0) o.style.opacity = 1; }, 2000);
+    }
+    addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const k = e.key;
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { if (k === 'Enter' && document.activeElement?.tagName === 'A') return; e.preventDefault(); show(i + 1); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); show(i - 1); }
+      else if (k === 'Home') show(0); else if (k === 'End') show(S.length - 1);
+      else if (/^[1-9]$/.test(k)) show(+k - 1);
+      else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+      else if (k === 'b' || k === 'B' || k === '.') { const b = document.getElementById('black'); b.hidden = !b.hidden; }
+    });
+    // Clic pe slide = înainte (nu pe linkuri).
+    addEventListener('click', (e) => { if (!e.target.closest('a')) show(i + 1); });
+    // Cursorul dispare după 2 s fără mișcare.
+    let t; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(t); t = setTimeout(() => document.body.classList.add('idle'), 2000); });
+    addEventListener('resize', fit);
+    fit(); show(i);
+  </script>
+</body>
+</html>

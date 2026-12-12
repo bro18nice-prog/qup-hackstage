@@ -40,6 +40,7 @@
   </main>
   <script type="module">
     import { ZONES } from './js/config.js';
+    import { api } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const KIND = { bar: 'Bar central', food: 'Food court', st: 'Tarabe' };
@@ -50,9 +51,15 @@
 
     let snap = null, html = '';
     try { new BroadcastChannel('qup-cozi').onmessage = (e) => { snap = e.data; draw(); }; } catch { }
-    const load = () => { try { snap = JSON.parse(localStorage.getItem('qup-cozi')); } catch { } draw(); };
+    // Doar date mai noi: pe alt aparat, copia locală e goală și nu trebuie să șteargă ce a venit de la server.
+    const load = () => { try { const s = JSON.parse(localStorage.getItem('qup-cozi')); if (s && (!snap || s.t >= snap.t)) snap = s; } catch { } draw(); };
     addEventListener('storage', (e) => { if (e.key === 'qup-cozi') load(); });
     setInterval(load, 3000);
+    // Cu serverul: ecranele și telefoanele din zonă (alte aparate) citesc cozile de acolo.
+    if (api) {
+      const pull = async () => { try { const r = await api.coziGet(); if (r.snap && (!snap || r.snap.t >= snap.t)) { snap = r.snap; draw(); } } catch { } };
+      pull(); setInterval(pull, 2000);
+    }
 
     const wt = (w) => w < 1 ? 'fără coadă' : `~${w} min`;
     const walk = (m) => Math.max(1, Math.round(m / 70)); // ~70 m pe minut prin mulțime
