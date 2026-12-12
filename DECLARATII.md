@@ -6,15 +6,18 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 
 | Unealtă | Cont | La ce a fost folosită |
 |---|---|---|
-| Claude (Anthropic) | contul echipei | Structura proiectului și prima versiune a codului din `web/`, `python/`, `supabase/`, `tests/`, scrise în timpul evenimentului (12 decembrie, după 10:00). Codul a fost revizuit și modificat de echipă. |
-| Claude API (claude-haiku-5-5 la teste, claude-opus-5-5 la demo) | cheia echipei, în ai/.env | Concluziile din dashboard, din cifre agregate, prin ai/server.mjs. Nu primește imagini sau date personale. Cifrele sunt verificate automat. |
+| Claude (Anthropic), prin Claude Code | conturile membrilor echipei | Structura proiectului și prima versiune a codului din `web/`, `server/`, `supabase/`, `ai/`, `python/`, `tests/`, scrise în timpul evenimentului (12 decembrie, după 10:00). Commit-urile scrise cu Claude au în mesaj linia `Co-Authored-By: Claude`. Codul a fost revizuit, testat și modificat de echipă. |
+| Claude API | — | Pregătit în `ai/server.mjs` (concluziile din dashboard și „Întreabă” din panoul lui Selly), dar **nefolosit la demo: echipa nu are cheie**. Fără cheie, concluziile vin din reguli și din Ollama (dacă rulează local), iar „Întreabă” răspunde din șablon, cu cifrele exacte. Variantele de piese propuse artistului vin din voturile de dinainte (regulă simplă), nu de la un model AI. |
 | Ollama + model local (opțional) | local | Generează concluziile din dashboard, din cifre agregate. Nu primește imagini sau date personale. |
 
 ## Părți generate sau asistate de AI
 
 - `web/js/*.js`, `web/*.html`, `web/css/style.css`: generate inițial cu Claude, apoi modificate de echipă (de completat ce ați schimbat).
 - `python/detect.py`: generat inițial cu Claude.
-- Concluziile afișate în dashboard: generate la rulare de LLM-ul local și verificate automat față de date.
+- `server/server.mjs`, `supabase/qup.sql`: serverul comun (votul pentru ultima piesă, runda, lucky winner, agentul, cozile) pe laptop și varianta lui în Supabase, generate cu Claude.
+- `web/encore.html`, `web/scena.html`, `web/artist.html`, `web/energometru.html`, `web/panou.html`, `web/aprobare.html`, `web/zona.html`, `web/slides.html`, `web/demo.html`, `web/js/encore/`, `web/js/panou/`, `web/css/encore.css`, `web/css/panou-delfi.css`: generate cu Claude, apoi testate și ajustate de echipă (inclusiv pe telefoane reale, pe date mobile).
+- Agentul din panoul lui Selly (`web/js/panou/agent.js`) lucrează după reguli scrise în cod, nu cu AI; omul aprobă fiecare propunere.
+- Concluziile afișate în dashboard: generate la rulare de LLM-ul local (dacă rulează) sau din reguli, și verificate automat față de date.
 
 ## Biblioteci și componente open-source
 
@@ -25,6 +28,18 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 | OpenCV (opencv-python) | Apache-2.0 | Citire video, zone, previzualizare |
 | NumPy | BSD-3-Clause | Calcule pentru poligoane |
 | Ollama | MIT | Rularea LLM-ului local |
+| qrcode (node-qrcode, prin esm.sh) | MIT | Codurile QR de pe ecranul de scenă și de pe slide-ul 4 |
+| @anthropic-ai/sdk | MIT | `ai/server.mjs` (nefolosit la demo, fără cheie) |
+| Archivo (font, în `web/fonts/`) | SIL Open Font License 1.1 | Panoul lui Selly, aprobarea, pagina „Înainte de pitch” |
+| Barlow Condensed (Google Fonts) | SIL Open Font License 1.1 | Titlurile de pe telefon, scenă și slide-uri |
+
+## Servicii folosite
+
+| Serviciu | Plan | Folosire |
+|---|---|---|
+| Supabase | gratuit | Baza de date pentru votul de pe telefoane, runda, lucky winner, agent și cozi (`supabase/qup.sql`, `supabase/schema.sql`). Fără date personale: doar piesa aleasă și un cod aleator al telefonului. |
+| Vercel | gratuit | Găzduirea paginilor din `web/` (adresa publică pentru telefoanele juraților) |
+| GitHub | — | Codul echipei |
 
 ## Seturi de date
 
