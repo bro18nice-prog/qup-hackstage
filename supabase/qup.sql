@@ -153,7 +153,7 @@ end $$;
 create or replace function public.qup_admin(p_key text, p_actiune text, p_date jsonb default '{}'::jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
 declare
-  s jsonb; now_ms bigint := public.qup_now(); sec int; opts jsonb; n int; i int; k int; r float8; sumw float8; nopt int; v_id text;
+  s jsonb; now_ms bigint := public.qup_now(); sec int; opts jsonb; n int; i int; v_k int; r float8; sumw float8; nopt int; v_id text;
 begin
   if not public.qup_admin_ok(p_key) then return jsonb_build_object('ok', false, 'error', 'Cheia de admin lipsește sau e greșită.'); end if;
   p_date := coalesce(p_date, '{}'::jsonb);
@@ -190,10 +190,10 @@ begin
     nopt := jsonb_array_length(s->'options');
     select sum(1.0 / (g + 1.4)) into sumw from generate_series(0, nopt - 1) g;
     for i in 1..n loop
-      r := random() * sumw; k := 0;
-      while k < nopt - 1 and r > 1.0 / (k + 1.4) loop r := r - 1.0 / (k + 1.4); k := k + 1; end loop;
+      r := random() * sumw; v_k := 0;
+      while v_k < nopt - 1 and r > 1.0 / (v_k + 1.4) loop r := r - 1.0 / (v_k + 1.4); v_k := v_k + 1; end loop;
       v_id := gen_random_uuid()::text;
-      insert into public.qup_votes (vote_id, round, option, device, at, sim) values (v_id, s->>'id', s->'options'->>k, 'sim-' || v_id, now_ms, true);
+      insert into public.qup_votes (vote_id, round, option, device, at, sim) values (v_id, s->>'id', s->'options'->>v_k, 'sim-' || v_id, now_ms, true);
     end loop;
   elsif p_actiune = 'norocos' then
     -- Lucky winner: un om care a votat de pe telefon (nu simulat), din cei care au ales câștigătoarea.
