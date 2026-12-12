@@ -44,6 +44,9 @@
     .foot { position: absolute; left: 144px; right: 144px; bottom: 64px; display: flex; justify-content: space-between; font-size: 24px; color: var(--e-dim); }
     .math { font-size: 36px; line-height: 1.4; margin: 0; }
     .math b { color: var(--e-acc); }
+    .qrbox { position: absolute; right: 144px; top: 50%; transform: translateY(-50%); margin: 0; background: #fff; color: #000; border-radius: 32px; padding: 28px; display: grid; gap: 16px; justify-items: center; }
+    .qrbox canvas { display: block; width: 360px !important; height: 360px !important; }
+    .qrbox figcaption { font-size: 26px; line-height: 1.3; text-align: center; }
     .bar { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--e-acc); transition: width .35s cubic-bezier(.16, 1, .3, 1); opacity: .6; }
     .black { position: fixed; inset: 0; background: #000; z-index: 5; }
     @media (prefers-reduced-motion: reduce) { .s, .s.on, .bar { transition: none; } }
@@ -81,8 +84,12 @@
     <section class="s" data-t="1:50" aria-label="Demo: panoul lui Selly">
       <p class="k">Aceleași date, pentru organizator</p>
       <h2 class="h l">Agentul propune.<br><span class="acc">Omul aprobă.</span></h2>
-      <p class="lead dim">Energia sălii de azi, cozile, banii pierduți pe minut. Un jurat apasă „Aprob” și oferta apare pe telefoane.</p>
+      <p class="lead dim" style="max-width:1080px">Energia sălii de azi, cozile, banii pierduți pe minut. Un jurat apasă „Aprob” și oferta apare pe telefoane.</p>
       <a class="go" href="panou.html" target="qup-demo">Deschide panoul lui Selly →</a>
+      <figure class="qrbox" aria-label="Cod QR pentru pagina de aprobare">
+        <div id="qrAprob"></div>
+        <figcaption>Jurații: scanați ca să aprobați<br><b>pe date mobile</b></figcaption>
+      </figure>
     </section>
 
     <!-- 2:50–3:10 · Planul B + intimitatea -->
@@ -115,6 +122,15 @@
   <div class="bar" id="bar"></div>
   <div class="black" id="black" hidden></div>
 
+  <script type="module">
+    // Codul QR pentru /aprobare.html (aceeași adresă ca slide-urile, de ex. pe Vercel). Fără internet: rămâne linkul.
+    try {
+      const { default: QRCode } = await import('https://esm.sh/qrcode@1.5.4');
+      const c = document.createElement('canvas');
+      await QRCode.toCanvas(c, new URL('aprobare.html', location.href).href, { margin: 1, width: 360 });
+      document.getElementById('qrAprob').replaceChildren(c);
+    } catch { document.getElementById('qrAprob').textContent = new URL('aprobare.html', location.href).href; }
+  </script>
   <script>
     const S = [...document.querySelectorAll('.s')];
     const stage = document.getElementById('stage');

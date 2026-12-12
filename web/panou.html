@@ -171,6 +171,8 @@
     const agentTick = () => { const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); publish(); } };
     const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { publish(); render(); } };
     if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
+    // „Resetează tot” din pagina „Înainte de pitch” (același browser): panoul o ia de la capăt.
+    addEventListener('storage', (e) => { if (e.key === 'qup-reset' && e.newValue) $('reset').click(); });
     addEventListener('storage', (e) => { if (e.key === 'qup-agent-decizie' && e.newValue) { const d = JSON.parse(e.newValue); decide(d.id, d.decizie, d.motiv); } });
     // Deciziile de pe telefoane, prin server: le citim pe cele noi o dată pe secundă.
     if (SRV) {
