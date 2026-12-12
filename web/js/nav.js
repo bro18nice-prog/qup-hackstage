@@ -27,7 +27,7 @@ const here = location.pathname.split('/').pop() || 'index.html';
 // Stilul meniului: pastilă de sticlă închisă, neutră, ca să meargă și pe paginile negre (BP), și pe cele luminoase (Delfi).
 const css = document.createElement('style');
 css.textContent = `
-.qnav{position:fixed;left:16px;bottom:16px;z-index:9999;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.qnav{position:fixed;left:16px;bottom:16px;z-index:9999;font-family:var(--n-font,"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif);-webkit-font-smoothing:antialiased}
 .qnav .qnav-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;
   font-family:inherit;font-size:15px;font-weight:600;line-height:1;color:#f4f4f2;background:rgba(18,18,20,.82);
   -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);

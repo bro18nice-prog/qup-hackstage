@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09090b">
   <title>Cozi acum · QUP</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/encore.css">
   <link rel="stylesheet" href="css/miscare.css">
   <link rel="stylesheet" href="css/tema-noapte.css">
@@ -39,8 +38,6 @@
     @media (prefers-reduced-motion: reduce) { .msg.dir, .msg.dir .ar { animation: none; } }
     .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--e-dim); font-size: clamp(14px, 1.3vw, 20px); }
     .pick { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pick a { color: var(--e-ink); border: 1px solid var(--e-line); border-radius: 10px; padding: 10px 14px; text-decoration: none; }
-    .pick a[aria-current="page"] { border-color: var(--e-acc); color: var(--e-acc); }
 
     /* Finisaj: doar aspect. Pe toate ecranele: */
     html { -webkit-text-size-adjust: 100%; }
@@ -52,8 +49,7 @@
     .qr .m { min-width: 3.2em; text-align: right; }
     .msg { line-height: 1.3; }
     .foot { line-height: 1.5; }
-    .pick a { display: inline-flex; align-items: center; min-height: 44px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-    @media (hover: hover) and (pointer: fine) { .pick a:hover { border-color: var(--e-dim); } }
+    .pick a { touch-action: manipulation; }
 
     /* Telefonul (de la 320 px): rânduri care încap pe un singur rând, zone de atingere mari. */
     @media (max-width: 767.98px) {
@@ -65,12 +61,14 @@
       .best .l { font-size: 14px; }
       .best .v { font-size: clamp(32px, 10.5vw, 48px); line-height: .95; }
       .rows { gap: 0; }
-      .qr { gap: 12px; padding: 14px 0; font-size: clamp(22px, 7vw, 30px); }
-      .qr .m { font-size: .62em; }
+      /* Archivo e mai lat decât vechiul font îngust: rândul mai mic, ca numele să se rupă între cuvinte, nu între litere. */
+      .qr { gap: 10px; padding: 14px 0; font-size: clamp(17px, 5.2vw, 26px); letter-spacing: -.01em; }
+      .qr > span:first-child { overflow-wrap: break-word; }
+      .qr .w { white-space: nowrap; }
+      .qr .m { font-size: 14px; }
       .msg { font-size: 17px; padding: 14px 16px; border-radius: 14px; }
       .foot { flex-direction: column; gap: 6px; font-size: 14px; }
       .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .pick a { justify-content: center; border-radius: 12px; font-size: 15px; }
     }
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
@@ -105,12 +103,9 @@
     .msg { background: var(--n-card); border: 1px solid var(--n-line-2); color: var(--n-ink); font-weight: 600; }
     .msg.alert { background: var(--n-bad-bg); border-color: var(--n-bad); }
     .foot { color: var(--n-dim); }
-    .pick a { color: var(--n-ink); background: var(--n-card); border-color: var(--n-line-2); border-radius: 12px; padding: 12px 16px; font-weight: 600; transition: border-color .18s var(--mx-ease), background-color .18s var(--mx-ease), transform .14s var(--mx-ease); }
-    .pick a:active { transform: scale(.97); }
-    .pick a[aria-current="page"] { border-color: var(--n-acc); color: var(--n-acc); background: var(--n-acc-bg); }
-    @media (hover: hover) and (pointer: fine) { .pick a:hover { border-color: rgba(255, 79, 163, .5); } }
+    /* Zonele sunt .n-btn-2 (css/tema-noapte.css); zona aleasă e roz plin, ca un .n-btn-2[aria-pressed=true]. */
+    body.noapte .pick a.n-btn-2[aria-current="page"] { background: var(--n-acc); color: var(--n-acc-ink); border-color: var(--n-acc); }
     @media (max-width: 767.98px) { .rows { border-radius: 16px; padding: 4px 16px; } }
-    @media (prefers-reduced-motion: reduce) { .pick a { transition: none; } .pick a:active { transform: none; } }
   </style>
 </head>
 <body class="noapte" data-public>
@@ -135,7 +130,7 @@
     const STAGE = ZONES[z]?.kind === 'stage' || z.startsWith('cam:');
     $('title').textContent = z === 'toate' ? 'Cozi acum' : STAGE ? (ZONES[z]?.n || 'Zona din sală') : `${KIND[z] || ZONES[z]?.n || z} · cozi acum`;
     document.title = $('title').textContent + ' · QUP';
-    $('pick').innerHTML = ['toate', 'bar', 'food', 'st', 'main', 's2'].map((k) => `<a href="?z=${k}"${k === z ? ' aria-current="page"' : ''}>${k === 'toate' ? 'Toate' : KIND[k] || ZONES[k].n}</a>`).join('');
+    $('pick').innerHTML = ['toate', 'bar', 'food', 'st', 'main', 's2'].map((k) => `<a class="n-btn-2" href="?z=${k}"${k === z ? ' aria-current="page"' : ''}>${k === 'toate' ? 'Toate' : KIND[k] || ZONES[k].n}</a>`).join('');
 
     let snap = null, html = '';
     try { new BroadcastChannel('qup-cozi').onmessage = (e) => { snap = e.data; draw(); }; } catch { }
@@ -162,7 +157,7 @@
     }
     const walk = (m) => Math.max(1, Math.round(m / 70)); // ~70 m pe minut prin mulțime
     function draw() {
-      if (!snap) { $('state').textContent = 'Aștept datele de la panou…'; return; }
+      if (!snap) { $('state').textContent = 'Aștept datele de la panou. Ecranul se completează singur când panoul organizatorului e deschis pe laptop.'; return; }
       const age = Math.round((Date.now() - snap.t) / 1000);
       $('state').textContent = age > 15 ? `Datele nu s-au mai actualizat de ${age} s. Cifrele pot fi vechi.` : `Actualizat acum · ${snap.sursa}`;
       $('ora').textContent = snap.ora;
@@ -177,7 +172,8 @@
         best ? `<span class="l">Cel mai repede ajungi la</span><span class="v">${esc(best.n)} · <span class="n-cifra">${wt(best.wait)}</span></span><span class="dim" style="font-size:clamp(16px,1.6vw,26px)">${best.m} m · ~${walk(best.m)} min de mers</span>` : '',
         list.sort((a, b) => a.m - b.m).map((p) => !p.open
           ? `<div class="qr closed"><span>${esc(p.n)}</span><span>închis</span><span></span></div>`
-          : `<div class="qr stral${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num" data-n="${esc(p.n)}" data-w="${p.wait}">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join(''),
+          : `<div class="qr stral${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num" data-n="${esc(p.n)}" data-w="${p.wait}">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join('')
+          || (STAGE ? '' : `<div class="msg">Niciun bar sau tarabă în zona asta. <a href="?z=toate">Vezi toate cozile</a></div>`),
       ];
       // Procentele zonelor trec lin de la valoarea veche la cea nouă: se vede cum se golește zona plină.
       // Mesajele se redesenează doar când se schimbă ele, nu la fiecare procent.

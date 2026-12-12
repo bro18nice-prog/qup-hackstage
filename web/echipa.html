@@ -12,10 +12,8 @@
     /* Tema Noapte (css/tema-noapte.css, legată după această foaie): negru adânc, carduri gri închis,
        rozul doar pe butonul principal, pe cele patru cifre mari și pe linia principală a graficului.
        Stările rămân verde / galben / roșu. Text de bază 17px, aproape fără linii, mișcare ease-out scurtă. */
-    @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
-    @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-    :root { --ease: cubic-bezier(.23, 1, .32, 1); --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+    :root { --ease: cubic-bezier(.23, 1, .32, 1); color-scheme: dark; }
     /* Numele vechi ale paginii, legate de paleta comună (--n-*). Gri pentru context, roz doar pentru ce contează. */
     body.noapte {
       --bg: var(--n-bg); --ink: var(--n-ink); --ink-2: var(--n-dim); --acc: var(--n-acc); --acc-bg: var(--n-acc-bg);
@@ -27,7 +25,7 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { background: #09090b; -webkit-text-size-adjust: 100%; } /* = --n-bg; html e deasupra lui body, nu vede variabilele temei */
-    body { margin: 0; min-height: 100dvh; font-family: var(--font); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; min-height: 100dvh; font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
     h1, h2, p, ol, ul { margin: 0; }
     ol, ul { padding: 0; list-style: none; }
     b, strong { font-weight: 600; }
@@ -52,19 +50,15 @@
     .field { display: grid; gap: 8px; min-width: 0; }
     .field label { font-size: 15px; color: var(--ink-2); }
 
-    select, button { font: inherit; color: var(--ink); min-height: 48px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
+    select { font: inherit; color: var(--ink); min-height: 48px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
       transition: transform .15s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease); }
     select { max-width: 100%; text-overflow: ellipsis; padding: 12px 40px 12px 16px; border: 0; appearance: none;
       background: var(--n-card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a3a3ad' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center;
       box-shadow: inset 0 0 0 1px var(--n-line-2); }
     select option { background: var(--n-card-2); color: var(--ink); }
     @media (hover: hover) and (pointer: fine) { select:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); } }
-    /* Butoanele: gri (secundar) implicit; roz plin doar pe acțiunea principală (.n-btn din temă). */
-    button { padding: 12px 24px; border: 0; font-weight: 600; background: var(--n-card-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--n-line-2); }
-    @media (hover: hover) and (pointer: fine) { button:not(.n-btn):not(:disabled):hover { box-shadow: inset 0 0 0 1px rgba(var(--mx-glow), .5); } }
-    button:active:not(:disabled), select:active { transform: scale(.97); }
-    button.n-btn { border: 0; }
-    button:disabled, body.noapte button.n-btn:disabled { cursor: default; transform: none; background: transparent; color: var(--n-faint); box-shadow: inset 0 0 0 1px var(--n-line-2); }
+    /* Butoanele vin din css/tema-noapte.css: .n-btn (roz, acțiunea principală), .n-btn-2 (secundar). */
+    select:active { transform: scale(.97); }
 
     /* Carduri: gri închis pe negru, o margine fină și o lumină sus; fără sticlă, fără linii despărțitoare înăuntru */
     .card { background: var(--card); border-radius: 28px; padding: 32px; box-shadow: var(--lift), 0 18px 40px -24px rgba(0, 0, 0, .8);
@@ -92,7 +86,7 @@
     /* Graficul: grila și benzile pieselor gri (context), linia publicului roz, incidentul 23:10 roșu */
     .chart-box { position: relative; min-height: 240px; }
     .chart { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
-    .chart text { font-family: var(--font); font-size: 14px; fill: var(--ink-2); }
+    .chart text { font-family: var(--n-font); font-size: 14px; fill: var(--ink-2); }
     .chart .grid { stroke: var(--n-line); }
     .chart .band { fill: rgba(255, 255, 255, .03); }
     .chart .inc { fill: var(--bad-bg); }
@@ -481,7 +475,7 @@
         const ready = STATS.filter((x) => x.state !== 'urmeaza');
         $('none').innerHTML = `<h2>Concertul începe la ${st.at}, raportul încă nu există</h2>
           <p>Se scrie singur din primul minut al setului: publicul minut cu minut, energia, piesele și fanii noi. Descărcarea CSV pornește tot atunci.</p>
-          ${ready.length ? `<div class="btns">${ready.map((x, i) => `<button class="${i ? 'alt' : 'n-btn raza'}" data-a="${esc(x.artist.id)}">Deschide raportul lui ${esc(x.artist.name)}</button>`).join('')}</div>` : '<p>Niciun set nu a început încă în seara asta.</p>'}`;
+          ${ready.length ? `<div class="btns">${ready.map((x, i) => `<button class="${i ? 'n-btn-2' : 'n-btn raza'}" data-a="${esc(x.artist.id)}">Deschide raportul lui ${esc(x.artist.name)}</button>`).join('')}</div>` : '<p>Niciun set nu a început încă în seara asta.</p>'}`;
         $('none').querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { sel.value = b.dataset.a; render(); sel.focus(); });
         return;
       }
