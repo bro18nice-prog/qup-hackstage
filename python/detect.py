@@ -187,18 +187,28 @@ class Detector:
         """Oameni întregi sau pe jumătate, din față, din spate sau din profil (rețea MobileNet-SSD).
         Pentru imagine acoperim capul fiecăruia (partea de sus a casetei) și orice față găsită."""
         h, w = frame.shape[:2]
-        blob = cv2.dnn.blobFromImage(cv2.resize(frame, (300, 300)), 0.007843, (300, 300), 127.5)
-        self.net.setInput(blob)
-        out = self.net.forward()[0, 0]
+        conf = self.cfg.get("conf", self.conf)
+        # Tot cadrul, plus (pentru telefon) patru bucăți care se suprapun: oamenii mici, de departe, se văd mai bine.
+        views = [(0, 0, w, h)]
+        if self.cfg.get("tiles"):
+            tw, th = int(w * 0.6), int(h * 0.6)
+            views += [(x, y, tw, th) for x in (0, w - tw) for y in (0, h - th)]
+        found = []
+        for vx, vy, vw, vh in views:
+            crop = frame[vy:vy + vh, vx:vx + vw]
+            blob = cv2.dnn.blobFromImage(cv2.resize(crop, (300, 300)), 0.007843, (300, 300), 127.5)
+            self.net.setInput(blob)
+            for det in self.net.forward()[0, 0]:
+                if int(det[1]) == 15 and det[2] >= conf:  # 15 = persoană
+                    found.append((float(det[2]), vx + det[3] * vw, vy + det[4] * vh, vx + det[5] * vw, vy + det[6] * vh))
+        found.sort(reverse=True)
         pts, boxes, kept = [], [], []
-        for det in out:
-            if int(det[1]) != 15 or det[2] < self.conf:  # 15 = persoană
-                continue
-            x0, y0, x1, y1 = det[3] * w, det[4] * h, det[5] * w, det[6] * h
+        for score, x0, y0, x1, y1 in found:
             x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
             if x1 - x0 < 10 or y1 - y0 < 10:
                 continue
-            if any(iou((x0, y0, x1, y1), k) > 0.5 for k in kept):
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            if any(iou((x0, y0, x1, y1), k) > 0.4 or (k[0] <= cx <= k[2] and k[1] <= cy <= k[3]) for k in kept):
                 continue
             kept.append((x0, y0, x1, y1))
             bw, bh = x1 - x0, y1 - y0
@@ -335,7 +345,7 @@ def load_ssd():
         paths[name] = path
     try:
         return cv2.dnn.readNetFromCaffe(paths["deploy.prototxt"], paths["mobilenet_iter_73000.caffemodel"])
-    except cv2.error as e:
+    except (cv2.error, AttributeError) as e:
         print(f"Rețeaua nu se poate încărca: {e}. Folosesc detectorul de fețe.", flush=True)
         return None
 
@@ -473,6 +483,7 @@ class Camera:
         self.last_ok = time.time()
         if (frame.shape[1], frame.shape[0]) != (self.width, self.height):  # telefonul se poate roti
             self.width, self.height = frame.shape[1], frame.shape[0]
+            self.out_width = min(960, self.width)
             self.zones = zones_from_cfg(self.zcfg, self.width, self.height)
         if self.mirror:
             frame = cv2.flip(frame, 1)  # camera laptopului: ca într-o oglindă
@@ -670,6 +681,29 @@ CLOUD = {
 PHONE_PAGE = "https://qup-hackstage-web.vercel.app/telefon.html"
 
 
+def cloud_result_pusher(code):
+    """Trimite înapoi la telefon imaginea analizată (cu punctele), ca s-o vadă și pe ecranul lui."""
+    import base64
+    import urllib.request
+    path = os.path.join(WEB_DATA, "cam_telefon.jpg")
+    url = f"{CLOUD['url']}/rest/v1/qup_camera?on_conflict=id"
+    hdr = {"apikey": CLOUD["key"], "Authorization": f"Bearer {CLOUD['key']}", "Content-Type": "application/json",
+           "Prefer": "resolution=merge-duplicates,return=minimal"}
+    last = 0.0
+    while True:
+        try:
+            m = os.path.getmtime(path)
+            if m > last and time.time() - m < 3:
+                last = m
+                with open(path, "rb") as f:
+                    b64 = base64.b64encode(f.read()).decode()
+                body = json.dumps({"id": code + "r", "img": b64, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}).encode()
+                urllib.request.urlopen(urllib.request.Request(url, data=body, headers=hdr, method="POST"), timeout=5).read()
+            time.sleep(0.25)
+        except Exception:
+            time.sleep(1.0)
+
+
 def cloud_poller(code):
     """Citește din Supabase ultima imagine a telefonului (codul sesiunii) și o pune unde o caută analiza."""
     import base64
@@ -777,6 +811,7 @@ def serve_pages(port=5174, phone_port=5175):
     import secrets
     code = secrets.token_hex(5)  # codul sesiunii: doar telefonul care a scanat codul QR trimite la laptopul ăsta
     threading.Thread(target=cloud_poller, args=(code,), daemon=True).start()
+    threading.Thread(target=cloud_result_pusher, args=(code,), daemon=True).start()
     Handler.code = code
     root = os.path.abspath(os.path.join(HERE, "..", "web"))
     handler = functools.partial(Handler, directory=root)

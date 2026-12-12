@@ -13,7 +13,9 @@
   h1 { margin: 0 0 4px; font-size: 26px; }
   h1 b { color: var(--acc); }
   p { margin: 0 0 14px; color: var(--dim); }
-  video { width: 100%; max-height: 62vh; object-fit: contain; background: #000; border-radius: 14px; display: block; }
+  video { width: 100%; max-height: 40vh; object-fit: contain; background: #000; border-radius: 14px; display: block; }
+  h2 { font-size: 16px; margin: 16px 0 8px; }
+  #an { width: 100%; max-height: 46vh; object-fit: contain; background: #000; border-radius: 14px; display: block; }
   .row { display: flex; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
   button { flex: 1; min-height: 52px; border: 0; border-radius: 12px; font: 600 17px system-ui, sans-serif; cursor: pointer; }
   .main { background: var(--acc); color: #160410; }
@@ -33,6 +35,10 @@
     <button class="alt" id="flip" hidden>Schimbă camera</button>
   </div>
   <div id="st">Apasă „Pornește camera”.</div>
+  <small>Ține telefonul pe orizontală pentru o imagine mare pe laptop.</small>
+  <h2>Ce vede analiza pe laptop</h2>
+  <img id="an" alt="Imaginea analizată: câte un punct pe fiecare om, capetele acoperite" hidden>
+  <p id="anNote">Apare aici după ce pornești camera.</p>
   <small id="note">Filmați doar membrii echipei.</small>
 <script type="module">
 {
@@ -90,6 +96,29 @@
       await new Promise((r) => setTimeout(r, 40));
     }
   }
+
+  // Imaginea analizată (cu punctele) vine înapoi de la laptop: prin internet sau direct din rețeaua locală.
+  const an = document.getElementById('an'), anNote = document.getElementById('anNote');
+  let lastAt = null;
+  async function pullAnalysis() {
+    if (!running) return setTimeout(pullAnalysis, 500);
+    try {
+      let src = null;
+      if (cloud) {
+        const r = await fetch(`${SB.url}/rest/v1/qup_camera?id=eq.${code}r&select=img,at`, { headers: { apikey: SB.key, Authorization: `Bearer ${SB.key}` }, cache: 'no-store' });
+        const rows = r.ok ? await r.json() : [];
+        if (rows[0] && rows[0].at !== lastAt) { lastAt = rows[0].at; src = 'data:image/jpeg;base64,' + rows[0].img; }
+      } else {
+        src = '/data/cam_telefon.jpg?t=' + Date.now();
+      }
+      if (src) {
+        await new Promise((ok, bad) => { const im = new Image(); im.onload = () => { an.src = im.src; ok(); }; im.onerror = bad; im.src = src; });
+        an.hidden = false; anNote.textContent = '';
+      }
+    } catch {}
+    setTimeout(pullAnalysis, 350);
+  }
+  pullAnalysis();
 
   btn.addEventListener('click', async () => {
     if (running) {

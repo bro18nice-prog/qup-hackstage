@@ -12,6 +12,7 @@
     @media (max-width: 1000px) { .vgrid { grid-template-columns: 1fr; } }
     .frame { position: relative; border-radius: 12px; overflow: hidden; background: #050814; aspect-ratio: 16 / 9; display: grid; place-items: center; }
     .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .frame.tall { aspect-ratio: auto; height: min(78vh, 900px); }
     .frame .tag { position: absolute; left: 12px; bottom: 12px; }
     .frame .empty { margin: 0; padding: 16px; text-align: center; }
     .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; color: #fff; background: #c42d48; padding: 4px 10px; border-radius: 999px; }
@@ -353,6 +354,11 @@
       img.onerror = () => { liveBusy = false; };
       img.src = base + cam.frame + '?t=' + Date.now();
     }, 150);
+    // Imagine pe verticală (telefonul ținut drept): cadrul mare devine înalt, ca imaginea să nu fie o fâșie îngustă.
+    $('frame').addEventListener('load', () => {
+      const im = $('frame');
+      im.closest('.frame').classList.toggle('tall', im.naturalHeight > im.naturalWidth * 1.05);
+    });
     $('cams').addEventListener('click', (e) => { const b = e.target.closest('.cam'); if (b) { selected = b.dataset.id; } });
     size();
     porneste();
