@@ -166,6 +166,7 @@ def main():
     ap.add_argument("--conf", type=float, default=0.35)
     ap.add_argument("--no-preview", action="store_true", help="fără fereastra OpenCV (pagina web arată imaginea)")
     ap.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--din-scurtatura", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
 
     source = int(args.source) if args.source.isdigit() else args.source

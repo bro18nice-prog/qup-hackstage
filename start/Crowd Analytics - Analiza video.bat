@@ -19,8 +19,8 @@ rem Un video aflat in alta parte (alt disc): calea lui, pe un rand, in python\vi
 if exist "python\video\sursa.txt" set /p SRC=<"python\video\sursa.txt"
 echo Sursa video: %SRC%
 rem Opreste o analiza pornita inainte, ca sa nu scrie doua deodata.
-powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*detect.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*detect.py*--din-scurtatura*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
 rem Analiza ruleaza intr-o fereastra minimizata si se reporneste singura daca se opreste.
-start "Crowd Analytics - detectie" /min %PY% python\detect.py --source "%SRC%" --no-preview
+start "Crowd Analytics - detectie" /min %PY% python\detect.py --source "%SRC%" --no-preview --din-scurtatura
 timeout /t 3 /nobreak >nul
 start "" "http://localhost:5173/video.html"
