@@ -14,7 +14,7 @@
     .frame .tag { position: absolute; left: 12px; top: 12px; }
     .frame .empty { margin: 0; padding: 16px; text-align: center; }
     .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; color: #fff; background: #c42d48; padding: 4px 10px; border-radius: 999px; }
-    .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s infinite; }
+    .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s ease-in-out 3; /* clipește de 3 ori, apoi stă aprins: fără buclă infinită */ }
     @keyframes blink { 50% { opacity: .2; } }
     .zone { padding: 10px 0; border-bottom: 1px solid var(--line); }
     .zone:last-child { border-bottom: 0; }
