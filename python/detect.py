@@ -7,7 +7,11 @@ Pentru pagina web scrie:
 
 Detector:
   - YOLO (Ultralytics), dacă e instalat: mai precis (pip install ultralytics, descărcare mare)
-  - altfel detectorul de persoane inclus în OpenCV (HOG): merge fără internet și fără descărcări
+  - altfel detectorul de persoane inclus în OpenCV (HOG): merge fără internet și fără descărcări,
+    bun pentru oameni văzuți din lateral
+  - "sus": pentru camere montate sus, care filmează mulțimea de deasupra. Desparte oamenii de
+    podea (culoare și contrast) și estimează câte persoane are fiecare grup după mărimea lui.
+    Mărimea unei persoane se dă în zones.json ("person_size", ca parte din lățimea cadrului).
 
 Exemple:
   python detect.py --source video/demo.mp4
@@ -52,8 +56,9 @@ def write_atomic_jpg(path, img):
 
 
 class Detector:
-    def __init__(self, kind, model, conf):
+    def __init__(self, kind, model, conf, person_size=0.075):
         self.conf = conf
+        self.person_size = person_size
         self.kind = kind
         self.yolo = None
         if kind in ("auto", "yolo"):
@@ -65,6 +70,8 @@ class Detector:
                 if kind == "yolo":
                     raise SystemExit(f"YOLO nu merge: {e}")
                 self.kind = "hog"
+        if self.kind == "sus":
+            return
         if self.kind == "hog":
             if not hasattr(cv2, "HOGDescriptor"):
                 raise SystemExit(
@@ -79,6 +86,8 @@ class Detector:
         if self.kind == "yolo":
             result = self.yolo(frame, classes=[0], conf=self.conf, verbose=False)[0]
             return [(float((b[0] + b[2]) / 2), float(b[3])) for b in result.boxes.xyxy.cpu().numpy()]
+        if self.kind == "sus":
+            return self.feet_overhead(frame)
         h, w = frame.shape[:2]
         scale = 800 / w if w > 800 else 1.0
         small = cv2.resize(frame, (int(w * scale), int(h * scale))) if scale != 1.0 else frame
@@ -88,6 +97,41 @@ class Detector:
             if wt < 0.3:
                 continue
             pts.append(((x + rw / 2) / scale, (y + rh) / scale))
+        return pts
+
+
+    def feet_overhead(self, frame):
+        """Camere de sus: oamenii sunt pete colorate sau închise pe o podea mai uniformă."""
+        h, w = frame.shape[:2]
+        s = 480 / w
+        im = cv2.resize(frame, (480, int(h * s)))
+        gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+        sat = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)[..., 1]
+        floor = cv2.GaussianBlur(gray, (0, 0), 25)  # luminozitatea locală a podelei
+        dark = cv2.subtract(floor, gray) > 45
+        mask = ((sat > 70) | dark).astype(np.uint8) * 255
+        ps = self.person_size * 480  # lățimea unei persoane, în pixeli
+        k_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(ps * 0.22)),) * 2)
+        k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(ps * 0.35)),) * 2)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k_open)  # scoate balustrade și umbre subțiri
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k_close)
+        n, _, stats, cents = cv2.connectedComponentsWithStats(mask)
+        typical = ps * ps * 0.55
+        pts = []
+        for i in range(1, n):
+            area = stats[i, cv2.CC_STAT_AREA]
+            if area < typical * 0.25:
+                continue
+            people = max(1, round(area / typical))
+            x0, y0, bw, bh = stats[i, :4]
+            cx, cy = cents[i]
+            for j in range(people):  # punctele unui grup, împrăștiate pe lungimea lui
+                f = (j + 0.5) / people
+                if bw >= bh:
+                    px, py = x0 + f * bw, cy
+                else:
+                    px, py = cx, y0 + f * bh
+                pts.append((px / s, py / s))
         return pts
 
 
@@ -112,7 +156,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, help="fișier video sau index de cameră (0, 1, ...)")
     ap.add_argument("--zones", default=os.path.join(HERE, "zones.json"))
-    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog"])
+    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus"])
     ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
@@ -126,7 +170,10 @@ def main():
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
     zones = load_zones(args.zones, width, height)
-    det = Detector(args.detector, args.model, args.conf)
+    with open(args.zones, encoding="utf-8") as f:
+        zcfg = json.load(f)
+    kind = args.detector if args.detector != "auto" else zcfg.get("detector", "auto")
+    det = Detector(kind, args.model, args.conf, zcfg.get("person_size", 0.075))
     os.makedirs(WEB_DATA, exist_ok=True)
     out_json = os.path.join(WEB_DATA, "live_counts.json")
     out_jpg = os.path.join(WEB_DATA, "live_frame.jpg")
