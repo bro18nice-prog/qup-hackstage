@@ -164,7 +164,7 @@
       <div class="songs" id="songs"></div>
       <div class="field">
         <label for="newSong">Adaugă o piesă care nu e în listă</label>
-        <div class="row"><input id="newSong" type="text" maxlength="80" autocomplete="off" placeholder="ex. Remix nou"><button id="addSong">Adaugă</button></div>
+        <div class="row"><input id="newSong" type="text" maxlength="80" autocomplete="off" placeholder="ex. Remix nou"><button id="addSong">Adaugă piesa</button></div>
       </div>
       <div class="row"><button id="prep" class="go raza">Salvează lista pentru vot</button></div>
       <p class="say" id="prepMsg" role="status"></p>
@@ -263,7 +263,7 @@
     $('none').onclick = () => { picked = []; drawSongs(); };
     $('addSong').onclick = () => {
       const t = $('newSong').value.trim().slice(0, 80);
-      if (!t) { sayIn('prepMsg', 'Scrie numele piesei în câmp, apoi apasă „Adaugă”.', true); $('newSong').focus(); return; }
+      if (!t) { sayIn('prepMsg', 'Scrie numele piesei în câmp, apoi apasă „Adaugă piesa”.', true); $('newSong').focus(); return; }
       if (all.some((x) => x.toLowerCase() === t.toLowerCase())) { sayIn('prepMsg', `„${t}” e deja în listă.`); return; }
       localStorage.setItem(EXTRA(artist.id), JSON.stringify([...extras(artist.id), t]));
       all.push(t);
@@ -274,11 +274,15 @@
     };
     $('newSong').onkeydown = (e) => { if (e.key === 'Enter') $('addSong').click(); };
 
-    const act = async (a, p, where = 'stageMsg', btn) => {
-      if (btn) btn.setAttribute('aria-busy', 'true');
+    // Cât rulează o comandă, butonul ei e blocat și spune ce face (pe date mobile poate dura câteva secunde):
+    // un dublu-clic nu mai trimite comanda de două ori.
+    const busy = new Set();
+    const act = async (a, p, where = 'stageMsg', btn, doing) => {
+      let orig;
+      if (btn) { busy.add(btn); orig = btn.textContent; if (doing) btn.textContent = doing; btn.setAttribute('aria-busy', 'true'); btn.disabled = true; }
       let r;
       try { r = await link.admin(a, p); } catch { r = { ok: false, net: true }; }
-      if (btn) btn.removeAttribute('aria-busy');
+      if (btn) { busy.delete(btn); btn.textContent = orig; btn.removeAttribute('aria-busy'); }
       for (const id of ['stageMsg', 'prepMsg', 'msg']) if (id !== where) sayIn(id, '');
       if (r && r.ok === false) sayIn(where, r.net ? 'Nu ajung la server (Wi-Fi sau hotspot), așa că votul a rămas cum era. Apasă din nou când revine legătura.' : explain(r.error), true);
       else sayIn(where, '');
@@ -287,10 +291,13 @@
     };
     // Confirmare pe loc: primul clic schimbă butonul, al doilea execută.
     const armed = new Map();
+    function disarm() { for (const [btn, a] of armed) { clearTimeout(a.t); btn.textContent = a.orig; btn.title = ''; btn.classList.remove('confirm'); } armed.clear(); }
+    // Escape renunță la orice confirmare pornită (tastatura, fără să aștepți 5 secunde).
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && armed.size) disarm(); });
     function confirmIn(btn, label, run) {
       if (armed.has(btn)) { clearTimeout(armed.get(btn).t); btn.textContent = armed.get(btn).orig; btn.classList.remove('confirm'); armed.delete(btn); run(); return; }
       const orig = btn.textContent;
-      btn.textContent = label; btn.classList.add('confirm');
+      btn.textContent = label; btn.classList.add('confirm'); btn.title = 'Apasă din nou ca să confirmi. Esc renunță.';
       armed.set(btn, { orig, t: setTimeout(() => { btn.textContent = orig; btn.classList.remove('confirm'); armed.delete(btn); }, 5000) });
     }
 
@@ -298,16 +305,16 @@
       if (picked.length < MIN) { sayIn('prepMsg', `Ai ${picked.length} piese bifate. Votul cere cel puțin ${MIN}, ca publicul să aibă de unde alege.`, true); return; }
       const run = async () => {
         const order = all.filter((s) => picked.includes(s)); // în ordinea listei, nu a clicurilor
-        const r = await act('pregateste', { artist: artist.name, artistId: artist.id, options: order }, 'prepMsg', $('prep'));
+        const r = await act('pregateste', { artist: artist.name, artistId: artist.id, options: order }, 'prepMsg', $('prep'), 'Se salvează…');
         if (r && r.ok !== false) sayIn('prepMsg', `Gata: ${order.length} piese pentru ${artist.name}. Deschide votul la pasul 2 când pui codul QR pe ecran.`);
       };
       if (phaseOf(res.state) === 'inchis' && res.total) confirmIn($('prep'), 'Confirmă: listă nouă (clasamentul vechi se șterge)', run); else run();
     };
-    $('start').onclick = () => act('porneste', {}, 'stageMsg', $('start'));
+    $('start').onclick = () => act('porneste', {}, 'stageMsg', $('start'), 'Se deschide…');
     $('stop').onclick = () => confirmIn($('stop'), 'Confirmă: începe setul', async () => {
-      await act('opreste', {}, 'stageMsg', $('stop'));
+      await act('opreste', {}, 'stageMsg', $('stop'), 'Se închide votul…');
     });
-    $('sim').onclick = () => act('simuleaza', { n: 200 }, 'msg', $('sim'));
+    $('sim').onclick = () => act('simuleaza', { n: 200 }, 'msg', $('sim'), 'Se adaugă…');
     $('reset').onclick = () => !res.state ? say('Nu e nicio rundă de șters: demo-ul e deja curat.') : confirmIn($('reset'), 'Confirmă: șterge lista și voturile', async () => { const r = await act('reset', {}, 'msg', $('reset')); if (r && r.ok !== false) say('Demo-ul e resetat: nicio listă, niciun vot.'); });
 
     function drawButtons() {
@@ -318,6 +325,7 @@
       $('stop').disabled = ph !== 'vot';
       $('sim').disabled = ph !== 'vot';
       $('artist').disabled = ph === 'vot';
+      for (const b of busy) b.disabled = true;
     }
 
     let lastPh = null;
@@ -345,8 +353,17 @@
       drawButtons();
     }
     let synced = false;
+    // Legătura cu serverul: după 3 întrebări pierdute la rând, eticheta de mod spune că panoul arată date vechi.
+    const MODE_TXT = $('mode').textContent;
+    let fails = 0;
+    function net() {
+      const t = fails >= 3 ? MODE_TXT + ' · fără legătură, reîncerc' : MODE_TXT;
+      if ($('mode').textContent !== t) $('mode').textContent = t;
+      $('mode').classList.toggle('real', link.mode === 'local' || fails >= 3);
+    }
     async function refresh() {
-      try { res = await link.results(); } catch { }
+      try { res = await link.results(); fails = 0; } catch { fails++; }
+      net();
       // Prima dată: panoul arată artistul și lista din runda în curs (alt tab sau după reîncărcare).
       if (!synced) { synced = true; const s = res.state; if (s?.artistId && ARTISTS.some((a) => a.id === s.artistId)) { loadArtist(s.artistId, true); picked = s.options.filter((o) => all.includes(o)); for (const o of s.options) if (!all.includes(o)) { all.push(o); picked.push(o); } drawSongs(); } }
       drawLive();

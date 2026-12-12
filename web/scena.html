@@ -76,6 +76,10 @@
     #main > * { animation: st-rise 280ms var(--st-ease) both; }
     #main > .st-kicker { animation-name: st-fade; }
     #main > :nth-child(n+3) { animation-delay: 70ms; }
+    /* QR fără cod proaspăt: estompat, ca nimeni să nu scaneze un cod pe cale să expire. */
+    #qrBox .st-qr { transition: opacity 300ms var(--st-ease); }
+    #qrBox.stale .st-qr { opacity: .25; }
+    #qrBox.stale .st-qr-cap { color: var(--e-warn); }
     #side { animation: st-fade 280ms var(--st-ease) both; }
 
     /* Rezultatul la start: rândurile apar de jos în sus, apoi primul loc, cea mai mare mișcare. */
@@ -107,7 +111,7 @@
     <section id="main" aria-live="polite"></section>
     <aside id="side">
       <div id="qrBox"><div class="st-qr" id="qr" aria-label="Cod QR pentru vot"></div>
-      <p class="st-qr-cap">Scanează · fără aplicație</p></div>
+      <p class="st-qr-cap" id="qrCap">Scanează · fără aplicație</p></div>
     </aside>
   </main>
   <p class="st-status" id="status" role="status"></p>
@@ -125,20 +129,30 @@
     try { offset = (await link.serverNow()) - Date.now(); } catch { }
     const now = () => Date.now() + offset;
 
-    // Codul QR: în modul server se schimbă la 30 s (dovedește că ești în sală); local e fix.
-    let lastUrl = '';
+    // Codul QR: în modul server/Supabase se schimbă la 30 s (dovedește că ești în sală); local e fix.
+    // Dacă cererea codului pică, rămâne codul vechi (e primit încă 90 s); niciodată un QR fără cod,
+    // care ar trimite telefoanele la „Scanează din nou”.
+    let lastUrl = '', qrOkAt = 0;
     async function drawQr() {
       let url = new URL('encore.html', location.href);
       url.searchParams.set('z', zona);
       if (api) {
         // Serverul dă și adresa din rețea: dacă ecranul e deschis pe „localhost”, telefoanele primesc IP-ul laptopului.
-        try { const r = await api.qr(zona); if (r.adresa) url = new URL('encore.html?z=' + encodeURIComponent(zona), r.adresa + '/'); url.searchParams.set('c', r.cod); } catch { }
+        try { const r = await api.qr(zona); if (!r?.cod) throw new Error('fără cod'); if (r.adresa) url = new URL('encore.html?z=' + encodeURIComponent(zona), r.adresa + '/'); url.searchParams.set('c', r.cod); }
+        catch { qrStale(); return; }
       }
+      qrOkAt = Date.now(); qrStale();
       if (url.href === lastUrl) return;
       lastUrl = url.href;
       const c = document.createElement('canvas');
       await QRCode.toCanvas(c, url.href, { margin: 1, width: 600, color: { dark: '#000000', light: '#ffffff' } });
       $('qr').replaceChildren(c);
+    }
+    // Codul vechi expiră după 90 s: după 60 s fără cod nou, QR-ul se estompează și scrie de ce.
+    function qrStale() {
+      const old = !api ? false : !lastUrl || Date.now() - qrOkAt > 60_000;
+      $('qrBox').classList.toggle('stale', old);
+      $('qrCap').textContent = old ? (lastUrl ? 'Codul se reîncarcă…' : 'Se încarcă codul…') : 'Scanează · fără aplicație';
     }
 
     // Un ecran se pune în pagină doar când se schimbă (cheia lui); altfel se actualizează pe loc
@@ -200,7 +214,9 @@
       if (ph === 'vot') { liveRank(s); bump(); } else lastTotal = null;
       finish(status);
     }
-    function finish(status) { $('status').textContent = status; }
+    // Fără legătură: ecranul păstrează ce arăta și spune discret, jos, că reîncearcă.
+    let fails = 0;
+    function finish(status) { const t = fails >= 3 ? 'Reconectare la server… ecranul arată ultimele date primite.' : status; if ($('status').textContent !== t) $('status').textContent = t; }
 
     // Rezultatul la start: de la ultimul loc spre primul; primul loc la final, mare.
     const MAX_RESULT = 5; // pe ecranul mare primele 5; lista întreagă e pe panoul DJ-ului și pe telefoane
@@ -227,7 +243,7 @@
     }
 
     async function refresh() {
-      try { res = await link.results(); } catch { }
+      try { res = await link.results(); fails = 0; } catch { fails++; }
       render();
     }
     link.on(refresh);

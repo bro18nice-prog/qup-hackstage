@@ -64,6 +64,9 @@
     #view .ad-card .dim { line-height: 1.4; font-size: 14px; }
 
     .ph-status:not(:empty) { color: var(--e-warn); line-height: 1.4; }
+    /* Eroare care cere o acțiune: roșu, lângă lista unde se repară (nu jos, sub 20 de piese). */
+    .ph-err { font-size: 16px; line-height: 1.4; color: var(--e-bad); padding: 10px 14px; border-radius: 12px; background: rgba(255, 59, 48, .08); box-shadow: inset 0 0 0 1px rgba(255, 59, 48, .35); }
+    .opt.retry { justify-content: center; text-align: center; border-color: var(--e-acc); color: var(--e-acc); }
     .ph-foot { padding-top: 14px; border-top: 1px solid var(--e-line); }
 
     /* Ecranul „scanează codul”: un semn clar, nu butoane care par stricate. */
@@ -84,69 +87,87 @@
 <body data-public>
   <main class="ph">
     <div class="ph-top"><span class="cond acc" style="font-size:22px">QUP</span><span class="dim" id="net"></span></div>
-    <section id="view" aria-live="polite"></section>
+    <section id="view" aria-live="polite"><p class="kick">Votul pentru DJ</p><h1 class="cond ph-title">Se încarcă…</h1><p class="ph-sub">Aducem lista DJ-ului.</p></section>
     <p class="ph-status" id="status" role="status"></p>
     <p class="ph-foot">Votul e anonim: păstrăm doar piesa aleasă și un cod aleator al telefonului, ca să numărăm un vot pe telefon. Fără cont, fără nume.</p>
   </main>
 
   <script type="module">
-    import { createLink, createOutbox, phaseOf, ranked, percents, deviceId } from './js/encore/link.js';
+    import { createLink, createOutbox, phaseOf, ranked, percents } from './js/encore/link.js';
     import { syncRank } from './js/encore/rank.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // ?tel=2: alt „telefon” în același browser (test cu mai multe taburi); ține și votul separat.
     const TEL = (new URLSearchParams(location.search).get('tel') || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
+    const BILET = 'qup-bilet';
     const MINE = 'qup-dj-mine' + (TEL ? '-' + TEL : '');
-    const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '{}'); } catch { return {}; } };
+    const LAST = 'qup-dj-last' + (TEL ? '-' + TEL : '');
+    const readJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+    const mine = () => readJ(MINE, {});
+    const setMine = (m) => localStorage.setItem(MINE, JSON.stringify(m));
+    const markMine = (voteId, patch) => { const m = mine(); for (const k in m) if (m[k].voteId === voteId) m[k] = { ...m[k], ...patch }; setMine(m); };
 
     // Vibrația merge doar după ce omul a atins pagina (altfel browserul o blochează cu eroare în consolă).
     const buzz = (p) => { if (navigator.vibrate && (navigator.userActivation?.hasBeenActive ?? true)) navigator.vibrate(p); };
     const link = createLink();
-    let res = { state: null, counts: {}, total: 0 }, state = null, ticket = null, voteError = '';
-    const rejectedIds = new Set();
+    // Reîncărcarea pe date mobile: ultima stare cunoscută apare pe loc (cu votul tău), apoi vine cea nouă.
+    let res = readJ(LAST, null) || { state: null, counts: {}, total: 0 }, state = res.state, ticket = null, voteError = '';
+    let loaded = !!res.state, fails = 0;
     const outbox = createOutbox(link, (u) => {
+      if (u.status === 'trimis') markMine(u.voteId, { sent: true });
       // Vot refuzat: telefonul uită votul (omul poate încerca din nou) și arată motivul;
       // un bilet refuzat (ex. serverul a fost schimbat) se aruncă, ca la următorul vot să se ia altul.
       if (u.status === 'respins') {
-        rejectedIds.add(u.voteId); voteError = u.error || 'Votul n-a fost primit.';
-        const m = mine(); for (const k in m) if (m[k].voteId === u.voteId) delete m[k]; localStorage.setItem(MINE, JSON.stringify(m));
-        if (/codul/i.test(voteError)) { localStorage.removeItem('qup-bilet'); ticket = null; }
+        const err = u.error || '';
+        const m = mine();
+        for (const k in m) if (m[k].voteId === u.voteId) {
+          // „Ai votat deja”: votul de pe telefonul ăsta e deja numărat (ex. din alt tab). Nu-l mai cerem din nou.
+          if (/votat deja/i.test(err)) m[k] = { ...m[k], sent: true, dup: true }; else delete m[k];
+        }
+        setMine(m);
+        if (!/votat deja/i.test(err)) voteError = err || 'Votul n-a ajuns la numărătoare.';
+        if (/codul/i.test(err)) { localStorage.removeItem(BILET); ticket = null; }
         lastHtml = '';
       }
       render();
     });
-    // Biletul de sală se ia imediat după scanare (codul de pe ecran expiră în 90 s) și se păstrează pe telefon.
-    const BILET = 'qup-bilet';
-    async function getTicket() {
-      try { const t = JSON.parse(localStorage.getItem(BILET) || 'null'); if (t?.bilet && Date.now() - t.la < 3 * 3600_000) return t; } catch { }
-      try { const t = await link.ticket(); if (t?.bilet) { t.la = Date.now(); localStorage.setItem(BILET, JSON.stringify(t)); } return t; } catch { return null; }
+    // Biletul de sală se ia imediat după scanare (codul de pe ecran expiră în 90 s) și se păstrează pe telefon (3 ore).
+    const stored = () => { const t = readJ(BILET, null); return t?.bilet && Date.now() - t.la < 3 * 3600_000 ? t : null; };
+    let ticketP = null;
+    function getTicket() {
+      const t0 = stored(); if (t0) return Promise.resolve(t0);
+      return ticketP ||= link.ticket().then((t) => { if (t?.bilet) { t.la = Date.now(); localStorage.setItem(BILET, JSON.stringify(t)); } return t; }, () => null).finally(() => { ticketP = null; });
     }
-    try { await link.serverNow(); } catch { }
-    if (link.mode !== 'local') ticket = await getTicket();
+    if (link.mode !== 'local') ticket = stored();
 
     function updateNet() {
-      const p = outbox.pending();
-      $('net').textContent = !navigator.onLine ? 'fără semnal' : '';
-      $('status').textContent = p ? `${p === 1 ? 'Votul tău e salvat' : p + ' voturi salvate'} pe telefon și pleacă singur când revine semnalul.` : '';
+      const p = outbox.pending(), off = !navigator.onLine || fails >= 2;
+      const t = !navigator.onLine ? 'fără semnal' : fails >= 2 ? 'reconectare…' : '';
+      if ($('net').textContent !== t) $('net').textContent = t;
+      const s = p ? (off ? 'Votul tău e salvat pe telefon și pleacă singur când revine semnalul.' : 'Se trimite votul…') : '';
+      if ($('status').textContent !== s) $('status').textContent = s;
     }
 
+    let casting = false;
     async function cast(option) {
       const m = mine();
-      if (m[state.id]) return;
-      if (link.mode !== 'local') { if (!ticket?.bilet) ticket = await getTicket(); }
-      else if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
-      voteError = '';
-      const v = await outbox.cast(state.id, option, ticket?.bilet || ticket?.round || null);
-      if (rejectedIds.has(v.voteId)) { render(); return; }
-      m[state.id] = { option, voteId: v.voteId };
-      localStorage.setItem(MINE, JSON.stringify(m));
-      buzz(30);
+      if (casting || m[state.id]) return;
+      casting = true;
+      $('view').querySelectorAll('.opt').forEach((b) => { b.disabled = b.dataset.o !== option; });
+      try {
+        if (link.mode !== 'local') { if (!ticket?.bilet) ticket = await getTicket(); }
+        else if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
+        voteError = '';
+        // Optimist: votul e pe telefon, deci ecranul arată „Ai votat” imediat; trimiterea merge în spate.
+        outbox.cast(state.id, option, ticket?.bilet || ticket?.round || null, (v) => { const mm = mine(); mm[state.id] = { option, voteId: v.voteId }; setMine(mm); });
+        buzz(30);
+      } finally { casting = false; }
       lastHtml = ''; render();
     }
 
     // Acordul pentru vești: doar 16+ (vârsta de consimțământ digital în România). Stă pe telefon.
     const FAN = 'qup-fan';
-    const fan = () => { try { return JSON.parse(localStorage.getItem(FAN) || '{}'); } catch { return {}; } };
+    const fan = () => readJ(FAN, {});
     const setFan = (f) => localStorage.setItem(FAN, JSON.stringify(f));
 
     // Clasamentul: primele `max` piese (+ piesa ta, dacă e mai jos). Rândurile se păstrează și alunecă (rank.js).
@@ -167,8 +188,8 @@
     const needScan = () => link.mode !== 'local' && !ticket?.bilet && (!HAS_CODE || ticket?.ok === false);
     function scanHtml() {
       const expired = HAS_CODE;
-      return `<h1 class="cond ph-title">${expired ? 'Scanează din nou' : 'Scanează codul QR'}</h1>
-        <p class="ph-sub">${expired ? 'Codul de pe acest link a expirat: se schimbă la 30 de secunde, ca să voteze doar cine e în sală.' : 'Votul merge doar cu codul de pe ecranul de lângă scenă, ca să voteze doar cine e în sală.'}</p>
+      return `<h1 class="cond ph-title">${expired ? 'Codul a expirat' : 'Scanează codul QR'}</h1>
+        <p class="ph-sub">${expired ? 'Codul de pe ecran se schimbă la 30 de secunde, ca să voteze doar cine e în sală. Scanează-l din nou și votezi pe loc.' : 'Votul merge doar cu codul de pe ecranul de lângă scenă, ca să voteze doar cine e în sală.'}</p>
         <div class="scan"><ol><li>Deschide <b>camera</b> telefonului.</li><li>Îndreaptă-o spre <b>codul QR</b> de pe ecranul mare.</li><li>Atinge linkul care apare. Votezi pe loc, fără aplicație.</li></ol></div>`;
     }
 
@@ -177,36 +198,49 @@
       updateNet();
       const ph = phaseOf(state);
       const my = state ? mine()[state.id] : null;
-      let html = '';
-      if (ph !== 'inchis' && !my && needScan()) {
-        html = `${state?.artist ? `<p class="kick">${esc(state.artist)}</p>` : ''}${scanHtml()}`;
+      const kick = state?.artist ? `<p class="kick">${esc(state.artist)}</p>` : '';
+      let html = '', scr = '';
+      if (!loaded && fails === 0) {
+        // Prima încărcare (sub o secundă de obicei): același schelet ca ecranul care urmează, nimic nu sare.
+        html = `<p class="kick">Votul pentru DJ</p><h1 class="cond ph-title">Se încarcă…</h1><p class="ph-sub">Aducem lista DJ-ului.</p>`; scr = 'load';
+      } else if (!loaded) {
+        html = `<p class="kick">Fără legătură</p><h1 class="cond ph-title">Încă o clipă</h1><p class="ph-sub">Nu ajungem la serverul votului. Pagina reîncearcă singură; dacă durează, pornește datele mobile (Wi-Fi-ul sălii poate bloca votul).</p>
+          <button class="opt retry" id="retry"><span>Încearcă din nou</span></button>`; scr = 'off';
+      } else if (ph !== 'inchis' && !my && needScan()) {
+        html = kick + scanHtml(); scr = 'scan';
       } else if (!state || ph === 'gol' || ph === 'pregatit') {
-        html = `${state?.artist ? `<p class="kick">${esc(state.artist)}</p>` : ''}<h1 class="cond ph-title">Rămâi aproape</h1><p class="ph-sub">Înainte de set, DJ-ul pune pe telefonul tău piesele din care poate cânta. Tu votezi ce vrei să auzi. Lista apare aici când se deschide votul.</p>`;
+        html = `${kick}<h1 class="cond ph-title">Rămâi aproape</h1><p class="ph-sub">Înainte de set, DJ-ul pune pe telefonul tău piesele din care poate cânta. Tu votezi ce vrei să auzi. Lista apare aici când se deschide votul.</p>`; scr = 'idle';
       } else if (ph === 'vot') {
+        const sent = my?.dup ? 'Votul de pe acest telefon e deja numărat.' : my?.sent ? 'Votul tău e numărat.' : 'Votul tău e pe telefon și se trimite.';
         html = `<p class="kick">${esc(state.artist || 'DJ')} · votul e deschis până începe setul</p><h1 class="cond ph-title">${my ? 'Ai votat!' : 'Ce vrei să auzi?'}</h1>
-          ${my ? `<p class="ph-sub">Ai ales <b class="acc">${esc(my.option)}</b>. Clasamentul se mișcă live până începe setul.</p>${rankBox()}`
+          ${my ? `<p class="ph-sub">${my.option ? `Ai ales <b class="acc">${esc(my.option)}</b>. ` : ''}${sent} Clasamentul se mișcă live până începe setul.</p>${rankBox()}`
             : `<p class="ph-sub">Alege o piesă din lista DJ-ului. Un vot pe telefon.</p>
-          <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="false"><span>${esc(o)}</span></button>`).join('')}</div>
-          ${voteError ? `<p class="ph-sub" role="alert" style="color:var(--e-bad)">${esc(voteError)} Încearcă din nou.</p>` : ''}`}`;
+          ${voteError ? `<p class="ph-err" role="alert">${esc(voteError)} Alege din nou.</p>` : ''}
+          <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="false"><span>${esc(o)}</span></button>`).join('')}</div>`}`;
+        scr = 'vot|' + !!my;
       } else if (ph === 'inchis') {
         const win = ranked(res.counts, state)[0]?.[0];
-        html = `<p class="kick">${esc(state.artist || 'DJ')} · setul a început</p><h1 class="cond ph-title">Clasamentul final</h1>
-          ${res.total ? `<p class="ph-sub">Pe primul loc: <b class="acc">${esc(win)}</b>. ${my ? (my.option === win ? 'Ai votat-o și tu!' : `Tu ai ales ${esc(my.option)}.`) : ''}</p>${rankBox()}` : '<p class="ph-sub">Nu a votat nimeni de data asta. DJ-ul alege singur ordinea.</p>'}
+        const late = !my && voteError ? `<p class="ph-err" role="alert">Votul tău n-a mai ajuns la timp: setul începuse.</p>` : '';
+        html = `<p class="kick">${esc(state.artist || 'DJ')} · setul a început</p><h1 class="cond ph-title">Clasamentul final</h1>${late}
+          ${res.total ? `<p class="ph-sub">Pe primul loc: <b class="acc">${esc(win)}</b>. ${my?.option ? (my.option === win ? 'Ai votat-o și tu!' : `Tu ai ales ${esc(my.option)}.`) : ''}</p>${rankBox()}` : '<p class="ph-sub">Nu a votat nimeni de data asta. DJ-ul alege singur ordinea.</p>'}
           <div class="ad-card">
             <label><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
             <label style="${fan().age ? '' : 'opacity:.45'}"><input type="checkbox" id="news" ${fan().news ? 'checked' : ''} ${fan().age ? '' : 'disabled'}> Vreau să aflu când revine ${esc(state.artist || 'DJ-ul')}</label>
             <p class="dim">Opțional. Sub 16 ani votezi la fel, dar nu intri pe nicio listă.</p>
           </div>`;
+        scr = 'inchis';
       }
       // Butoanele se redesenează doar când se schimbă ceva (nu sub degetul omului).
       if (html !== lastHtml) {
         lastHtml = html;
         $('view').innerHTML = html;
         // Intrarea (fade + 8px) doar când se schimbă ecranul, nu la fiecare bifă sau vot nou.
-        const scr = `${ph}|${!!my}|${state?.id}|${needScan()}`;
-        if (scr !== lastScreen) { lastScreen = scr; $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter'); }
+        scr += '|' + state?.id;
+        if (scr !== lastScreen && lastScreen !== '') { $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter'); }
         else $('view').classList.remove('enter');
+        lastScreen = scr;
         $('view').querySelectorAll('.opt[data-o]').forEach((b) => b.onclick = () => { b.setAttribute('aria-pressed', 'true'); cast(b.dataset.o); });
+        if ($('retry')) $('retry').onclick = () => { $('retry').disabled = true; $('retry').firstChild.textContent = 'Se încearcă…'; refresh(); };
         if ($('age')) $('age').onchange = () => { setFan({ age: $('age').checked, news: $('age').checked && fan().news }); lastHtml = ''; render(); };
         if ($('news')) $('news').onchange = () => setFan({ ...fan(), news: $('news').checked, artist: state.artist });
       }
@@ -215,14 +249,24 @@
     }
 
     async function refresh() {
-      try { res = await link.results(); state = res.state; } catch { /* fără semnal: rămâne starea veche */ }
+      try {
+        res = await link.results(); state = res.state; loaded = true; fails = 0;
+        try { localStorage.setItem(LAST, JSON.stringify(res)); } catch { }
+      } catch { fails++; /* fără semnal: rămâne starea veche */ }
       render();
+      // Codul din link e valabil 90 s: dacă prima cerere a picat (fără semnal), biletul se cere din nou cât se poate.
+      if (link.mode !== 'local' && HAS_CODE && !ticket && navigator.onLine) { ticket = await getTicket(); render(); }
     }
     link.on(refresh);
     window.addEventListener('online', refresh);
     window.addEventListener('offline', render);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    render();
+    // Ora serverului, în spate (nu ține pagina goală pe date mobile lente).
+    link.serverNow().catch(() => { });
     refresh();
+    // După 1,5 s fără niciun răspuns: spunem ce se întâmplă, nu lăsăm „Se încarcă” la nesfârșit.
+    setTimeout(() => { if (!loaded) { fails = Math.max(fails, 1); render(); } }, 1500);
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>
