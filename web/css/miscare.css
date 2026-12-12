@@ -1,0 +1,61 @@
+/* Mișcarea comună a panourilor, luată din Delfi (ziua-delfi/app/static/app.css, „Efecte vii”).
+   Se folosește cu js/miscare.js. Culoarea strălucirii vine din --mx-glow (r, g, b), implicit indigo-ul Delfi.
+   Clase:
+     .stral       card care se aprinde la hover: lumină care urmărește mouse-ul + margine aprinsă
+     .stral-acc   la fel, mai puternic (cardul principal al ecranului)
+     .raza        buton cu o rază de lumină care trece o dată la hover
+     .mx-apare    apare la intrarea în ecran, pe rând (cu --d din js)
+     [data-urca]  cifra urcă de la 0 la valoarea scrisă (în js) */
+
+:root { --mx-glow: 64, 88, 224; --mx-ease: cubic-bezier(.16, 1, .3, 1); }
+
+/* ---- cardurile care strălucesc ---- */
+.stral { position: relative; isolation: isolate; transition: box-shadow .3s var(--mx-ease), transform .3s var(--mx-ease); }
+.stral::before, .stral::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity .3s var(--mx-ease);
+}
+.stral::before { z-index: -1; background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(var(--mx-glow), .10), transparent 65%); }
+.stral::after {
+  padding: 1px;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(var(--mx-glow), .75), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.stral-acc::before { background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 0%), rgba(var(--mx-glow), .20), transparent 65%); }
+.stral-acc::after { background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(var(--mx-glow), 1), transparent 70%); }
+@media (hover: hover) and (pointer: fine) {
+  .stral:hover { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 14px 34px -14px rgba(var(--mx-glow), .45); }
+  .stral:hover::before, .stral:hover::after { opacity: 1; }
+}
+
+/* ---- butoanele cu rază ---- */
+.raza { position: relative; overflow: hidden; isolation: isolate;
+  transition: box-shadow .3s var(--mx-ease), transform .3s cubic-bezier(.22, 1, .36, 1), background-color .2s var(--mx-ease); }
+.raza::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .32) 50%, transparent 70%); transform: translateX(-130%); }
+@media (hover: hover) and (pointer: fine) {
+  .raza:not(:disabled):hover { box-shadow: 0 0 0 4px rgba(var(--mx-glow), .14), 0 10px 28px -8px rgba(var(--mx-glow), .55); }
+  .raza:not(:disabled):hover::after { animation: mx-raza 900ms cubic-bezier(.23, 1, .32, 1) 1; }
+}
+.raza:not(:disabled):active { transform: scale(.97); }
+.raza:disabled::after { content: none; }
+[data-glow]::after { animation: mx-raza 1.4s cubic-bezier(.23, 1, .32, 1) 600ms 1; }
+@keyframes mx-raza { 0% { transform: translateX(-130%); } 30%, 100% { transform: translateX(130%); } }
+
+/* ---- apariția pe rând (doar când js a pornit, ca fără js totul să fie vizibil) ---- */
+.mx-anim .mx-apare:not(.vazut) { opacity: 0; transform: translateY(10px); }
+.mx-anim .mx-apare { transition: opacity .45s var(--mx-ease) var(--d, 0ms), transform .45s var(--mx-ease) var(--d, 0ms); }
+
+/* ---- barele care cresc (lățime sau înălțime dată prin --v, 0–1) ---- */
+.mx-bara { transform-origin: left center; transition: transform .7s var(--mx-ease); }
+.mx-anim .mx-apare:not(.vazut) .mx-bara { transform: scaleX(0); }
+
+.mx-cifra { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stral, .raza, .mx-apare, .mx-bara { transition-duration: 1ms !important; }
+  .mx-anim .mx-apare:not(.vazut) { opacity: 1; transform: none; }
+  .mx-anim .mx-apare:not(.vazut) .mx-bara { transform: none; }
+  .raza:hover::after, [data-glow]::after { animation: none !important; }
+  .raza:active { transform: none; }
+}
