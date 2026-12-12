@@ -1,23 +1,30 @@
-"""Detecția persoanelor pe un video real și numărarea lor pe zone.
+"""Analiza pe video: detectează persoanele și le numără pe zone.
 
-Nu salvează imagini și nu identifică pe nimeni: păstrează doar câte persoane sunt în fiecare zonă.
-Rezultatul se scrie în web/data/live_counts.json, iar dashboard-ul îl afișează ca „Sursă video reală”.
+Nu salvează video și nu identifică pe nimeni. Păstrează doar câte persoane sunt în fiecare zonă.
+Pentru pagina web scrie:
+  - web/data/live_counts.json: numărătorile de acum și istoricul ultimelor minute
+  - web/data/live_frame.jpg: o imagine mică și ESTOMPATĂ, cu un punct pe fiecare persoană (fără fețe)
+
+Detector:
+  - YOLO (Ultralytics), dacă e instalat: mai precis (pip install ultralytics, descărcare mare)
+  - altfel detectorul de persoane inclus în OpenCV (HOG): merge fără internet și fără descărcări
 
 Exemple:
-  python detect.py --source crowd.mp4
-  python detect.py --source 0            # webcam / cameră USB
-  python detect.py --source crowd.mp4 --no-preview
+  python detect.py --source video/demo.mp4
+  python detect.py --source 0              # webcam / cameră USB
+  python detect.py --source video/demo.mp4 --detector hog --no-preview
 """
 import argparse
 import json
 import os
 import time
+from collections import deque
 
 import cv2
 import numpy as np
-from ultralytics import YOLO
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+WEB_DATA = os.path.join(HERE, "..", "web", "data")
 
 
 def load_zones(path, width, height):
@@ -31,35 +38,97 @@ def load_zones(path, width, height):
     return zones
 
 
-def write_atomic(path, data):
+def write_atomic_json(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
     os.replace(tmp, path)
 
 
+def write_atomic_jpg(path, img):
+    tmp = path + ".tmp.jpg"
+    cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 78])
+    os.replace(tmp, path)
+
+
+class Detector:
+    def __init__(self, kind, model, conf):
+        self.conf = conf
+        self.kind = kind
+        self.yolo = None
+        if kind in ("auto", "yolo"):
+            try:
+                from ultralytics import YOLO
+                self.yolo = YOLO(model)
+                self.kind = "yolo"
+            except Exception as e:  # nu e instalat sau nu se poate descărca modelul
+                if kind == "yolo":
+                    raise SystemExit(f"YOLO nu merge: {e}")
+                self.kind = "hog"
+        if self.kind == "hog":
+            self.hog = cv2.HOGDescriptor()
+            self.hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
+
+    def feet(self, frame):
+        """Întoarce punctul de la picioarele fiecărei persoane (x, y), în coordonatele cadrului."""
+        if self.kind == "yolo":
+            result = self.yolo(frame, classes=[0], conf=self.conf, verbose=False)[0]
+            return [(float((b[0] + b[2]) / 2), float(b[3])) for b in result.boxes.xyxy.cpu().numpy()]
+        h, w = frame.shape[:2]
+        scale = 800 / w if w > 800 else 1.0
+        small = cv2.resize(frame, (int(w * scale), int(h * scale))) if scale != 1.0 else frame
+        rects, weights = self.hog.detectMultiScale(small, winStride=(8, 8), padding=(8, 8), scale=1.05)
+        pts = []
+        for (x, y, rw, rh), wt in zip(rects, np.ravel(weights) if len(rects) else []):
+            if wt < 0.3:
+                continue
+            pts.append(((x + rw / 2) / scale, (y + rh) / scale))
+        return pts
+
+
+def privacy_frame(frame, zones, feet, width=640):
+    """Imagine mică și estompată: se văd zonele și câte un punct pe persoană, nu fețele."""
+    h, w = frame.shape[:2]
+    s = width / w
+    small = cv2.resize(frame, (width, int(h * s)))
+    blurred = cv2.GaussianBlur(small, (0, 0), 12)
+    blurred = cv2.addWeighted(blurred, 0.55, np.zeros_like(blurred), 0.45, 0)
+    for z in zones:
+        pts = (z["pts"] * s).astype(np.int32)
+        cv2.polylines(blurred, [pts], True, (166, 230, 46), 2, cv2.LINE_AA)
+    for x, y in feet:
+        c = (int(x * s), int(y * s))
+        cv2.circle(blurred, c, 7, (250, 139, 167), -1, cv2.LINE_AA)
+        cv2.circle(blurred, c, 7, (255, 255, 255), 1, cv2.LINE_AA)
+    return blurred
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, help="fișier video sau index de cameră (0, 1, ...)")
     ap.add_argument("--zones", default=os.path.join(HERE, "zones.json"))
-    ap.add_argument("--model", default="yolov8n.pt", help="modelul de detecție (se descarcă singur prima dată)")
-    ap.add_argument("--out", default=os.path.join(HERE, "..", "web", "data", "live_counts.json"))
+    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog"])
+    ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
-    ap.add_argument("--no-preview", action="store_true")
+    ap.add_argument("--no-preview", action="store_true", help="fără fereastra OpenCV (pagina web arată imaginea)")
     args = ap.parse_args()
 
     source = int(args.source) if args.source.isdigit() else args.source
     cap = cv2.VideoCapture(source)
     if not cap.isOpened():
         raise SystemExit(f"Nu pot deschide sursa: {args.source}")
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
     zones = load_zones(args.zones, width, height)
-    model = YOLO(args.model)
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    det = Detector(args.detector, args.model, args.conf)
+    os.makedirs(WEB_DATA, exist_ok=True)
+    out_json = os.path.join(WEB_DATA, "live_counts.json")
+    out_jpg = os.path.join(WEB_DATA, "live_frame.jpg")
+    print(f"Detector: {det.kind} · sursa: {args.source} · {width}x{height}")
 
-    last_write = 0.0
+    history = deque(maxlen=180)
+    last_write, frames, t0 = 0.0, 0, time.time()
     while True:
         ok, frame = cap.read()
         if not ok:
@@ -67,24 +136,24 @@ def main():
                 cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
                 continue
             break
-
-        result = model(frame, classes=[0], conf=args.conf, verbose=False)[0]  # clasa 0 = persoană
+        frames += 1
+        feet = det.feet(frame)
         counts = {z["key"]: 0 for z in zones}
-        feet = []
-        for box in result.boxes.xyxy.cpu().numpy():
-            x1, y1, x2, y2 = box[:4]
-            p = (float((x1 + x2) / 2), float(y2))  # punctul de la picioare
-            feet.append(p)
+        for p in feet:
             for z in zones:
                 if cv2.pointPolygonTest(z["pts"], p, False) >= 0:
                     counts[z["key"]] += 1
 
         now = time.time()
         if now - last_write >= args.every:
-            last_write = now
+            fps = frames / max(0.001, now - t0)
+            frames, t0, last_write = 0, now, now
+            history.append({"t": round(now, 1), "detected": len(feet), "zones": counts})
             data = {
                 "timestamp": now,
-                "source": os.path.basename(str(args.source)),
+                "source": os.path.basename(str(args.source)) if isinstance(source, str) else f"camera {source}",
+                "detector": det.kind,
+                "fps": round(fps, 1),
                 "detected": len(feet),
                 "zones": {
                     z["key"]: {
@@ -94,20 +163,15 @@ def main():
                     }
                     for z in zones
                 },
+                "history": list(history),
             }
-            write_atomic(args.out, data)
-            print(json.dumps({k: v["people"] for k, v in data["zones"].items()}, ensure_ascii=False))
+            write_atomic_json(out_json, data)
+            write_atomic_jpg(out_jpg, privacy_frame(frame, zones, feet))
+            print(json.dumps({k: v["people"] for k, v in data["zones"].items()}, ensure_ascii=False), f"· {fps:.1f} cadre/s")
 
         if not args.no_preview:
-            view = frame.copy()
-            for z in zones:
-                cv2.polylines(view, [z["pts"]], True, (166, 230, 46), 2)
-                x, y = z["pts"][0]
-                cv2.putText(view, f'{z["name"]}: {counts[z["key"]]}', (int(x) + 6, int(y) + 22),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (166, 230, 46), 2)
-            for p in feet:  # doar un punct per persoană, fără cadre în jurul fețelor
-                cv2.circle(view, (int(p[0]), int(p[1])), 5, (250, 139, 167), -1)
-            cv2.imshow("Crowd Pulse - detectie (q pentru iesire)", view)
+            view = privacy_frame(frame, zones, feet, width=960)
+            cv2.imshow("Crowd Analytics - analiza video (q pentru iesire)", view)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 

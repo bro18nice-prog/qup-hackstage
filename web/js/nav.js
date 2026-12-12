@@ -1,0 +1,46 @@
+// Meniul „Ecrane”: un buton mic în colț, pe toate paginile, ca să treci repede dintr-un ecran în altul la demo.
+const SCREENS = [
+  ['Crowd Analytics', [
+    ['start.html', 'Start · toate ecranele'],
+    ['index.html', 'Simulare și măsuri'],
+    ['video.html', 'Analiză pe video'],
+  ]],
+  ['Organizator', [
+    ['panou.html', 'Panoul lui Selly'],
+    ['aprobare.html', 'Aprobare pe telefon'],
+    ['zona.html', 'Cozi acum'],
+  ]],
+  ['ENCORE', [
+    ['artist.html', 'Panoul artistului'],
+    ['scena.html', 'Ecranul de scenă'],
+    ['encore.html', 'Telefonul publicului'],
+    ['energometru.html', 'Energometrul'],
+  ]],
+  ['Vot piese', [
+    ['vote.html', 'Vot pe telefon'],
+    ['screen.html', 'Ecranul mare'],
+  ]],
+];
+
+const here = location.pathname.split('/').pop() || 'index.html';
+const wrap = document.createElement('div');
+wrap.setAttribute('style', 'position:fixed;left:16px;bottom:16px;z-index:9999;font-family:Inter,system-ui,sans-serif');
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.textContent = '☰ Ecrane';
+btn.setAttribute('aria-expanded', 'false');
+btn.setAttribute('style', 'background:#141d36;color:#e8ecff;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)');
+const panel = document.createElement('nav');
+panel.hidden = true;
+panel.setAttribute('aria-label', 'Ecrane');
+panel.setAttribute('style', 'position:absolute;left:0;bottom:46px;width:250px;max-height:70vh;overflow:auto;background:#0f1629;border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)');
+panel.innerHTML = SCREENS.map(([group, items]) => `
+  <div style="font-size:11px;color:#8b95b8;text-transform:uppercase;letter-spacing:.06em;margin:8px 6px 4px">${group}</div>
+  ${items.map(([href, label]) => `<a href="${href}" style="display:block;padding:7px 10px;border-radius:8px;font-size:14px;text-decoration:none;color:${href === here ? '#a78bfa' : '#e8ecff'};background:${href === here ? 'rgba(167,139,250,.14)' : 'transparent'}">${label}</a>`).join('')}`).join('');
+btn.addEventListener('click', () => {
+  panel.hidden = !panel.hidden;
+  btn.setAttribute('aria-expanded', String(!panel.hidden));
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+wrap.append(panel, btn);
+document.body.appendChild(wrap);
