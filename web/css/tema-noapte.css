@@ -25,6 +25,8 @@ body.noapte {
   --n-good: #4ade80; --n-good-bg: rgba(74, 222, 128, .12);
   --n-warn: #fbbf24; --n-warn-bg: rgba(251, 191, 36, .12);
   --n-bad: #f87171;  --n-bad-bg: rgba(248, 113, 113, .13);
+  /* textul scris PE fondurile de stare de mai sus (aceeași nuanță, mai deschisă, contrast AA) */
+  --n-good-ink: #86efac; --n-warn-ink: #fcd34d; --n-bad-ink: #fca5a5;
   --n-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 18px 40px -20px rgba(0, 0, 0, .8);
 
   /* strălucirea din css/miscare.css devine roz */
@@ -37,9 +39,6 @@ body.noapte {
   --navy: var(--n-ink); --text-2: var(--n-dim); --line-2: var(--n-line-2); --card-2: var(--n-card-2);
   --good: var(--n-good); --good-bg: var(--n-good-bg); --warn-bg: var(--n-warn-bg); --bad-bg: var(--n-bad-bg);
   --acc-bg: var(--n-acc-bg); --shadow: var(--n-shadow);
-
-  /* stări: text pe fondul lor */
-  --n-good-ink: #86efac; --n-warn-ink: #fcd34d; --n-bad-ink: #fca5a5;
 
   background: var(--n-bg);
   color: var(--n-ink);
@@ -54,14 +53,15 @@ html:has(body.noapte) { background: #09090b; color-scheme: dark; }
 
 /* cifrele mari: roz, doar unde pagina pune .n-cifra (cifrele din tabele, bare și alerte rămân albe sau în culoarea stării) */
 body.noapte .n-cifra { color: var(--n-acc); font-variant-numeric: tabular-nums; }
+body.noapte [data-urca] { font-variant-numeric: tabular-nums; }
 
-/* butonul principal: roz plin, text aproape negru */
+/* butonul principal: roz plin, text aproape negru; lumina roz din jur apare doar la hover */
 body.noapte .n-btn {
   background: var(--n-acc); color: var(--n-acc-ink); border: 0; font-weight: 600;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
   transition: background-color .2s cubic-bezier(.16, 1, .3, 1), box-shadow .3s cubic-bezier(.16, 1, .3, 1), transform .16s cubic-bezier(.16, 1, .3, 1);
 }
-@media (hover: hover) and (pointer: fine) { body.noapte .n-btn:not(:disabled):hover { background: var(--n-acc-2); } }
+@media (hover: hover) and (pointer: fine) { body.noapte .n-btn:not(:disabled):hover { background: var(--n-acc-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 24px -10px rgba(255, 79, 163, .6); } }
 /* butonul secundar: contur, fără roz */
 body.noapte .n-btn-2 { background: var(--n-card-2); color: var(--n-ink); border: 1px solid var(--n-line-2); }
 @media (hover: hover) and (pointer: fine) { body.noapte .n-btn-2:not(:disabled):hover { border-color: rgba(255, 79, 163, .5); } }
