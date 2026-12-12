@@ -57,7 +57,16 @@
       <div style="display:grid;gap:18px;align-content:start">
         <div class="card">
           <h3>Harta festivalului <span class="muted">Un punct = 50 de persoane anonime</span></h3>
+          <div class="poi-tools"><span class="muted">Adaugă pe hartă:</span><span class="controls" id="poiTools"></span></div>
+          <p class="muted" id="placeHint" style="margin:0 0 10px">Alege un tip, apoi dă click pe hartă.</p>
           <canvas id="map"></canvas>
+        </div>
+        <div class="card">
+          <h3>Efectul măsurii <span class="muted">cu măsura față de fără ea</span></h3>
+          <div class="measure-grid">
+            <div id="impact"><p class="muted">Pune un bar nou lângă coada de la bar sau o zonă de umbră într-un loc gol și vezi ce se schimbă în următoarele 30 de minute.</p></div>
+            <div><div class="muted" style="margin-bottom:6px">Puncte de interes</div><ul class="poi-list" id="poiList"></ul></div>
+          </div>
         </div>
         <div class="card">
           <h3>Densitate în ultimele 90 de minute <span class="muted">persoane/m²</span></h3>

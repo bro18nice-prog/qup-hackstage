@@ -1,5 +1,6 @@
 // Desenarea hărții festivalului și a graficului pe ore.
-import { W, H, ZONES, CAMERAS, THRESHOLD } from './config.js';
+import { W, H, ZONES, CAMERAS, THRESHOLD, POI_TYPES } from './config.js';
+import { poiSpot } from './sim.js';
 
 export const heat = (d) => (d > THRESHOLD ? '#ff5470' : d > 1.5 ? '#ffb547' : '#2ee6a6');
 
@@ -125,6 +126,39 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
     }
   }
 
+  // Punctele de interes (tarabe, baruri, umbră...), fiecare cu camera și vizitatorii lui.
+  for (const p of sim.pois) {
+    const t = POI_TYPES[p.type], sp = poiSpot(p);
+    const fresh = opts.highlightPoi === p.id;
+    rr(ctx, sp[0], sp[1], sp[2], sp[3], 6);
+    ctx.fillStyle = t.color + (fresh ? '55' : '2e');
+    ctx.fill();
+    ctx.strokeStyle = t.color;
+    ctx.lineWidth = fresh ? 2 + Math.sin(t0(opts) * 5) : 1.2;
+    ctx.stroke();
+    ctx.fillStyle = t.color;
+    ctx.beginPath(); ctx.arc(sp[0] + sp[2] - 3, sp[1] + 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '600 10px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#e8ecff';
+    ctx.fillText(p.name, p.x, sp[1] - 8);
+    const v = opts.poiCounts?.find((c) => c.id === p.id);
+    if (v) { ctx.fillStyle = 'rgba(232,236,255,.7)'; ctx.fillText(v.dots * 50 + ' pers', p.x, sp[1] + sp[3] + 9); }
+  }
+  ctx.font = '600 11px Inter, system-ui, sans-serif';
+
+  // Previzualizarea punctului care urmează să fie pus.
+  if (opts.placing && opts.cursor) {
+    const t = POI_TYPES[opts.placing], sp = poiSpot(opts.cursor);
+    rr(ctx, sp[0], sp[1], sp[2], sp[3], 6);
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = t.color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = t.color;
+    ctx.fillText(t.label, opts.cursor.x, sp[1] - 8);
+  }
+
   // Oamenii: puncte anonime.
   for (const a of sim.agents) {
     ctx.beginPath();
@@ -145,6 +179,8 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
   }
   ctx.textAlign = 'center';
 }
+
+const t0 = (opts) => (opts.time ?? 0) / 1000;
 
 const SERIES = [['main', '#a78bfa'], ['s2', '#2ee6a6'], ['bar', '#ffb547'], ['food', '#ff8050']];
 

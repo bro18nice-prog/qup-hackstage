@@ -5,7 +5,8 @@ import { snapshot, createMetrics } from './metrics.js';
 import { ruleInsights, llmInsights, CATEGORY_LABELS } from './insights.js';
 import { createVotes, topSongs } from './votes.js';
 import { currentAct, nextAct, crowdTarget, activeIncidents, modifiersAt, toMinute } from './schedule.js';
-import { MODE_ARTIST } from './config.js';
+import { MODE_ARTIST, POI_TYPES, POIS_DEFAULT, WHATIF_MINUTES } from './config.js';
+import { whatIf } from './whatif.js';
 import { drawMap, drawTimeline, fitCanvas, heat } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -132,6 +133,7 @@ async function refreshVotes() {
 function withVotes(f) {
   if (!f) return f;
   f.votes = ARTISTS.map((a) => ({ artist: a.name, topSongs: topSongs(tally, a, 3).filter((t) => t.votes > 0) }));
+  f.pointsOfInterest = poiCounts.map((p) => ({ name: p.name, people: p.dots * 50 }));
   if (auto) {
     const next = nextAct(sim.minute);
     f.program = { now: currentAct(sim.minute).label, next };
@@ -223,6 +225,7 @@ function toast(text, kind = 'info') {
 }
 
 let prevAct = null, prevAlerts = new Set(), prevFlowKey = '', prevQueues = new Set(), lastFlowMinute = -99, droppedSet = '';
+const queueLogged = {};
 function detectEvents(snap, f) {
   const act = auto ? currentAct(sim.minute).label : MODE_NAMES[sim.mode];
   if (act !== prevAct) { if (prevAct !== null) { addLog(snap.clock, act, 'act'); toast(`${snap.clock} · ${act}`, 'act'); } prevAct = act; }
@@ -250,8 +253,9 @@ function detectEvents(snap, f) {
     }
   }
   const q = new Set(f.queues.map((x) => x.zone));
-  for (const z of q) if (!prevQueues.has(z)) {
+  for (const z of q) if (!prevQueues.has(z) && snap.minute - (queueLogged[z] ?? -99) > 15) {
     const x = f.queues.find((y) => y.zone === z);
+    queueLogged[z] = snap.minute;
     addLog(snap.clock, `Coadă estimată la ${z}: ~${x.waitMinutes} min`, 'flow');
   }
   prevQueues = q;
@@ -266,6 +270,8 @@ function liveInfo() {
 // Un minut nou de festival: instantaneu, indicatori, evenimente.
 function onMinute() {
   updateProgram();
+  poiCounts = sim.countPois();
+  if (!fastForwarding) renderPois();
   lastSnap = snapshot(sim);
   metrics.push(lastSnap);
   const f = metrics.facts();
@@ -295,6 +301,71 @@ function fastForward(hhmm) {
 }
 document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => fastForward(b.dataset.jump)));
 
+// Măsuri pe hartă: puncte de interes și „ce-ar fi dacă”.
+let placing = null, cursor = null, highlightPoi = null, poiCounts = [];
+POIS_DEFAULT.forEach((p) => sim.addPoi(p));
+
+$('poiTools').innerHTML = Object.entries(POI_TYPES).map(([k, t]) =>
+  `<button data-poi="${k}" aria-pressed="false"><i class="dot" style="background:${t.color}"></i>${esc(t.label)}</button>`).join('');
+document.querySelectorAll('[data-poi]').forEach((b) => b.addEventListener('click', () => {
+  placing = placing === b.dataset.poi ? null : b.dataset.poi;
+  document.querySelectorAll('[data-poi]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.poi === placing)));
+  map.classList.toggle('placing', Boolean(placing));
+  $('placeHint').textContent = placing ? `Dă click pe hartă unde vrei să pui: ${POI_TYPES[placing].label}. Contează unde îl pui: lângă o scenă adaugă oameni acolo.` : 'Alege un tip, apoi dă click pe hartă.';
+}));
+
+function mapPoint(e) {
+  const r = map.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+map.addEventListener('mousemove', (e) => { cursor = placing ? mapPoint(e) : null; });
+map.addEventListener('mouseleave', () => { cursor = null; });
+map.addEventListener('click', (e) => {
+  if (!placing) return;
+  const pt = mapPoint(e);
+  const type = placing;
+  const label = POI_TYPES[type].label;
+  const count = sim.pois.filter((p) => p.type === type).length + 1;
+  const poi = { type, x: Math.round(pt.x), y: Math.round(pt.y), name: count > 1 ? `${label} ${count}` : label };
+  const result = whatIf(sim, poi, { auto });
+  const added = sim.addPoi(poi);
+  highlightPoi = added.id;
+  setTimeout(() => { if (highlightPoi === added.id) highlightPoi = null; }, 8000);
+  placing = null;
+  map.classList.remove('placing');
+  document.querySelectorAll('[data-poi]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+  $('placeHint').textContent = 'Alege un tip, apoi dă click pe hartă.';
+  renderImpact(added, result);
+  renderPois();
+  const clock = lastSnap ? lastSnap.clock : '';
+  addLog(clock, `Măsură: ${added.name} adăugat${result.changed[0] ? ` · ${result.changed[0].name} ${pct(result.changed[0])}` : ''}`, 'ok');
+  toast(`${added.name} adăugat · efectul e calculat pe următoarele ${WHATIF_MINUTES} min`, 'act');
+});
+
+const dec = (v) => String(v).replace('.', ',');
+const pct = (z) => (z.changePct == null ? '' : (z.changePct > 0 ? '+' : '') + z.changePct + '%');
+
+function renderImpact(poi, r) {
+  const rows = r.changed.map((z) => {
+    const good = z.after < z.before ? (z.zone === 'chill' || z.zone === 'st' ? false : true) : (z.zone === 'chill' || z.zone === 'st');
+    return `<div class="imp-row"><span>${esc(z.name)}</span><span>${dec(z.before)} → <strong>${dec(z.after)}</strong> pers/m²</span><span class="${good ? 'up' : 'down'}">${pct(z)}</span></div>`;
+  }).join('') || '<p class="muted">Nicio zonă nu se schimbă vizibil. Încearcă alt loc.</p>';
+  const queues = r.queues.map((q) => `<div class="imp-row"><span>Coadă ${esc(q.name)}</span><span>${q.before} → <strong>${q.after}</strong> min</span><span class="${q.after < q.before ? 'up' : q.after > q.before ? 'down' : ''}">${q.after - q.before > 0 ? '+' : ''}${q.after - q.before} min</span></div>`).join('');
+  const over = `<div class="imp-row"><span>Minute peste prag (toate zonele)</span><span>${r.overBefore} → <strong>${r.overAfter}</strong></span><span class="${r.overAfter < r.overBefore ? 'up' : r.overAfter > r.overBefore ? 'down' : ''}">${r.overAfter - r.overBefore > 0 ? '+' : ''}${r.overAfter - r.overBefore}</span></div>`;
+  $('impact').innerHTML = `
+    <div class="imp-head"><strong>${esc(poi.name)}</strong> <span class="muted">· următoarele ${r.minutes} min, cu măsura față de fără ea (media a 5 rulări)</span></div>
+    <div class="imp-big">~${fmt(r.poiPeople)} <span>persoane în medie la ${esc(poi.name)}</span></div>
+    ${rows}${queues}${over}`;
+}
+
+function renderPois() {
+  $('poiList').innerHTML = sim.pois.map((p) => {
+    const c = poiCounts.find((x) => x.id === p.id);
+    return `<li><i class="dot" style="background:${POI_TYPES[p.type].color}"></i><span>${esc(p.name)}</span><span class="muted">${c ? fmt(c.dots * 50) + ' pers' : ''}</span><button class="x" data-remove="${p.id}" aria-label="Șterge ${esc(p.name)}">×</button></li>`;
+  }).join('');
+  $('poiList').querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => { sim.removePoi(+b.dataset.remove); renderPois(); }));
+}
+
 // Bucla principală.
 let last = performance.now(), lastMinute = -1;
 function frame(now) {
@@ -307,7 +378,7 @@ function frame(now) {
     lastMinute = minute;
     onMinute();
   }
-  drawMap(mapCtx, map, sim, lastSnap, { showCones: $('cones').checked, live: liveInfo(), time: now });
+  drawMap(mapCtx, map, sim, lastSnap, { showCones: $('cones').checked, live: liveInfo(), time: now, placing, cursor, highlightPoi, poiCounts });
   if (!insightsBusy && now - lastInsightAt > SETTINGS.insightEverySec * 1000 && metrics.hist.length > 5) runInsights();
   requestAnimationFrame(frame);
 }
