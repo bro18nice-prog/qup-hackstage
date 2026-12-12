@@ -772,8 +772,8 @@
       if (startOpen !== z) return `<div class="zstart"><button class="n-btn-2" data-act="start" data-z="${esc(z)}" data-k="st${esc(z)}">Pornește ceva aici</button></div>`;
       const meetOk = f.canMeet(), pos = z.startsWith('cam:') ? null : f.posIn(z);
       return `<div class="zstart open" role="group" aria-label="Ce pornești în zonă">
-        <button class="n-btn-2" data-act="startgo" data-kind="meet" data-z="${esc(z)}" data-k="sm${esc(z)}"${meetOk ? '' : ' disabled'}>Meet & greet</button>
-        <button class="n-btn-2" data-act="startgo" data-kind="reducere" data-z="${esc(z)}" data-k="sr${esc(z)}"${pos ? '' : ' disabled'}>Reducere -${DISCOUNT * 100}%${pos ? ` la ${esc(pos.n)}` : ''}</button>
+        <button class="n-btn-2" data-act="startgo" data-kind="meet" data-z="${esc(z)}" data-k="sm${esc(z)}"${meetOk ? '' : ' disabled'}>Pornește meet & greet</button>
+        <button class="n-btn-2" data-act="startgo" data-kind="reducere" data-z="${esc(z)}" data-k="sr${esc(z)}"${pos ? '' : ' disabled'}>Pune -${DISCOUNT * 100}%${pos ? ` la ${esc(pos.n)}` : ''}</button>
         <button data-act="startx" data-k="sx${esc(z)}">Renunță</button>
         <span class="zhint">${!meetOk ? `Meet & greet: o dată pe oră (ultimul la ${clock(f.lastMeet())}). ` : ''}${!pos ? 'Aici nu e bar sau tarabă de redus.' : `Reducerea ține ${DISCOUNT_MIN} min, fără alcool.`}</span></div>`;
     }

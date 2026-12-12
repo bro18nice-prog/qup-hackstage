@@ -162,7 +162,7 @@
     }
     const walk = (m) => Math.max(1, Math.round(m / 70)); // ~70 m pe minut prin mulțime
     function draw() {
-      if (!snap) { $('state').textContent = 'Aștept datele de la panou…'; return; }
+      if (!snap) { $('state').textContent = 'Aștept datele de la panou. Ecranul se completează singur când panoul organizatorului e deschis pe laptop.'; return; }
       const age = Math.round((Date.now() - snap.t) / 1000);
       $('state').textContent = age > 15 ? `Datele nu s-au mai actualizat de ${age} s. Cifrele pot fi vechi.` : `Actualizat acum · ${snap.sursa}`;
       $('ora').textContent = snap.ora;
@@ -177,7 +177,8 @@
         best ? `<span class="l">Cel mai repede ajungi la</span><span class="v">${esc(best.n)} · <span class="n-cifra">${wt(best.wait)}</span></span><span class="dim" style="font-size:clamp(16px,1.6vw,26px)">${best.m} m · ~${walk(best.m)} min de mers</span>` : '',
         list.sort((a, b) => a.m - b.m).map((p) => !p.open
           ? `<div class="qr closed"><span>${esc(p.n)}</span><span>închis</span><span></span></div>`
-          : `<div class="qr stral${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num" data-n="${esc(p.n)}" data-w="${p.wait}">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join(''),
+          : `<div class="qr stral${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num" data-n="${esc(p.n)}" data-w="${p.wait}">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join('')
+          || (STAGE ? '' : `<div class="msg">Niciun bar sau tarabă în zona asta. <a href="?z=toate">Vezi toate cozile</a></div>`),
       ];
       // Procentele zonelor trec lin de la valoarea veche la cea nouă: se vede cum se golește zona plină.
       // Mesajele se redesenează doar când se schimbă ele, nu la fiecare procent.

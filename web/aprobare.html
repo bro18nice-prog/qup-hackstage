@@ -106,7 +106,7 @@
 <body class="delfi noapte" data-public>
   <main class="ap">
     <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num"><span class="sr">Ora la festival: </span><span id="ora"></span></span></header>
-    <p class="small" id="score" style="font-size:14px">Predicțiile agentului se verifică la 10 minute după aprobare.</p>
+    <p class="small" id="score" tabindex="-1" style="font-size:14px">Predicțiile agentului se verifică la 10 minute după aprobare.</p>
     <p class="net" id="net" role="alert" hidden></p>
     <div id="ack" role="status" aria-live="polite"></div>
     <div id="cards" aria-live="polite" style="display:grid;gap:16px"><div class="ok done">Se încarcă propunerile…<br>&nbsp;</div></div>
@@ -164,7 +164,7 @@
           const r = await api.decide(d);
           // Serverul a primit deja decizia altui jurat: cardul rămâne ascuns și spunem ce s-a decis.
           if (!r.ok && r.decis) { told[id] = true; ack = { decizie: 'altul', ce: ack?.ce || '', status: DONE[r.decis], t: Date.now(), d: 6000 }; setTimeout(draw, 6020); }
-          else if (!r.ok) { err = r.error || 'Nu a mers.'; delete sent[id]; }
+          else if (!r.ok) { err = 'Decizia n-a ajuns la panou. Cardul e din nou mai jos: apasă încă o dată.'; console.warn('Decizia refuzată de server:', r.error); delete sent[id]; }
         } catch { err = NO_NET; delete sent[id]; }
         if (err) ack = null;
         draw();
@@ -187,11 +187,13 @@
     // Un singur ascultător pe toate cardurile. Un deget pornit spre alt card nu aprobă din greșeală
     // unul care tocmai a apărut: apăsările din primele 600 ms ale unui card nou sunt ignorate.
     const ready = (id) => Date.now() - (seen[id] ?? Date.now()) >= FRESH;
+    // Cardul decis a plecat: focusul trece pe următoarea propunere, altfel pe rândul de sus (nu cade pe pagină).
+    const focusNext = () => { if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return; ($('cards').querySelector('[data-ok]') || $('score')).focus(); };
     $('cards').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.ok) { if (ready(b.dataset.ok)) send(b.dataset.ok, 'aprob'); return; }
+      if (b.dataset.ok) { if (ready(b.dataset.ok)) { send(b.dataset.ok, 'aprob'); focusNext(); } return; }
       if (b.dataset.no) { if (!ready(b.dataset.no)) return; refusing = b.dataset.no; draw(); $('cards').querySelector('[data-why]')?.focus(); return; }
-      if (b.dataset.why) { send(b.dataset.id, 'refuz', b.dataset.why); return; }
+      if (b.dataset.why) { send(b.dataset.id, 'refuz', b.dataset.why); focusNext(); return; }
       if (b.dataset.cancel != null) { const id = refusing; refusing = null; draw(); $('cards').querySelector(`[data-no="${CSS.escape(id)}"]`)?.focus(); }
     });
     function draw() {
