@@ -28,7 +28,6 @@
     .links small { color: var(--n-dim); font-size: 14px; }
     .todo { margin: 0; padding-left: 24px; display: grid; gap: 8px; }
     .danger-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-    button.reset { background: var(--n-bad); color: #1a0505; border-color: var(--n-bad); font-weight: 600; min-height: 44px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .keyrow { display: grid; gap: 8px; padding: 16px; border-radius: 20px; background: var(--n-bad-bg); }
     .keyrow label { font-size: 14px; font-weight: 600; color: var(--n-ink); }
@@ -45,11 +44,6 @@
     .delfi .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; color: var(--n-ink); }
     .step { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--n-card-2); color: var(--n-ink); box-shadow: inset 0 0 0 1px var(--n-line-2); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .lead { font-size: 15px; line-height: 1.5; color: var(--n-dim); max-width: 68ch; }
-    .delfi button { min-height: 44px; padding: 8px 20px; }
-    .delfi button:disabled { opacity: 1; background: transparent; color: var(--n-faint); border: 1px dashed var(--n-line-2); box-shadow: none; cursor: not-allowed; }
-    button.reset { padding: 10px 24px; }
-    button.reset { box-shadow: none; }
-    @media (hover: hover) and (pointer: fine) { button.reset:hover:not(:disabled) { background: var(--n-bad-ink); border-color: var(--n-bad-ink); color: #1a0505; box-shadow: none; } }
     #resetMsg { font-size: 15px; font-weight: 600; }
     .checks li { padding: 14px 16px; align-items: start; }
     /* Rândurile cu mesaj lung pe mai multe linii: iconița stă lângă titlu, nu plutește la mijloc. */
@@ -72,7 +66,7 @@
   <main class="dm">
     <header class="dm-top">
       <div><h1>Înainte de pitch</h1><p>Verifică legătura, curăță datele, deschide ecranele.</p></div>
-      <button id="recheck">Verifică din nou</button>
+      <button class="n-btn-2" id="recheck">Verifică din nou</button>
     </header>
 
     <section class="ad-card">
@@ -80,7 +74,7 @@
       <ul class="checks" id="checks" aria-live="polite"></ul>
       <div class="keyrow" id="keyRow" hidden>
         <label for="key">Cheia de admin</label>
-        <div class="in"><input id="key" type="password" autocomplete="off" aria-describedby="keyHint"><button id="saveKey" class="go">Salvează cheia</button></div>
+        <div class="in"><input id="key" type="password" autocomplete="off" aria-describedby="keyHint"><button id="saveKey" class="n-btn">Salvează cheia</button></div>
         <span class="hint" id="keyHint">O iei din Supabase: select admin_key from qup_secret</span>
       </div>
     </section>
@@ -88,7 +82,7 @@
     <section class="ad-card">
       <h2><span class="step">2</span>Curăță demo-ul</h2>
       <p class="lead">Șterge votul pentru DJ (lista de piese și voturile), propunerile și deciziile agentului, cozile și energia. Panoul lui Selly deschis în acest browser o ia de la capăt (seed 42).</p>
-      <div class="danger-row"><button class="reset" id="reset">Resetează tot demo-ul</button><span id="resetMsg" role="status"></span></div>
+      <div class="danger-row"><button class="n-btn-pericol" id="reset">Resetează tot demo-ul</button><span id="resetMsg" role="status"></span></div>
     </section>
 
     <section class="ad-card">
@@ -201,8 +195,17 @@
       try { const bc = new BroadcastChannel('qup-encore'); bc.postMessage('x'); bc.close(); } catch { }
       return { ok: true };
     }
+    // Ștergerea cere două apăsări: prima trece butonul în starea de confirmare (galben), a doua șterge. Revine singur după 5 s.
+    let armT = 0;
+    const disarm = () => { clearTimeout(armT); $('reset').classList.remove('confirm'); $('reset').textContent = 'Resetează tot demo-ul'; };
     $('reset').onclick = async () => {
-      if (!confirm('Ștergi votul pentru DJ, agentul, cozile și energia? Nu se poate anula.')) return;
+      if (!$('reset').classList.contains('confirm')) {
+        $('reset').classList.add('confirm'); $('reset').textContent = 'Apasă din nou: șterge tot';
+        $('resetMsg').textContent = 'Șterge votul pentru DJ, agentul, cozile și energia. Nu se poate anula.';
+        armT = setTimeout(() => { disarm(); $('resetMsg').textContent = ''; }, 5000);
+        return;
+      }
+      disarm();
       $('reset').disabled = true; $('resetMsg').textContent = 'Resetez…';
       try {
         const r = api ? await api.resetDemo() : resetLocal();
