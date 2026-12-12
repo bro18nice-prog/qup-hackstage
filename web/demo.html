@@ -90,7 +90,9 @@
     <section class="ad-card">
       <h2><span class="step">3</span>Deschide ecranele</h2>
       <nav class="links" aria-label="Ecranele demo-ului">
-        <a href="slides.html" target="qup-slides"><b>Slide-urile</b><small>pe proiector · F = ecran complet</small></a>
+        <a href="slides.html" target="qup-slides"><b>Slide-urile</b><small>pe proiector · F = ecran complet · T = cronometru</small></a>
+        <a href="index.html?t=23:07" target="qup-demo"><b>Demo 1 · Camerele</b><small>simularea, direct la 23:07</small></a>
+        <a href="video.html" target="qup-demo"><b>Demo 2 · Video real</b><small>doar pe laptop, cu analiza pornită</small></a>
         <a href="scena.html?z=sala" target="qup-scena"><b>Clasamentul pe ecran</b><small>codul QR pentru vot și clasamentul live</small></a>
         <a href="artist.html" target="qup-artist"><b>Panoul DJ-ului</b><small>lista de piese, votul, golden ticket</small></a>
         <a href="encore.html" target="qup-vot"><b>Votul publicului</b><small>ce vede publicul pe telefon</small></a>
@@ -110,7 +112,8 @@
         <li>Cheia de admin e salvată (bifa verde de sus), pe laptopul de pe care rulează panoul DJ-ului și panoul lui Selly.</li>
         <li>Resetează tot demo-ul, apoi deschide panoul lui Selly (pornește agentul).</li>
         <li>În panoul DJ-ului: pune 10–20 de piese și deschide votul înainte de demo, ca jurații să găsească votul deschis când scanează.</li>
-        <li>Pe slide-ul 4 e codul QR pentru aprobare; slide-ul 3 trimite la clasamentul pe ecran.</li>
+        <li>Analiza video: pe laptop pornește scurtătura „Crowd Analytics - Analiza video” și deschide <b>localhost:5173/video.html</b>; online pagina nu are imagine.</li>
+        <li>Slide-ul 3 deschide simularea (direct la 23:07), slide-ul 4 analiza video, slide-ul 5 are codul QR pentru aprobare, slide-ul 6 deschide clasamentul pe ecran. Toate se deschid în același tab de demo.</li>
         <li>Golden ticket-ul apare doar la artiștii parteneri BP: pentru demo, alege în panoul DJ-ului un artist partener.</li>
         <li>Puțini jurați? În panoul DJ-ului se pot simula voturi; golden ticket-ul se trage doar dintre voturile reale de pe telefoane.</li>
       </ol>
@@ -126,7 +129,9 @@
     const NAMES = { supabase: 'Supabase (merge pe date mobile)', server: 'serverul de pe laptop (doar în aceeași rețea)', local: 'doar acest browser (fără rețea)' };
 
     async function check() {
-      $('checks').innerHTML = row('wait', 'Verific…', '');
+      // Cele 5 rânduri apar de la început (în așteptare), ca lista să nu crească sub ochi și să nu împingă butoanele.
+      const WAIT = ['Unde stau datele', 'Legătura', 'Cheia de admin', 'Votul pentru DJ', 'Agentul'];
+      $('checks').innerHTML = WAIT.map((t) => row('wait', t, 'verific…')).join('');
       const out = [];
       out.push(row(MODE === 'supabase' ? 'ok' : 'warn', 'Unde stau datele', esc(NAMES[MODE])));
       if (!api) { $('checks').innerHTML = out.join('') + row('warn', 'Fără server și fără Supabase', 'Votul merge doar între taburile acestui browser.'); $('keyRow').hidden = true; return; }

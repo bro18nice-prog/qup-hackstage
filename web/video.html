@@ -6,12 +6,13 @@
   <title>Analiză pe video · Crowd Analytics</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .vgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; }
+    .vgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
     @media (max-width: 1000px) { .vgrid { grid-template-columns: 1fr; } }
     .frame { position: relative; border-radius: 12px; overflow: hidden; background: #050814; aspect-ratio: 16 / 9; display: grid; place-items: center; }
     .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .frame .tag { position: absolute; left: 12px; top: 12px; }
-    .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; color: #fff; background: rgba(255, 84, 112, .85); padding: 4px 10px; border-radius: 999px; }
+    .frame .empty { margin: 0; padding: 16px; text-align: center; }
+    .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; color: #fff; background: #c42d48; padding: 4px 10px; border-radius: 999px; }
     .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s infinite; }
     @keyframes blink { 50% { opacity: .2; } }
     .zone { padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -20,6 +21,10 @@
     .zone-top strong { font-size: 22px; }
     .help { font-size: 14px; line-height: 1.7; }
     .help code { background: var(--panel); padding: 2px 6px; border-radius: 6px; }
+    .help p + p { margin-top: 8px; }
+    .open-local { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--violet); color: #0b0820; font-weight: 600; text-decoration: none; }
+    .open-local:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .frame .rec::before { animation: none; } }
   </style>
 </head>
 <body>
@@ -42,12 +47,13 @@
 
   <main>
     <section class="vgrid">
-      <div style="display:grid;gap:18px;align-content:start">
+      <div style="display:grid;gap:16px;align-content:start">
         <div class="card">
           <h3>Ce vede sistemul <span class="muted" id="source">–</span></h3>
           <div class="frame">
-            <img id="frame" alt="Imagine estompată din camera de analiză, cu un punct pe fiecare persoană detectată">
-            <span class="pill live tag" id="det">–</span>
+            <img id="frame" alt="Imagine estompată din camera de analiză, cu un punct pe fiecare persoană detectată" hidden>
+            <p class="empty muted" id="empty">Aștept imaginea de la cameră…</p>
+            <span class="pill live tag" id="det" hidden>–</span>
             <span class="rec" id="rec" hidden>LIVE</span>
           </div>
           <p class="muted" style="margin-top:8px">Imaginea e micșorată și estompată intenționat. Pentru fiecare persoană păstrăm doar un punct și numărul din zonă.</p>
@@ -58,7 +64,7 @@
           <div class="legend" id="legend"></div>
         </div>
       </div>
-      <div style="display:grid;gap:18px;align-content:start">
+      <div style="display:grid;gap:16px;align-content:start">
         <div class="kpis">
           <div class="kpi"><div class="label">Persoane detectate acum</div><div class="value" id="kNow">–</div><div class="sub">în tot cadrul</div></div>
           <div class="kpi"><div class="label">Cea mai plină zonă</div><div class="value" id="kTop">–</div><div class="sub" id="kTopSub">–</div></div>
@@ -68,6 +74,13 @@
         <div class="card">
           <h3>Zonele</h3>
           <div id="zones"></div>
+        </div>
+        <div class="card" id="remote" hidden>
+          <h3>Analiza video rulează pe laptopul de demo</h3>
+          <div class="help">
+            <p>Imaginea nu pleacă din laptop, deci pe adresa online nu are ce să apară. Pe laptop: pornește scurtătura <strong>Crowd Analytics - Analiza video</strong>, apoi deschide pagina locală.</p>
+            <p><a class="open-local" href="http://localhost:5173/video.html">Deschide pe laptop (localhost:5173) →</a></p>
+          </div>
         </div>
         <div class="card" id="help" hidden>
           <h3>Camera nu trimite date</h3>
@@ -118,10 +131,26 @@
       });
     }
 
-    // Cât timp camera nu trimite (fișierul lipsește: 404), întrebăm mai rar, ca să nu umplem consola.
+    // Datele vin de la python/detect.py, care scrie în web/data/ pe laptop. Online (Vercel) nu există:
+    // acolo nu cerem nimic și arătăm unde rulează analiza.
+    const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)?$/.test(location.hostname);
+    // Pe laptop, cât timp scriptul nu rulează, fișierul lipsește. Cu „py -m http.server” ne uităm întâi în lista
+    // folderului data/ (fără 404 în consolă); cu alt server întrebăm direct, dar rar.
+    let listing = null; // null = încă nu știm; true = serverul arată lista folderului; false = nu o arată
+    async function fileExists() {
+      if (listing === false) return true;
+      try {
+        const r = await fetch('data/?t=' + Date.now(), { cache: 'no-store' });
+        const html = r.ok && (r.headers.get('content-type') || '').includes('text/html') ? await r.text() : '';
+        listing = html.includes('Directory listing for');
+        return listing ? html.includes('live_counts.json') : true;
+      } catch { listing = false; return true; }
+    }
+    let misses = 0;
     async function poll() {
       let ok = false;
       try {
+        if (!(await fileExists())) throw new Error();
         const res = await fetch(SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error();
         const data = await res.json();
@@ -130,6 +159,7 @@
         last = data;
         $('help').hidden = true;
         $('rec').hidden = false;
+        $('frame').hidden = false; $('empty').hidden = true; $('det').hidden = false;
         $('frame').src = 'data/live_frame.jpg?t=' + Date.now();
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
@@ -155,12 +185,15 @@
       } catch {
         $('help').hidden = false;
         $('rec').hidden = true;
+        $('frame').hidden = true; $('empty').hidden = false; $('det').hidden = true;
         $('status').textContent = 'Camera nu trimite date';
       }
-      setTimeout(poll, ok ? 1000 : 5000);
+      misses = ok ? 0 : misses + 1;
+      setTimeout(poll, ok ? 1000 : listing === false ? Math.min(15000, 5000 + misses * 1000) : 2000);
     }
     size();
-    poll();
+    if (LOCAL) poll();
+    else { $('remote').hidden = false; $('status').textContent = 'Rulează doar pe laptop'; $('empty').textContent = 'Imaginea rămâne pe laptopul de demo.'; }
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>
