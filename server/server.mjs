@@ -229,7 +229,9 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, 4000);
       if (typeof b.id !== 'string' || !['aprob', 'refuz'].includes(b.decizie)) return json(res, 400, { ok: false, error: 'decizie greșită' });
       if (!agent?.proposals?.some((x) => x.id === b.id && x.status === 'asteapta')) return json(res, 200, { ok: false, error: 'Propunerea nu mai așteaptă.' });
-      if (decisions.some((d) => d.id === b.id)) return json(res, 200, { ok: true });
+      // Doi jurați pe aceeași propunere: contează doar prima decizie; al doilea află ce s-a decis.
+      const first = decisions.find((d) => d.id === b.id);
+      if (first) return json(res, 200, { ok: false, decis: first.decizie, error: `Altcineva a decis primul: ${first.decizie === 'aprob' ? 'aprobat' : 'refuzat'}.` });
       decisions.push({ seq: ++decSeq, id: b.id, decizie: b.decizie, motiv: String(b.motiv || '').slice(0, 120), la: Date.now() });
       while (decisions.length > 500) decisions.shift();
       emit('decizie', { seq: decSeq });
