@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panoul echipei artistului · QUP</title>
+  <meta name="theme-color" content="#f1f2f9">
+  <link rel="stylesheet" href="css/encore.css">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/panou-delfi.css">
+  <style>
+    .pn { max-width: 1280px; margin: 0 auto; padding: 24px 24px 40px; display: grid; gap: 20px; }
+    .pn-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .pn-top h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+    .pn-top .sub { color: var(--text-2); font-size: 14px; margin-top: 4px; }
+    .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; }
+    .ctl label { font-size: 13px; color: var(--text-2); }
+    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .grid2.eq { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    @media (max-width: 960px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2, .grid2.eq { grid-template-columns: 1fr; } }
+    .tile { display: grid; gap: 8px; align-content: start; }
+    .tile .l { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .tile .note { font-size: 13px; color: var(--text-2); }
+    .ad-card h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    /* Graficul publicului: o linie indigo, piesele ca benzi alternante, incidentul marcat. */
+    .chart { width: 100%; height: auto; display: block; overflow: visible; }
+    .chart text { font-family: var(--e-text); font-size: 11px; fill: var(--text-2); }
+    .chart .grid { stroke: var(--e-line); }
+    .chart .band { fill: rgba(64, 88, 224, .045); }
+    .chart .inc { fill: rgba(201, 55, 44, .09); }
+    .chart .inc-t { fill: var(--e-bad); font-weight: 600; }
+    .chart .line { fill: none; stroke: var(--e-acc); stroke-width: 2.5; stroke-linejoin: round; }
+    .chart .area { fill: rgba(64, 88, 224, .10); }
+
+    /* Piesă cu piesă */
+    .setlist td .bar { height: 10px; border-radius: 999px; background: var(--card-2); position: relative; min-width: 80px; }
+    .setlist td .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #9aa3c7; }
+    .setlist tr.best td .bar i { background: var(--e-acc); }
+    .setlist .pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .pill.best { background: var(--acc-bg); color: var(--e-acc); }
+    .pill.inc { background: var(--bad-bg); color: var(--e-bad); }
+    .pill.low { background: var(--warn-bg); color: var(--e-warn); }
+    .setlist td { white-space: nowrap; }
+    .setlist td .ch { display: block; font-size: 12px; color: var(--text-2); }
+    .setlist td .ch.badTxt { color: var(--e-bad); }
+    .setlist td.t { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Encore și orașe: bare orizontale */
+    .hb { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr) 72px; gap: 12px; align-items: center; font-size: 14px; }
+    .hb .track { height: 12px; position: relative; }
+    .hb .fill { position: absolute; inset: 0 auto 0 0; }
+    .hb .fill.mute { background: #9aa3c7; }
+    .hb .r { text-align: right; font-variant-numeric: tabular-nums; }
+    .bars { display: grid; gap: 8px; }
+    .win { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+
+    .next { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .next li { background: #fff; border: 1px solid rgba(23, 30, 72, .08); border-left: 4px solid var(--e-acc); border-radius: 16px; padding: 12px 16px; display: grid; gap: 4px; }
+    .next li b { font-size: 15px; }
+    .next li span { font-size: 14px; color: var(--text-2); }
+    .foot { font-size: 12px; color: var(--text-2); line-height: 1.6; }
+    .num { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="delfi">
+  <main class="pn">
+    <header class="pn-top">
+      <div>
+        <h1><span class="acc">QUP</span> · panoul echipei artistului</h1>
+        <div class="sub" id="sub"></div>
+      </div>
+      <div class="ctl">
+        <label for="artist">Artist</label>
+        <select id="artist"></select>
+        <button id="csv">Descarcă raportul (CSV)</button>
+      </div>
+    </header>
+
+    <section class="grid4" aria-label="Cifrele concertului">
+      <div class="tile"><div class="l">Vârf de public <span class="badge">SIMULAT</span></div><div class="v num" id="kPeak">—</div><div class="note" id="kPeakAt"></div></div>
+      <div class="tile"><div class="l">Au rămas până la final <span class="badge">SIMULAT</span></div><div class="v num" id="kStay">—</div><div class="note" id="kStayN"></div></div>
+      <div class="tile"><div class="l">Energia medie a sălii <span class="badge">SIMULAT</span></div><div class="v num" id="kEnergy">—</div><div class="note" id="kEnergyN"></div></div>
+      <div class="tile"><div class="l">Fani noi „anunță-mă” <span class="badge">SIMULAT</span></div><div class="v num" id="kFans">—</div><div class="note">au cerut singuri, 16+, sunt ai artistului</div></div>
+    </section>
+
+    <section class="ad-card">
+      <h2>Publicul în fața scenei, minut cu minut <span class="badge">SIMULAT</span></h2>
+      <div id="chart"></div>
+    </section>
+
+    <section class="grid2">
+      <div class="ad-card">
+        <h2>Piesă cu piesă <span class="badge">SIMULAT</span></h2>
+        <div style="overflow-x:auto"><table class="setlist">
+          <thead><tr><th>#</th><th>Piesa</th><th>Ora</th><th>Energia</th><th class="n">Oameni la final</th><th></th></tr></thead>
+          <tbody id="songs"></tbody>
+        </table></div>
+      </div>
+      <div class="ad-card">
+        <h2>Encore-ul ales de public <span class="badge" id="encBadge">SIMULAT</span></h2>
+        <div class="win" id="encWin"></div>
+        <div class="bars" id="enc"></div>
+        <p class="foot" id="encNote"></p>
+      </div>
+    </section>
+
+    <section class="grid2 eq">
+      <div class="ad-card">
+        <h2>Fanii noi, pe orașe <span class="badge">SIMULAT</span></h2>
+        <div class="bars" id="cities"></div>
+        <p class="foot">Doar cei care au apăsat „Anunță-mă când revine” după vot. Lista e a artistului, nu a platformei; nu vindem și nu arătăm numere de telefon.</p>
+      </div>
+      <div class="ad-card">
+        <h2>Pentru următorul concert</h2>
+        <ul class="next" id="next"></ul>
+      </div>
+    </section>
+
+    <section class="ad-card">
+      <h2>Merch la tarabe în timpul setului <span class="badge">SIMULAT</span></h2>
+      <div class="grid4" id="merch"></div>
+    </section>
+
+    <p class="foot">Artiștii și piesele sunt fictive (regulamentul cere acord pentru nume și muzică reale). Cu acordul artistului, se schimbă doar lista <code>ARTISTS</code> din <code>js/config.js</code> și toate ecranele iau numele și piesele lui. Cifrele „SIMULAT” vin din aceeași simulare ca panoul lui Selly (seed 42), deci se potrivesc între ele. Votul de encore devine <b>REAL</b> când runda de pe telefoane e a acestui artist.</p>
+  </main>
+
+  <script type="module">
+    import { createFestival, SETS } from './js/panou/data.js';
+    import { toMinute } from './js/schedule.js';
+    import { ARTISTS, ZONES, INCIDENTS } from './js/config.js';
+    import { createLink, ranked } from './js/encore/link.js';
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
+    const clockOf = (m) => { const x = ((m % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+    const sgn = (p) => (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(Math.round(p * 100)) + '%';
+
+    // Aceeași seară ca panoul lui Selly, rulată până după ultimul set.
+    const f = createFestival({ seed: 42 });
+    f.runTo(toMinute('00:05'));
+    const STATS = f.artists();
+
+    function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+    const sel = $('artist');
+    sel.innerHTML = SETS.map((s) => `<option value="${s.artist.id}">${esc(s.artist.name)} · ${s.at}</option>`).join('');
+    const want = new URLSearchParams(location.search).get('a');
+    sel.value = SETS.some((s) => s.artist.id === want) ? want : (SETS.find((s) => s.artist.id === 'a') || SETS[0]).artist.id;
+
+    let report = null;
+
+    function build(id) {
+      const st = STATS.find((s) => s.artist.id === id);
+      const ms = f.minutes.filter((x) => x.m >= st.start && x.m < st.end);
+      const ppl = ms.map((x) => x.zones[st.stage]?.people || 0);
+      const en = ms.map((x) => x.energy[st.stage] || 0);
+      const peak = Math.max(...ppl), peakI = ppl.indexOf(peak);
+      const songs = st.artist.songs;
+      const len = ms.length / songs.length;
+      // Incidentele de test care au lovit scena artistului în timpul setului.
+      const incs = INCIDENTS.map((i) => ({ ...i, s: toMinute(i.at), e: toMinute(i.at) + i.minutes }))
+        .filter((i) => i.effect[st.stage] && i.s < st.end && i.e > st.start);
+      const rows = songs.map((name, k) => {
+        const a = Math.round(k * len), b = Math.max(a + 1, Math.round((k + 1) * len));
+        const e = en.slice(a, b), p = ppl.slice(a, b);
+        const s = st.start + a, end = st.start + b;
+        return {
+          k: k + 1, name, at: clockOf(s), s, end,
+          energy: Math.round(e.reduce((x, y) => x + y, 0) / e.length),
+          change: p[0] ? p[p.length - 1] / p[0] - 1 : 0, endPpl: p[p.length - 1],
+          inc: incs.find((i) => i.s < end && i.e > s) || null,
+        };
+      });
+      const clean = rows.filter((r) => !r.inc);
+      const best = [...clean].sort((x, y) => y.energy - x.energy)[0];
+      const low = [...clean].sort((x, y) => x.energy - y.energy)[0];
+      const r = rng(7 + id.charCodeAt(0));
+      // Orașele fanilor: împărțire simulată, aceeași la fiecare repetiție.
+      const W = [['București', 34], ['Constanța', 13], ['Iași', 10], ['Cluj-Napoca', 9], ['Brașov', 7], ['Chișinău', 6], ['Timișoara', 6], ['Craiova', 5], ['Galați', 4], ['Alte orașe', 6]]
+        .map(([n, w]) => [n, w * (0.75 + r() * 0.5)]);
+      const sumW = W.reduce((s, x) => s + x[1], 0);
+      let left = st.fans;
+      const cities = W.map(([n, w], i) => { const v = i === W.length - 1 ? left : Math.round(st.fans * w / sumW); left -= v; return [n, Math.max(0, v)]; });
+      const top = cities.filter((c) => c[0] !== 'Alte orașe').sort((a, b) => b[1] - a[1]);
+      // Encore simulat: 3 piese din set, cele mai energice, voturi după energie.
+      const cand = [...clean].sort((x, y) => y.energy - x.energy).slice(0, 3);
+      const voters = Math.round(peak * 0.06);
+      const wts = cand.map((c) => Math.pow(c.energy, 3) * (0.85 + r() * 0.3));
+      const ws = wts.reduce((a, b) => a + b, 0);
+      const simVotes = cand.map((c, i) => [c.name, Math.round(voters * wts[i] / ws)]);
+      // Merch: lei pe minut la tarabe în set, față de restul serii fără concerte.
+      const stPos = f.pos.filter((p) => p.zone === 'st');
+      const revAt = (m) => stPos.reduce((s, p) => s + (p.rev[m] || 0), 0);
+      const inSet = ms.reduce((s, x) => s + revAt(x.m), 0);
+      const off = f.minutes.filter((x) => !SETS.some((z) => x.m >= z.start && x.m < z.end));
+      const offAvg = off.reduce((s, x) => s + revAt(x.m), 0) / Math.max(1, off.length);
+      return { st, ms, ppl, en, peak, peakAt: clockOf(st.start + peakI), rows, best, low, incs, cities, top, simVotes, voters, inSet, perMin: inSet / ms.length, offAvg };
+    }
+
+    function chart(R) {
+      const w = 1000, h = 260, pl = 52, pr = 12, pt = 16, pb = 28;
+      const n = R.ppl.length, max = Math.ceil(R.peak / 2000) * 2000 || 1;
+      const x = (i) => pl + (w - pl - pr) * i / Math.max(1, n - 1);
+      const xm = (m) => x(m - R.st.start);
+      const y = (v) => pt + (h - pt - pb) * (1 - v / max);
+      let g = '';
+      for (let v = 0; v <= max; v += max / 4) g += `<line class="grid" x1="${pl}" x2="${w - pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+      R.rows.forEach((s, i) => {
+        if (i % 2 === 0) g += `<rect class="band" x="${xm(s.s)}" y="${pt}" width="${Math.max(0, xm(Math.min(s.end, R.st.start + n - 1)) - xm(s.s))}" height="${h - pt - pb}"/>`;
+        g += `<text x="${xm(s.s) + 4}" y="${h - 10}">${esc(s.name)}</text>`;
+      });
+      for (const i of R.incs) {
+        const a = xm(Math.max(i.s, R.st.start)), b = xm(Math.min(i.e, R.st.start + n - 1));
+        g += `<rect class="inc" x="${a}" y="${pt}" width="${b - a}" height="${h - pt - pb}"/><text class="inc-t" x="${a + 4}" y="${pt + 14}">${esc(i.at)} ${esc(i.label.replace(' la Scena principală', ''))}</text>`;
+      }
+      const pts = R.ppl.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+      const svg = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Publicul în fața scenei de la ${R.st.at}: vârf ${fmt(R.peak)} oameni la ${R.peakAt}">
+        ${g}<path class="area" d="M${x(0)},${y(0)} L${pts.join(' L')} L${x(n - 1)},${y(0)} Z"/><polyline class="line" points="${pts.join(' ')}"/>
+        <circle cx="${x(R.ppl.indexOf(R.peak))}" cy="${y(R.peak)}" r="4" fill="var(--e-acc)"/></svg>`;
+      $('chart').innerHTML = svg;
+    }
+
+    const bar = (label, v, total, hi) => `<div class="hb"><span title="${esc(label)}">${esc(label)}</span><div class="track"><div class="fill ${hi ? '' : 'mute'}" style="width:${total ? (v / total * 100).toFixed(1) : 0}%"></div></div><span class="r">${fmt(v)}</span></div>`;
+
+    let encore = null;
+    function renderEncore(R) {
+      const s = encore?.state;
+      const real = s && encore.total > 0 && (!s.artist || s.artist === R.st.artist.name || s.artist === R.st.artist.id);
+      const list = real ? ranked(encore.counts, s) : [...R.simVotes].sort((a, b) => b[1] - a[1]);
+      const total = list.reduce((a, b) => a + b[1], 0);
+      $('encBadge').textContent = real ? 'REAL' : 'SIMULAT';
+      $('encBadge').classList.toggle('real', !!real);
+      $('encWin').innerHTML = list.length ? `Câștigă: <span class="acc">${esc(list[0][0])}</span>` : 'Încă nu e nicio rundă.';
+      $('enc').innerHTML = list.map(([n, v], i) => `<div class="hb"><span title="${esc(n)}">${esc(n)}</span><div class="track"><div class="fill ${i ? 'mute' : ''}" style="width:${total ? (v / total * 100).toFixed(1) : 0}%"></div></div><span class="r">${total ? Math.round(v / total * 100) : 0}% · ${fmt(v)}</span></div>`).join('');
+      $('encNote').textContent = real
+        ? `${fmt(encore.total)} voturi de pe telefoane, din runda de acum. Artistul a ales variantele; publicul doar a ales dintre ele.`
+        : `${fmt(total)} voturi (simulat: ~6% din vârful de public). Variantele sunt piese deja programate în show, alese de artist.`;
+      return list;
+    }
+
+    function render() {
+      const R = report = build(sel.value);
+      const { st } = R;
+      history.replaceState(null, '', '?a=' + st.artist.id);
+      $('sub').textContent = `${st.artist.name} · ${st.at}–${clockOf(st.end)} · ${ZONES[st.stage].n} · raport după concert`;
+      $('kPeak').textContent = fmt(R.peak);
+      $('kPeakAt').textContent = `la ${R.peakAt}, în fața scenei`;
+      const end = R.ppl[R.ppl.length - 1];
+      $('kStay').textContent = Math.round(end / R.peak * 100) + '%';
+      $('kStayN').textContent = `${fmt(end)} oameni la ultima piesă`;
+      $('kEnergy').textContent = st.energyAvg;
+      $('kEnergyN').textContent = `din 100 · cel mai sus la „${R.best.name}”`;
+      $('kFans').textContent = fmt(st.fans);
+      chart(R);
+
+      const maxE = Math.max(...R.rows.map((r) => r.energy));
+      $('songs').innerHTML = R.rows.map((r) => {
+        const tag = r.inc ? `<span class="pill inc">${esc(r.inc.at)}: problemă de sunet</span>`
+          : r === R.best ? '<span class="pill best">a ținut publicul cel mai bine</span>'
+          : r === R.low ? '<span class="pill low">cea mai slabă energie</span>' : '';
+        return `<tr class="${r === R.best ? 'best' : ''}"><td class="num">${r.k}</td><td><b>${esc(r.name)}</b></td><td class="t">${r.at}</td>
+          <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${(r.energy / maxE * 100).toFixed(0)}%"></i></div><span class="num">${r.energy}</span></div></td>
+          <td class="n num">${fmt(r.endPpl)}<span class="ch ${r.change < -0.03 ? 'badTxt' : ''}">${r.k === 1 ? 'sala se umple' : sgn(r.change) + ' în piesă'}</span></td><td>${tag}</td></tr>`;
+      }).join('');
+
+      const totalFans = R.cities.reduce((s, c) => s + c[1], 0);
+      const maxC = Math.max(...R.cities.map((c) => c[1]));
+      $('cities').innerHTML = R.cities.map(([n, v], i) => bar(n, v, maxC, i === 0 && v === maxC)).join('') +
+        `<div class="foot">Total: ${fmt(totalFans)} fani noi</div>`;
+
+      const enc = renderEncore(R);
+      const tips = [];
+      tips.push([`Păstrează „${R.best.name}” spre final`, `A avut cea mai mare energie din set (${R.best.energy}/100), iar publicul a crescut cu ${sgn(R.best.change)} cât a cântat.`]);
+      const wanted = enc.length && R.low && enc[0][0] === R.low.name;
+      if (wanted) tips.push([`„${R.low.name}”: energie mică în set, dar cerută la encore`, `În set a avut ${R.low.energy}/100, totuși publicul a ales-o la final. Păstreaz-o, poate ca piesă de final, nu la mijloc.`]);
+      else if (R.low && R.low !== R.best) tips.push([`Mută „${R.low.name}” mai devreme sau scurteaz-o`, `Cea mai slabă energie din set (${R.low.energy}/100). Nu e vina sunetului: în minutele ei n-a fost niciun incident.`]);
+      if (R.incs.length) tips.push([`Scăderea de la ${R.incs[0].at} vine din sunet, nu din piesă`, `Publicul a plecat spre bar și zona de relaxare cât a durat problema și a revenit după. Merită discutat cu echipa tehnică a festivalului.`]);
+      if (enc.length && !wanted) tips.push([`Encore-ul cerut: „${enc[0][0]}”`, `L-a ales publicul dintre cele 3 piese aprobate de voi. E un semn bun pentru setlist-ul turneului.`]);
+      if (R.top[0]) tips.push([`Următorul oraș de pus în turneu: ${R.top[0][0]}`, `${fmt(R.top[0][1])} fani noi de acolo au cerut să afle când reveniți${R.top[1] ? `; urmează ${R.top[1][0]} (${fmt(R.top[1][1])})` : ''}.`]);
+      $('next').innerHTML = tips.slice(0, 4).map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('');
+
+      const idx = R.offAvg ? R.perMin / R.offAvg - 1 : 0;
+      $('merch').innerHTML = [
+        ['Încasat la tarabe în set', fmt(R.inSet) + ' lei'],
+        ['Pe minut, în set', fmt(R.perMin) + ' lei'],
+        ['Pe minut, fără concert', fmt(R.offAvg) + ' lei'],
+        ['Diferența', `<span class="${idx < 0 ? 'badTxt' : 'goodTxt'}">${sgn(idx)}</span>`],
+      ].map(([l, v]) => `<div class="tile"><div class="l">${l}</div><div class="v num">${v}</div></div>`).join('');
+    }
+
+    sel.onchange = render;
+    render();
+
+    // Votul real de encore, dacă există o rundă (Supabase, serverul de pe laptop sau local).
+    try {
+      const link = createLink({ live: true });
+      let last = '';
+      const poll = async () => { try { encore = await link.results(); const k = JSON.stringify([encore.state?.id, encore.total, encore.counts]); if (k !== last) { last = k; render(); } } catch { } };
+      poll(); setInterval(poll, 3000);
+    } catch { }
+
+    $('csv').onclick = () => {
+      const R = report, enc = renderEncore(R);
+      const L = [['Artist', R.st.artist.name], ['Set', `${R.st.at}-${clockOf(R.st.end)}`], ['Varf de public', R.peak], ['Ramasi la final %', Math.round(R.ppl[R.ppl.length - 1] / R.peak * 100)], ['Energia medie', R.st.energyAvg], ['Fani noi', R.st.fans], [],
+        ['#', 'Piesa', 'Ora', 'Energia', 'Oameni la final', 'Schimbare %'], ...R.rows.map((r) => [r.k, r.name, r.at, r.energy, r.endPpl, Math.round(r.change * 100)]), [],
+        ['Encore', 'Voturi'], ...enc, [], ['Oras', 'Fani noi'], ...R.cities];
+      const csv = '﻿' + L.map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `raport-${R.st.artist.name.replace(/\s+/g, '-').toLowerCase()}.csv`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  </script>
+</body>
+</html>
