@@ -13,3 +13,4 @@ web/data/*.tmp
 server/.qup-secret
 web/data/live_frame.jpg
 web/data/*.tmp.jpg
+python/video/sursa.txt

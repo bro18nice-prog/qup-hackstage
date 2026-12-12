@@ -1,29 +1,23 @@
 // Meniul „Ecrane”: un buton în colț, pe toate paginile, ca să treci repede dintr-un ecran în altul la demo.
 const SCREENS = [
   ['Pitch', [
+    ['slides.html', 'Slide-uri'],
+    ['start.html', 'Start'],
+  ]],
+  ['Demo', [
+    ['index.html', '1 · Camere: simulare și măsuri'],
+    ['video.html', '2 · Camere: video real'],
+    ['panou.html', '3 · Organizator: panoul lui Selly'],
+    ['scena.html', '4 · Vot pentru DJ: clasamentul pe ecran'],
+    ['encore.html', '4 · Vot pentru DJ: telefonul publicului'],
+  ]],
+  ['Alte ecrane', [
     ['demo.html', 'Înainte de pitch · verifică și resetează'],
-    ['slides.html', 'Slide-urile'],
-  ]],
-  ['Crowd Analytics', [
-    ['start.html', 'Start · toate ecranele'],
-    ['index.html', 'Simulare și măsuri'],
-    ['video.html', 'Analiză pe video'],
-  ]],
-  ['Organizator', [
-    ['panou.html', 'Panoul organizatorului'],
-    ['aprobare.html', 'Aprobare pe telefon'],
-    ['zona.html', 'Cozi acum'],
-  ]],
-  ['Vot pentru DJ', [
     ['artist.html', 'Panoul DJ-ului'],
-    ['scena.html', 'Clasamentul pe ecran'],
-    ['encore.html', 'Votul publicului'],
-    ['energometru.html', 'Energometrul'],
+    ['aprobare.html', 'Aprobare pe telefon'],
     ['echipa.html', 'Raportul echipei artistului'],
-  ]],
-  ['Vot piese', [
-    ['vote.html', 'Vot pe telefon'],
-    ['screen.html', 'Ecranul mare'],
+    ['zona.html', 'Cozi acum'],
+    ['energometru.html', 'Energometrul'],
   ]],
 ];
 

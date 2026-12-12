@@ -12,7 +12,7 @@
       <div class="logo" aria-hidden="true"></div>
       <div>
         <h1>Crowd Analytics</h1>
-        <p>Analiză live a mulțimii și a publicului · festival simulat</p>
+        <p>Camere care doar numără · festival simulat</p>
       </div>
     </div>
     <div class="now">
@@ -26,26 +26,28 @@
   </header>
 
   <main>
-    <section class="controls" aria-label="Scenarii">
-      <label class="slider auto"><input id="auto" type="checkbox" checked> Program automat</label>
-      <button id="restart">Reia seara de la 20:00</button>
-      <span class="sep"></span>
-      <button data-mode="normal" aria-pressed="true">Program normal</button>
-      <button data-mode="C" aria-pressed="false">Concert Artist C</button>
-      <button data-mode="B" aria-pressed="false">Concert Artist B</button>
-      <button data-mode="A" aria-pressed="false">Concert Artist A</button>
-      <button data-mode="P" aria-pressed="false">Pauză</button>
-      <span class="sep"></span>
-      <label class="slider">Viteză <input id="speed" type="range" min="1" max="6" step="1" value="2"> <span id="speedVal">2x</span></label>
-      <label class="slider">Mulțime <input id="crowd" type="range" min="60" max="400" step="1" value="120"> <span id="crowdVal">6.000</span></label>
-      <label class="slider"><input id="cones" type="checkbox" checked> Câmpul camerelor</label>
-    </section>
-    <section class="controls jumps" aria-label="Momente de demo">
+    <section class="controls" aria-label="Momente de demo">
       <span class="muted">Sari la:</span>
       <button data-jump="20:47">20:47 · Val la intrare</button>
-      <button data-jump="21:48">21:48 · Happy hour</button>
+      <button data-jump="21:48">21:48 · Coadă la bar</button>
       <button data-jump="22:43">22:43 · Headliner</button>
       <button data-jump="23:07">23:07 · Problemă de sunet</button>
+      <span class="sep"></span>
+      <label class="slider">Viteză <input id="speed" type="range" min="1" max="6" step="1" value="2"> <span id="speedVal">2x</span></label>
+      <button id="restart">Reia de la 20:00</button>
+      <details class="manual">
+        <summary>Control manual</summary>
+        <div class="controls">
+          <label class="slider auto"><input id="auto" type="checkbox" checked> Program automat</label>
+          <button data-mode="normal" aria-pressed="true">Program normal</button>
+          <button data-mode="C" aria-pressed="false">Artist C</button>
+          <button data-mode="B" aria-pressed="false">Artist B</button>
+          <button data-mode="A" aria-pressed="false">Artist A</button>
+          <button data-mode="P" aria-pressed="false">Pauză</button>
+          <label class="slider">Mulțime <input id="crowd" type="range" min="60" max="400" step="1" value="120"> <span id="crowdVal">6.000</span></label>
+          <label class="slider"><input id="cones" type="checkbox" checked> Câmpul camerelor</label>
+        </div>
+      </details>
     </section>
 
     <div class="incident" id="incident" hidden>
@@ -98,25 +100,15 @@
       <p class="muted" id="insDropped" style="margin-top:8px"></p>
     </section>
 
-    <section class="grid">
-      <div class="card">
-        <h3>Atracția artiștilor</h3>
-        <table>
-          <thead><tr><th>Artist</th><th>Status</th><th>Vârf public</th><th>Retenție</th><th>Cea mai votată</th></tr></thead>
-          <tbody id="artists"></tbody>
-        </table>
-      </div>
-      <div class="card">
-        <h3>Votul publicului <span class="muted" id="votesMode">–</span></h3>
-        <div id="votes"></div>
-        <p class="muted"><a href="vote.html" target="_blank" style="color:var(--violet)">Pagina de vot</a> · <a href="screen.html" target="_blank" style="color:var(--violet)">Ecranul mare</a></p>
-      </div>
+    <section class="card">
+      <h3>Atracția artiștilor <span class="muted">din camere: cât public adună și cât păstrează</span></h3>
+      <table>
+        <thead><tr><th>Artist</th><th>Status</th><th>Vârf public</th><th>Retenție</th></tr></thead>
+        <tbody id="artists"></tbody>
+      </table>
     </section>
 
-    <section class="card" id="liveBox" hidden>
-      <h3>Sursă video reală <span class="muted" id="liveInfo"></span></h3>
-      <div id="liveZones"></div>
-    </section>
+
   </main>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>

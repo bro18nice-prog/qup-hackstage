@@ -6,3 +6,5 @@ Pune aici (sau în `tests/`) un video cu o mulțime, cu orice nume (mp4, mov, av
 - Fără video, analiza folosește camera laptopului. Filmați doar membrii echipei (regula hackathonului).
 - Fișierele video nu se urcă pe GitHub (sunt în .gitignore).
 - Ajustați zonele în `python/zones.json` după cadrul video-ului.
+
+- Un video aflat pe alt disc: scrieți calea lui completă, pe un singur rând, în `python/video/sursa.txt` (de exemplu `E:\video hackstage try.mp4`).

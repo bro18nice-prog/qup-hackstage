@@ -3,7 +3,6 @@ import { H, W, CAMERAS, ZONES, ARTISTS, SETTINGS, MODE_NAMES, THRESHOLD } from '
 import { createSim } from './sim.js';
 import { snapshot, createMetrics } from './metrics.js';
 import { ruleInsights, llmInsights, claudeInsights, CATEGORY_LABELS } from './insights.js';
-import { createVotes, topSongs } from './votes.js';
 import { currentAct, nextAct, crowdTarget, activeIncidents, modifiersAt, toMinute } from './schedule.js';
 import { MODE_ARTIST, POI_TYPES, POIS_DEFAULT, WHATIF_MINUTES } from './config.js';
 import { whatIf } from './whatif.js';
@@ -17,8 +16,6 @@ const sim = createSim({ count: 120, speed: 2 });
 let auto = true;
 const metrics = createMetrics();
 let lastSnap = null;
-let tally = {};
-let votes = null;
 
 const map = $('map'), mapCtx = map.getContext('2d');
 const tl = $('timeline'), tlCtx = tl.getContext('2d');
@@ -97,7 +94,7 @@ function updatePanel(snap, f) {
     bar.style.background = heat(z.density);
   });
 
-  renderArtists(withVotes(f));
+  renderArtists(withContext(f));
 }
 
 function renderArtists(f) {
@@ -105,34 +102,17 @@ function renderArtists(f) {
   $('artists').innerHTML = ARTISTS.map((a) => {
     const live = f.currentSet && f.currentSet.artist === a.name ? f.currentSet : null;
     const done = [...sets].reverse().find((s) => s.artist === a.name);
-    const top = topSongs(tally, a, 1)[0];
     let status = '<span class="pill">Urmează</span>', peak = '–', ret = '–';
     if (live) { status = '<span class="pill live">Live</span>'; peak = fmt(live.peakPeople); ret = live.retentionPct + '%'; }
     else if (done) { status = '<span class="pill">Încheiat</span>'; peak = fmt(done.peakPeople); ret = done.retentionPct + '%'; }
     return `<tr><td><strong>${esc(a.name)}</strong><div class="muted">${esc(ZONES[a.stage].n)}</div></td>
       <td>${status}</td><td>${peak}</td><td>${ret}</td>
-      <td>${top && top.votes ? esc(top.song) + ` <span class="muted">(${top.votes})</span>` : '<span class="muted">fără voturi</span>'}</td></tr>`;
+    </tr>`;
   }).join('');
 }
 
-async function refreshVotes() {
-  if (!votes) return;
-  tally = await votes.tally();
-  $('votesMode').textContent = votes.mode === 'supabase' ? 'Live, de pe telefoane' : 'Local, pe acest laptop';
-  $('votes').innerHTML = ARTISTS.map((a) => {
-    const top = topSongs(tally, a, 3);
-    const max = Math.max(1, ...top.map((t) => t.votes));
-    return `<div class="vote-artist"><div class="vote-head">${esc(a.name)}</div>${top.map((t) => `
-      <div class="vote-row"><span>${esc(t.song)}</span><span class="muted">${t.votes}</span></div>
-      <div class="track"><div class="fill" style="width:${t.votes / max * 100}%;background:#a78bfa"></div></div>`).join('')}</div>`;
-  }).join('');
-  if (lastSnap) renderArtists(withVotes(metrics.facts()));
-}
-
-// Contextul pe care îl știe și organizatorul: programul și voturile. Incidentele de test NU intră aici.
-function withVotes(f) {
+function withContext(f) {
   if (!f) return f;
-  f.votes = ARTISTS.map((a) => ({ artist: a.name, topSongs: topSongs(tally, a, 3).filter((t) => t.votes > 0) }));
   f.pointsOfInterest = poiCounts.map((p) => ({ name: p.name, people: p.dots * 50 }));
   f.environment = Object.entries(ZONES).filter(([, z]) => z.sunny).map(([k, z]) => ({
     zone: z.n, exposedToSun: true, shadeGroups: sim.shadeIn(k), sunAttractionPct: Math.round(sim.sunFactor(k) * 100),
@@ -169,7 +149,7 @@ function renderInsights(result, f) {
 }
 
 async function runInsights(manual = false) {
-  const f = withVotes(metrics.facts());
+  const f = withContext(metrics.facts());
   if (!f || insightsBusy) return;
   insightsBusy = true;
   lastInsightAt = performance.now();
@@ -186,28 +166,6 @@ async function runInsights(manual = false) {
     insightsBusy = false;
     $('runInsights').disabled = false;
     $('runInsights').textContent = 'Analizează acum';
-  }
-}
-
-// Detecția pe video real (scrisă de python/detect.py), dacă rulează.
-// Când fișierul lipsește, verificăm mai rar, ca să nu umplem consola.
-let liveMissSince = 0;
-async function pollLive() {
-  if (liveMissSince && Date.now() - liveMissSince < 15000) return;
-  try {
-    const res = await fetch(SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) throw new Error();
-    const d = await res.json();
-    const age = (Date.now() / 1000) - (d.timestamp || 0);
-    if (age > 15) throw new Error();
-    liveMissSince = 0;
-    $('liveBox').hidden = false;
-    $('liveInfo').textContent = `${d.source || 'video'} · actualizat acum ${Math.round(age)} s`;
-    $('liveZones').innerHTML = Object.entries(d.zones || {}).map(([k, z]) => `
-      <div class="vote-row"><span>${esc(z.name || k)}</span><span>${fmt(z.people)} pers${z.density != null ? ' · ' + String(z.density).replace('.', ',') + '/m²' : ''}</span></div>`).join('');
-  } catch {
-    liveMissSince = Date.now();
-    $('liveBox').hidden = true;
   }
 }
 
@@ -396,11 +354,6 @@ const clockStart = () => '20:00';
 (async function start() {
   $('threshold').textContent = String(THRESHOLD).replace('.', ',');
   resize();
-  votes = await createVotes(SETTINGS);
-  votes.onChange(refreshVotes);
-  refreshVotes();
-  setInterval(refreshVotes, 5000);
-  setInterval(pollLive, 2000);
   lastInsightAt = performance.now() - (SETTINGS.insightEverySec - 8) * 1000;
   addLog(clockStart(), 'Porțile se deschid', 'act');
   const jump = new URLSearchParams(location.search).get('t');
