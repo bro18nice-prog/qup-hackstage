@@ -166,6 +166,16 @@ class Detector:
         mask = ((tex > self.cfg.get("texture", 18)) & ~green).astype(np.uint8) * 255
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
         roi = self.roi_mask(mask.shape)
+        if self.cfg.get("fill"):
+            # Filmat din lateral, într-o sală plină: oamenii din față au haine și fețe netede, fără textură măruntă.
+            # Închidem golurile din mulțime, ca și ei să fie numărați; rămân goale doar zonele mari, fără oameni.
+            k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))
+            mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k)
+            filled = mask.copy()
+            ff = np.zeros((mask.shape[0] + 2, mask.shape[1] + 2), np.uint8)
+            cv2.floodFill(filled, ff, (0, mask.shape[0] - 1) if not mask[-1, 0] else (0, 0), 255)
+            holes = cv2.bitwise_not(filled)
+            mask = cv2.bitwise_or(mask, holes)
         if roi is not None:
             mask &= roi
         self.heat = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
@@ -199,15 +209,19 @@ class Detector:
             cv2.fillPoly(self._roi, [np.array([[int(x * w), int(y * h)] for x, y in poly], np.int32)], 255)
         return self._roi
 
-def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None):
+def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
     small = cv2.resize(frame, (width, int(h * s)), interpolation=cv2.INTER_AREA)
     # Estompare ușoară (fețele nu se recunosc, siluetele se văd) și puțin mai întunecat, ca punctele să iasă în evidență.
+    if enhance:  # scenă întunecată: luminăm imaginea ca să se vadă sala
+        lab = cv2.cvtColor(small, cv2.COLOR_BGR2LAB)
+        lab[..., 0] = cv2.createCLAHE(2.5, (8, 8)).apply(lab[..., 0])
+        small = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
     sigma = (blur if blur is not None else 2.9) * width / 640
     soft = cv2.GaussianBlur(small, (0, 0), max(0.6, sigma))
-    soft = cv2.convertScaleAbs(soft, alpha=0.8, beta=0)
+    soft = cv2.convertScaleAbs(soft, alpha=1.0 if enhance else 0.8, beta=0)
     overlay = soft.copy()
     for z in zones:
         pts = (z["pts"] * s).astype(np.int32)
@@ -250,6 +264,7 @@ class Camera:
         kind = detector if detector != "auto" else zcfg.get("detector", "auto")
         self.det = Detector(kind, model, conf, zcfg.get("person_size", 0.075), zcfg)
         self.blur = zcfg.get("blur")
+        self.enhance = bool(zcfg.get("clahe"))
         # Unele fișiere opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
         self.total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(self.source, str) else 0
         self.read_in_clip, self.frames = 0, 0
@@ -374,11 +389,11 @@ def main():
             cameras = []
             for c in cams:
                 jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.feet, heat=c.det.heat, blur=c.blur))
+                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.feet, heat=c.det.heat, blur=c.blur, enhance=c.enhance))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1),
                                 "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
                                 "frame": f"data/{jpg}"})
-            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, heat=cams[0].det.heat, blur=cams[0].blur))
+            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, heat=cams[0].det.heat, blur=cams[0].blur, enhance=cams[0].enhance))
             data = {
                 "timestamp": now,
                 "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
@@ -393,7 +408,7 @@ def main():
             print(" | ".join(f"{c['name']}: {c['people']}" for c in cameras), f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
 
         if not args.no_preview:
-            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, width=960, heat=cams[0].det.heat, blur=cams[0].blur)
+            view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].feet, width=960, heat=cams[0].det.heat, blur=cams[0].blur, enhance=cams[0].enhance)
             cv2.imshow("Crowd Analytics - analiza video (q pentru iesire)", view)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break

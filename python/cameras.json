@@ -1,5 +1,5 @@
 {
-  "_info": "Camerele pentru analiza video. source = calea clipului (sau 0 pentru camera laptopului). O cameră al cărei video lipsește e sărită. Poligoanele zonelor sunt în coordonate relative (0-1). detector 'sus' = cameră montată deasupra mulțimii; person_size = lățimea unei persoane, ca parte din lățimea cadrului. detector 'densitate' = mulțime densă (mii de oameni): estimare după suprafața ocupată. Opționale: blur (estomparea imaginii, 0.6-8), roi (zona în care se caută mulțimea), person_size_far/near (filmat din lateral: mărimea unei persoane în spate/în față), clahe + texture (scene întunecate).",
+  "_info": "Camerele pentru analiza video. source = calea clipului (sau 0 pentru camera laptopului). O cameră al cărei video lipsește e sărită. Poligoanele zonelor sunt în coordonate relative (0-1). detector 'sus' = cameră montată deasupra mulțimii; person_size = lățimea unei persoane, ca parte din lățimea cadrului. detector 'densitate' = mulțime densă (mii de oameni): estimare după suprafața ocupată. Opționale: blur (estomparea imaginii, 0.6-8), roi (zona în care se caută mulțimea), person_size_far/near (filmat din lateral: mărimea unei persoane în spate/în față), clahe + texture (scene întunecate). fill = sală plină filmată din lateral (umple golurile dintre oameni).",
   "cameras": [
     {
       "id": "cam1",
@@ -118,7 +118,7 @@
       "person_size_near": 0.08,
       "clahe": true,
       "texture": 8,
-      "blur": 5,
+      "blur": 3.5,
       "roi": [
         [
           0,
@@ -182,7 +182,8 @@
             ]
           ]
         }
-      }
+      },
+      "fill": true
     }
   ]
 }
