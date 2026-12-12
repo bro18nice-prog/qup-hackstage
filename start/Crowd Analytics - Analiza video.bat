@@ -1,0 +1,20 @@
+@echo off
+setlocal
+cd /d "%~dp0.."
+set "PY=py"
+where py >nul 2>nul || set "PY=python"
+rem Serverul paginilor (port 5173), pornit o singura data, minimizat.
+powershell -NoProfile -Command "if(-not (Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue)){ Start-Process -FilePath '%PY%' -ArgumentList '-m','http.server','5173','--directory','web' -WindowStyle Minimized }"
+rem Serverul AI (Claude), doar daca exista cheia si pachetele.
+if exist "ai\.env" if exist "ai\node_modules" powershell -NoProfile -Command "if(-not (Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue)){ Start-Process -FilePath 'cmd' -ArgumentList '/c','npm start' -WorkingDirectory (Resolve-Path 'ai').Path -WindowStyle Minimized }"
+timeout /t 2 /nobreak >nul
+rem Pachetele pentru analiza video (o singura data, aprox. 40 MB).
+%PY% -c "import cv2, numpy" 2>nul || %PY% -m pip install -r python\requirements.txt
+rem Sursa: python\video\demo.mp4 daca exista, altfel camera laptopului.
+set "SRC=0"
+if exist "python\video\demo.mp4" set "SRC=python\video\demo.mp4"
+rem Opreste o analiza pornita inainte, ca sa nu scrie doua deodata.
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*detect.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+start "Crowd Analytics - detectie" /min %PY% python\detect.py --source "%SRC%" --no-preview
+timeout /t 3 /nobreak >nul
+start "" "http://localhost:5173/video.html"

@@ -10,3 +10,5 @@ venv/
 *.mov
 web/data/live_counts.json
 web/data/*.tmp
+web/data/live_frame.jpg
+web/data/*.tmp.jpg

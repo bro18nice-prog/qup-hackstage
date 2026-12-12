@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analiză pe video · Crowd Analytics</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .vgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; }
+    @media (max-width: 1000px) { .vgrid { grid-template-columns: 1fr; } }
+    .frame { position: relative; border-radius: 12px; overflow: hidden; background: #050814; aspect-ratio: 16 / 9; display: grid; place-items: center; }
+    .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .frame .tag { position: absolute; left: 12px; top: 12px; }
+    .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 12px; color: #fff; background: rgba(255, 84, 112, .85); padding: 4px 10px; border-radius: 999px; }
+    .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s infinite; }
+    @keyframes blink { 50% { opacity: .2; } }
+    .zone { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .zone:last-child { border-bottom: 0; }
+    .zone-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+    .zone-top strong { font-size: 22px; }
+    .help { font-size: 14px; line-height: 1.7; }
+    .help code { background: var(--panel); padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Crowd Analytics · Analiză pe video</h1>
+        <p>Camera numără oamenii pe zone. Imaginea nu pleacă din laptop.</p>
+      </div>
+    </div>
+    <div class="now">
+      <span class="privacy">Imagine estompată · fără fețe · nimic salvat</span>
+      <div>
+        <div class="time" id="clock">–</div>
+        <div class="muted" id="status">Aștept camera…</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="vgrid">
+      <div style="display:grid;gap:18px;align-content:start">
+        <div class="card">
+          <h3>Ce vede sistemul <span class="muted" id="source">–</span></h3>
+          <div class="frame">
+            <img id="frame" alt="Imagine estompată din camera de analiză, cu un punct pe fiecare persoană detectată">
+            <span class="pill live tag" id="det">–</span>
+            <span class="rec" id="rec" hidden>LIVE</span>
+          </div>
+          <p class="muted" style="margin-top:8px">Imaginea e micșorată și estompată intenționat. Pentru fiecare persoană păstrăm doar un punct și numărul din zonă.</p>
+        </div>
+        <div class="card">
+          <h3>Oameni pe zone, ultimele 3 minute</h3>
+          <canvas id="chart"></canvas>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+      <div style="display:grid;gap:18px;align-content:start">
+        <div class="kpis">
+          <div class="kpi"><div class="label">Persoane detectate acum</div><div class="value" id="kNow">–</div><div class="sub">în tot cadrul</div></div>
+          <div class="kpi"><div class="label">Cea mai plină zonă</div><div class="value" id="kTop">–</div><div class="sub" id="kTopSub">–</div></div>
+          <div class="kpi"><div class="label">Vârf în ultimele 3 min</div><div class="value" id="kPeak">–</div><div class="sub" id="kPeakSub">persoane în cadru</div></div>
+          <div class="kpi"><div class="label">Viteză de analiză</div><div class="value" id="kFps">–</div><div class="sub">cadre pe secundă</div></div>
+        </div>
+        <div class="card">
+          <h3>Zonele</h3>
+          <div id="zones"></div>
+        </div>
+        <div class="card" id="help" hidden>
+          <h3>Camera nu trimite date</h3>
+          <div class="help">
+            <p>Pornește analiza din scurtătura <strong>Crowd Analytics - Analiza video</strong> de pe desktop, sau dintr-un terminal:</p>
+            <p><code>py python\detect.py --source python\video\demo.mp4 --no-preview</code></p>
+            <p>Fără video, folosește camera laptopului: <code>--source 0</code>. Filmați doar membrii echipei.</p>
+            <p>Zonele se schimbă în <code>python/zones.json</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { SETTINGS } from './js/config.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const COLORS = ['#a78bfa', '#2ee6a6', '#ffb547', '#ff8050', '#60a5fa', '#f472b6'];
+    const heat = (d) => (d == null ? '#a78bfa' : d > 2.5 ? '#ff5470' : d > 1.5 ? '#ffb547' : '#2ee6a6');
+    const chart = $('chart'), ctx = chart.getContext('2d');
+    let last = null;
+
+    function size() {
+      const w = chart.parentElement.clientWidth, d = window.devicePixelRatio || 1;
+      chart.width = w * d; chart.height = 180 * d; chart.style.height = '180px';
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      if (last) drawChart(last);
+    }
+    window.addEventListener('resize', size);
+
+    function drawChart(data) {
+      const d = window.devicePixelRatio || 1, w = chart.width / d, h = chart.height / d;
+      ctx.clearRect(0, 0, w, h);
+      const hist = data.history || [];
+      const keys = Object.keys(data.zones || {});
+      const max = Math.max(4, ...hist.flatMap((p) => keys.map((k) => p.zones[k] || 0)));
+      const pl = 30, pb = 18, y = (v) => h - pb - (v / max) * (h - pb - 8);
+      ctx.font = '11px Inter, system-ui, sans-serif';
+      ctx.strokeStyle = 'rgba(148,163,184,.2)'; ctx.fillStyle = 'rgba(203,213,225,.6)';
+      for (let i = 0; i <= 4; i++) { const v = Math.round(max * i / 4); ctx.beginPath(); ctx.moveTo(pl, y(v)); ctx.lineTo(w, y(v)); ctx.stroke(); ctx.fillText(String(v), 4, y(v) + 4); }
+      if (hist.length < 2) return;
+      const dx = (w - pl) / Math.max(1, hist.length - 1);
+      keys.forEach((k, i) => {
+        ctx.strokeStyle = COLORS[i % COLORS.length]; ctx.lineWidth = 2; ctx.beginPath();
+        hist.forEach((p, j) => { const X = pl + j * dx, Y = y(p.zones[k] || 0); j ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+        ctx.stroke();
+      });
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch(SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const age = Date.now() / 1000 - (data.timestamp || 0);
+        if (age > 10) throw new Error();
+        last = data;
+        $('help').hidden = true;
+        $('rec').hidden = false;
+        $('frame').src = 'data/live_frame.jpg?t=' + Date.now();
+        $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
+        $('status').textContent = 'Camera trimite date';
+        $('source').textContent = data.source || '';
+        $('det').textContent = data.detector === 'yolo' ? 'Detector YOLO' : 'Detector OpenCV (HOG)';
+        $('kNow').textContent = data.detected;
+        $('kFps').textContent = String(data.fps).replace('.', ',');
+        const zs = Object.entries(data.zones || {});
+        const top = zs.sort((a, b) => b[1].people - a[1].people)[0];
+        $('kTop').textContent = top ? top[1].people : '–';
+        $('kTopSub').textContent = top ? top[1].name : '–';
+        const hist = data.history || [];
+        $('kPeak').textContent = hist.length ? Math.max(...hist.map((p) => p.detected)) : '–';
+        const maxPeople = Math.max(1, ...zs.map(([, z]) => z.people));
+        $('zones').innerHTML = Object.entries(data.zones || {}).map(([k, z]) => `
+          <div class="zone">
+            <div class="zone-top"><span>${esc(z.name)}</span><span><strong>${z.people}</strong> pers${z.density != null ? ` · ${String(z.density).replace('.', ',')}/m²` : ''}</span></div>
+            <div class="track"><div class="fill" style="width:${z.people / maxPeople * 100}%;background:${heat(z.density)}"></div></div>
+          </div>`).join('');
+        $('legend').innerHTML = Object.entries(data.zones || {}).map(([k, z], i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(z.name)}</span>`).join('');
+        drawChart(data);
+      } catch {
+        $('help').hidden = false;
+        $('rec').hidden = true;
+        $('status').textContent = 'Camera nu trimite date';
+      }
+    }
+    size();
+    poll();
+    setInterval(poll, 1000);
+  </script>
+  <script type="module" src="js/nav.js"></script>
+</body>
+</html>

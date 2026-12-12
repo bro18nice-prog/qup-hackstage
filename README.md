@@ -4,6 +4,15 @@ Analiză anonimă a mulțimii la festivaluri: camere care numără oamenii pe zo
 
 Tema: **Live & Festivals**.
 
+## Scurtături pe desktop (Windows)
+
+O singură dată: dublu-click pe `start\creeaza-scurtaturi.bat`. Pe desktop apar:
+- **Crowd Analytics**: pagina de start cu toate ecranele
+- **Crowd Analytics - Simulare**: dashboard-ul cu simularea și măsurile
+- **Crowd Analytics - Analiza video**: analiza pe video (`python\video\demo.mp4` sau camera laptopului)
+
+Fiecare pornește singur serverul paginilor (și serverul AI, dacă există `ai\.env`). Pe orice pagină, butonul „☰ Ecrane” din colțul din stânga jos duce la celelalte ecrane.
+
 ## Pornire rapidă (2 minute)
 
 Nu e nevoie de `npm install`. Totul rulează direct în browser.
@@ -58,11 +67,12 @@ Baza de date limitează la 3 voturi per telefon și artist.
 cd python
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python detect.py --source video_multime.mp4             # sau --source 0 pentru cameră USB/webcam
+python detect.py --source video/demo.mp4 --no-preview    # sau --source 0 pentru cameră USB/webcam
 ```
 
 - Zonele se desenează în `python/zones.json`, în coordonate relative (0–1) peste imagine.
-- Scriptul scrie numărătorile în `web/data/live_counts.json`, iar dashboard-ul le afișează în secțiunea „Sursă video reală”.
+- Scriptul scrie numărătorile în `web/data/live_counts.json` și o imagine estompată în `web/data/live_frame.jpg`; pagina `video.html` le afișează.
+- Fără YOLO instalat, folosește detectorul de persoane din OpenCV (merge fără internet). Pentru precizie mai bună: `pip install ultralytics`.
 - Fereastra de previzualizare arată doar câte un punct per persoană și zonele. Nimic nu se salvează.
 - Nu filmați participanți fără acordul lor (regula hackathonului). Folosiți un video public cu licență potrivită sau doar membrii echipei.
 

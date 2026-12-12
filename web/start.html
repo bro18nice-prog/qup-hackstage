@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crowd Analytics · Start</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .tile { display: block; text-decoration: none; color: var(--text); background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; transition: border-color .15s, transform .15s; }
+    .tile:hover { border-color: var(--violet); transform: translateY(-2px); }
+    .tile h4 { font-size: 16px; margin-bottom: 6px; }
+    .tile p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .tile .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--green); margin-bottom: 8px; }
+    .tile.main { border-color: rgba(167, 139, 250, .5); }
+    .grp { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 8px 0 -4px; }
+    ol.demo { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+    ol.demo b { color: var(--violet); }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div><h1>Crowd Analytics · echipa Qup</h1><p>Camere care doar numără · măsuri testate înainte · publicul alege encore-ul</p></div>
+    </div>
+    <span class="privacy">Fără fețe · fără identificare · doar numere</span>
+  </header>
+  <main>
+    <div class="grp">Crowd Analytics</div>
+    <section class="hub">
+      <a class="tile main" href="index.html"><div class="k">Demo 1</div><h4>Simulare și măsuri</h4><p>Festivalul pe hartă, camerele care numără, alertele, concluziile AI și „+ Umbrele / + Bar nou” cu efectul calculat.</p></a>
+      <a class="tile main" href="video.html"><div class="k">Demo 2</div><h4>Analiză pe video</h4><p>Video real (sau camera laptopului): oameni numărați pe zone, imagine estompată, nimic salvat.</p></a>
+    </section>
+    <div class="grp">Organizator</div>
+    <section class="hub">
+      <a class="tile" href="panou.html"><h4>Panoul lui Selly</h4><p>Acum, tarabe, artiști, „Întreabă datele” și agentul care propune acțiuni.</p></a>
+      <a class="tile" href="aprobare.html"><h4>Aprobare pe telefon</h4><p>Omul aprobă sau refuză propunerile agentului cu o atingere.</p></a>
+      <a class="tile" href="zona.html"><h4>Cozi acum</h4><p>Ecranele din festival: unde e coada cea mai scurtă.</p></a>
+    </section>
+    <div class="grp">ENCORE</div>
+    <section class="hub">
+      <a class="tile" href="artist.html"><h4>Panoul artistului</h4><p>Alege 3 piese, pornește votul, dezvăluie câștigătoarea, Planul B.</p></a>
+      <a class="tile" href="scena.html"><h4>Ecranul de scenă</h4><p>QR, numărătoare, dezvăluire și lumini.</p></a>
+      <a class="tile" href="encore.html"><h4>Telefonul publicului</h4><p>Votul pentru ultima piesă, fără aplicație.</p></a>
+      <a class="tile" href="energometru.html"><h4>Energometrul</h4><p>Energia sălii, doar ca cifră.</p></a>
+    </section>
+    <div class="grp">Vot piese</div>
+    <section class="hub">
+      <a class="tile" href="vote.html"><h4>Vot pe telefon</h4><p>3 piese pentru fiecare artist.</p></a>
+      <a class="tile" href="screen.html?artist=a"><h4>Ecranul mare</h4><p>Cea mai cerută piesă, live.</p></a>
+    </section>
+    <section class="card">
+      <h3>Demo-ul în 4 minute</h3>
+      <ol class="demo">
+        <li><b>Problema (20 s).</b> Festivalurile decid aglomerarea, barurile și programul după intuiție.</li>
+        <li><b>Simulare (60 s).</b> Harta live → „Sari la 23:07”: problema de sunet. AI-ul n-a fost anunțat, o vede din cifre: publicul pleacă de la scenă spre bar.</li>
+        <li><b>Măsura (60 s).</b> „Sari la 21:48”: coadă la bar → „+ Bar nou”. Zona de relaxare evitată din cauza soarelui → „+ Umbrele”. Efectul apare înainte de a cheltui bani.</li>
+        <li><b>Video (30 s).</b> Analiza pe video real: imagine estompată, doar puncte și numere.</li>
+        <li><b>Panoul lui Selly și ENCORE (50 s).</b> Agentul propune, omul aprobă de pe telefon; publicul alege ultima piesă.</li>
+        <li><b>Business (20 s).</b> Pilot plătit pe o ediție, apoi licență pe festival.</li>
+      </ol>
+    </section>
+  </main>
+  <script type="module" src="js/nav.js"></script>
+</body>
+</html>
