@@ -82,10 +82,13 @@ export const ARTISTS = [
 export const VOTES_PER_ARTIST = 3;
 
 export const SETTINGS = {
-  // LLM local (Ollama). Schimbați modelul cu cel descărcat pe laptop.
+  // Claude, prin serverul din ai/ (pornit cu: cd ai && npm install && npm start). Se încearcă primul.
+  aiServerUrl: 'http://localhost:8787',
+
+  // LLM local (Ollama), a doua variantă. Schimbați modelul cu cel descărcat pe laptop.
   ollamaUrl: 'http://localhost:11434',
   ollamaModel: 'llama3.1:8b',
-  insightEverySec: 30,
+  insightEverySec: 45,
   llmTimeoutSec: 60,
 
   // Supabase pentru votul de pe telefoane. Gol = vot local (doar pe acest laptop).

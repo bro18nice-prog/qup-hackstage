@@ -2,7 +2,7 @@
 import { H, W, CAMERAS, ZONES, ARTISTS, SETTINGS, MODE_NAMES, THRESHOLD } from './config.js';
 import { createSim } from './sim.js';
 import { snapshot, createMetrics } from './metrics.js';
-import { ruleInsights, llmInsights, CATEGORY_LABELS } from './insights.js';
+import { ruleInsights, llmInsights, claudeInsights, CATEGORY_LABELS } from './insights.js';
 import { createVotes, topSongs } from './votes.js';
 import { currentAct, nextAct, crowdTarget, activeIncidents, modifiersAt, toMinute } from './schedule.js';
 import { MODE_ARTIST, POI_TYPES, POIS_DEFAULT, WHATIF_MINUTES } from './config.js';
@@ -151,11 +151,11 @@ let lastInsightAt = 0;
 function renderInsights(result, f) {
   const items = result.items;
   if (items[0]) {
-    addLog(f.clock, `Concluzie ${result.source === 'llm' ? 'AI' : 'reguli'}: ${items[0].titlu}`, 'ai');
-    if (result.source === 'llm' && items[0].prioritate === 'mare') toast(`AI: ${items[0].titlu}`, 'ai');
+    addLog(f.clock, `Concluzie ${result.source === 'rules' ? 'reguli' : 'AI'}: ${items[0].titlu}`, 'ai');
+    if (result.source !== 'rules' && items[0].prioritate === 'mare') toast(`AI: ${items[0].titlu}`, 'ai');
   }
-  $('insSource').textContent = result.source === 'llm' ? `LLM local · ${SETTINGS.ollamaModel}` : 'Reguli (LLM indisponibil)';
-  $('insSource').className = 'pill ' + (result.source === 'llm' ? 'live' : '');
+  $('insSource').textContent = result.source === 'claude' ? `Claude · ${result.model || ''}` : result.source === 'llm' ? `LLM local · ${result.model || SETTINGS.ollamaModel}` : 'Reguli (AI indisponibil)';
+  $('insSource').className = 'pill ' + (result.source === 'rules' ? '' : 'live');
   $('insTime').textContent = 'Generat la ' + f.clock;
   $('insDropped').textContent = result.dropped?.length ? `${result.dropped.length} concluzii respinse: conțineau cifre care nu există în date.` : '';
   $('insights').innerHTML = items.map((i) => `
@@ -176,11 +176,12 @@ async function runInsights(manual = false) {
   $('runInsights').disabled = true;
   $('runInsights').textContent = 'Analizez…';
   try {
-    const r = await llmInsights(f, SETTINGS);
-    renderInsights(r.items.length ? r : { ...r, source: 'rules', items: ruleInsights(f) }, f);
-  } catch (e) {
-    console.warn('LLM indisponibil:', e.message);
-    renderInsights({ source: 'rules', items: ruleInsights(f) }, f);
+    // Ordinea: Claude (prin serverul ai/), apoi Ollama local, apoi regulile.
+    let r = null;
+    for (const attempt of [claudeInsights, llmInsights]) {
+      try { r = await attempt(f, SETTINGS); if (r.items.length) break; } catch (e) { console.warn('AI indisponibil:', e.message); r = null; }
+    }
+    renderInsights(r && r.items.length ? r : { ...(r || {}), source: 'rules', items: ruleInsights(f) }, f);
   } finally {
     insightsBusy = false;
     $('runInsights').disabled = false;
