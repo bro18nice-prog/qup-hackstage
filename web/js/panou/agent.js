@@ -8,6 +8,9 @@ import { clock } from '../metrics.js';
 export const WHITELIST = ['apă', 'limonadă', 'fresh', 'sandviș', 'pizza', 'merch', 'cafea'];
 const PRODUCT = { bar: 'limonadă', food: 'apă', st: 'merch' };
 const MONEY_PER_HOUR = 2, MIN_LEI = 500, ALERT_GAP = 15, EXPIRE = 10, CHECK_AFTER = 10;
+// Cum se citește fiecare rând din jurnal (panou și telefon).
+export const TIP = { agent_propune: 'propune', agent_aprobat: 'aprobat', agent_executat: 'executat', agent_executat_partial: 'executat parțial',
+  agent_refuzat: 'refuzat', agent_expirat: 'expirat', agent_inlocuit: 'înlocuit', predictie_verificata: 'predicție verificată' };
 export const REFUZ_MOTIVE = ['Nu avem oameni', 'Am rezolvat altfel', 'Cifrele nu par corecte', 'Nu acum'];
 
 // Garda pentru oferte: orice produs în afara listei albe e respins (fără alcool, niciodată).
@@ -16,12 +19,14 @@ export function checkOffer(produs) {
 }
 
 export function createAgent(fest) {
-  const a = { proposals: [], journal: [], seq: 0, screens: [] };
+  // run: un semn nou la fiecare pornire (reîncărcare, „Reia”). Fără el, P1 de după o reîncărcare ar primi
+  // decizia veche a lui P1 (serverul și Supabase păstrează deciziile), adică o aprobare fără om.
+  const a = { proposals: [], journal: [], seq: 0, screens: [], run: Math.random().toString(36).slice(2, 6) };
   const f = () => fest();
   const log = (tip, p, extra = '') => a.journal.unshift({ tip, id: p.id, ora: f().now().clock, text: `${p.ce}${extra}` });
 
   const add = (p) => {
-    p.id = 'P' + (++a.seq);
+    p.id = `P${++a.seq}-${a.run}`;
     p.status = 'asteapta';
     p.m = f().now().m;
     p.ora = clock(p.m);
