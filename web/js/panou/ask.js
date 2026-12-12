@@ -94,7 +94,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
         const held = bars && bars.barurile_in_set_procent < 0 ? ` La ${bars.artist} barurile au vândut cu ${-bars.barurile_in_set_procent}% mai puțin decât în minutele fără concert, deci setul a ținut lumea în fața scenei.` : '';
         return `${best.artist} a avut cea mai mare energie: ${best.energie_medie} din 100, cu ${best.fani_noi} fani noi.${held} (SIMULAT)`;
       }
-      case 'sala_reala': return `${d.energometru_pornit ? `Energia sălii acum: ${d.energie_acum}, media ${d.energie_medie}.` : 'Energometrul e oprit.'} La encore au votat ${d.voturi_encore} oameni (REAL).`;
+      case 'sala_reala': return `${d.energometru_pornit ? `Energia sălii acum: ${d.energie_acum}, media ${d.energie_medie}.` : 'Energometrul e oprit.'} ${d.voturi_encore ? `La encore au votat ${fmt(d.voturi_encore)} oameni (REAL).` : 'Nimeni n-a votat încă la encore de pe telefon (REAL).'}`;
     }
     return '';
   };
@@ -143,6 +143,8 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
   // Întoarce: { text, sursa, din: 'ai'|'sablon'|'fara-date', used: [{name,out}], motiv }
   async function ask(q) {
     const name = route(q);
+    // Înainte de primul minut al serii nu există încă cifre simulate (doar sala reală poate avea).
+    if (!fest().now() && name !== 'sala_reala') return { text: 'Seara încă n-a început, deci n-am cifre de arătat. Primele apar după primul minut de la deschiderea porților: pornește ceasul sau sari la 22:50.', din: 'fara-date', used: [] };
     if (aiUrl) {
       try {
         const { text, used } = await viaAI(q);

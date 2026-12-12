@@ -1,6 +1,8 @@
 // Datele panoului lui Selly. Folosește simularea partenerului (sim.js + programul serii) și adaugă
 // peste ea vânzările, cozile la puncte și măsurile pe artiști. Totul e SIMULAT, cu seed fix:
 // aceleași cifre la fiecare repetiție a pitch-ului.
+// stres.js întâi: cu ?stres=1 schimbă configurația în memorie înainte ca simularea să o citească.
+import { STRES } from './stres.js';
 import { createSim } from '../sim.js';
 import { snapshot, clock } from '../metrics.js';
 import { currentAct, crowdTarget, modifiersAt, toMinute } from '../schedule.js';
@@ -27,8 +29,10 @@ export const POS = [
   { id: 't1', m: 10, n: 'Taraba 1', zone: 'st', staff: 2, w: 1 },
   { id: 't2', m: 35, n: 'Taraba 2', zone: 'st', staff: 2, w: 1 },
   { id: 't3', m: 60, n: 'Taraba 3', zone: 'st', staff: 1, w: 0.8 },
+  ...(STRES ? STRES.pos : []),
 ];
 
+const STAGES = Object.keys(ZONES).filter((z) => ZONES[z].kind === 'stage');
 export const capacity = (z) => Math.round(ZONES[z].m2 * THRESHOLD);
 const START = toMinute('20:00');
 export const HOURS = [20, 21, 22, 23, 0, 1];
@@ -96,7 +100,8 @@ export function createFestival({ seed = 42 } = {}) {
       }
     }
     const stageEnergy = {};
-    for (const s of ['main', 's2']) {
+    // Toate scenele din configurație (main și s2 primele, ca seed-ul 42 să dea aceleași cifre).
+    for (const s of STAGES) {
       const z = snap.zones[s];
       stageEnergy[s] = z ? Math.round(Math.min(1, z.density / THRESHOLD) * 85 + rng() * 15) : 0;
     }
@@ -169,7 +174,7 @@ export function createFestival({ seed = 42 } = {}) {
       if (!ms.length) return { ...s, state: 'urmeaza' };
       const ppl = ms.map((x) => x.zones[s.stage]?.people || 0);
       const peak = Math.max(...ppl);
-      const energy = ms.map((x) => x.energy[s.stage]);
+      const energy = ms.map((x) => x.energy[s.stage] || 0);
       const barMin = ms.reduce((t, x) => t + x.barRev, 0) / ms.length;
       return {
         ...s,
