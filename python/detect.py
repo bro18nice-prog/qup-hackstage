@@ -57,7 +57,7 @@ def write_atomic_json(path, data):
 
 def write_atomic_jpg(path, img):
     tmp = path + ".tmp.jpg"
-    cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 78])
+    cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 86])
     os.replace(tmp, path)
 
 
@@ -229,7 +229,7 @@ class Detector:
             cv2.fillPoly(self._roi, [np.array([[int(x * w), int(y * h)] for x, y in poly], np.int32)], 255)
         return self._roi
 
-def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False):
+def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
@@ -239,9 +239,20 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
         lab = cv2.cvtColor(small, cv2.COLOR_BGR2LAB)
         lab[..., 0] = cv2.createCLAHE(2.5, (8, 8)).apply(lab[..., 0])
         small = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
-    sigma = (blur if blur is not None else 2.9) * width / 640
-    soft = cv2.GaussianBlur(small, (0, 0), max(0.6, sigma))
-    soft = cv2.convertScaleAbs(soft, alpha=1.0 if enhance else 0.8, beta=0)
+    if sharp:
+        # Imagine clară: oamenii de departe sunt prea mici ca să fie recunoscuți; zona din apropiere se estompează mai jos.
+        soft = small.copy()
+        soft = cv2.GaussianBlur(soft, (0, 0), 0.7)
+        if near:  # zona din apropiere (oameni mari): estompată, ca fețele să nu se recunoască
+            m = np.zeros(soft.shape[:2], np.uint8)
+            cv2.fillPoly(m, [np.array([[int(x * soft.shape[1]), int(y * soft.shape[0])] for x, y in near], np.int32)], 255)
+            m = cv2.GaussianBlur(m, (0, 0), 6)[..., None] / 255.0
+            far_ = cv2.GaussianBlur(soft, (0, 0), (blur or 3.0) * width / 640)
+            soft = (soft * (1 - m) + far_ * m).astype(np.uint8)
+    else:
+        sigma = (blur if blur is not None else 2.9) * width / 640
+        soft = cv2.GaussianBlur(small, (0, 0), max(0.6, sigma))
+    soft = cv2.convertScaleAbs(soft, alpha=1.0 if (enhance or sharp) else 0.8, beta=0)
     overlay = soft.copy()
     for z in zones:
         pts = (z["pts"] * s).astype(np.int32)
@@ -292,6 +303,9 @@ class Camera:
         self.dots, self.heat = [], None
         self.blur = zcfg.get("blur")
         self.enhance = bool(zcfg.get("clahe"))
+        self.sharp = bool(zcfg.get("sharp"))  # imagine clară, doar zona din apropiere estompată
+        self.near = zcfg.get("privacy_near")  # zona cu oameni aproape de cameră: estompată mai tare
+        self.out_width = min(960, self.width)
         # Unele fișiere opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
         self.total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(self.source, str) else 0
         self.read_in_clip, self.frames = 0, 0
@@ -423,11 +437,11 @@ def main():
             cameras = []
             for c in cams:
                 jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, heat=c.heat, blur=c.blur, enhance=c.enhance))
+                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1),
                                 "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
                                 "frame": f"data/{jpg}"})
-            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance))
+            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, width=cams[0].out_width, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance, sharp=cams[0].sharp, near=cams[0].near))
             data = {
                 "timestamp": now,
                 "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
