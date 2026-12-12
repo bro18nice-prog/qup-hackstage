@@ -21,10 +21,8 @@
     /* Finisaj pentru telefon: doar aspect, peste css/encore.css. */
     html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
     /* Ca o aplicație: fără flash la atingere, fără meniul „copiază” la apăsare lungă pe butoane. */
-    button, label, .lucky { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    button, label { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
     .ph { min-height: 100vh; min-height: 100dvh; }
-    /* Cât stă ecranul verde, pagina din spate nu se mai derulează. */
-    html:has(.lucky:not([hidden])) { overflow: hidden; }
     button { transition: transform 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, opacity 120ms ease-out; }
     button:active:not(:disabled) { transform: scale(.98); }
     .ph { gap: 22px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -39,7 +37,6 @@
     .ph-title { font-size: clamp(36px, 11vw, 56px); line-height: .98; text-wrap: balance; }
     .ph-sub { max-width: 36ch; text-wrap: pretty; }
     .ph-sub b { font-weight: 700; }
-    .gold-hint { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(255, 212, 0, .1); box-shadow: inset 0 0 0 1px rgba(255, 212, 0, .4); color: #ffe680; font-size: 15px; line-height: 1.35; }
 
     /* Lista DJ-ului: 10–20 piese, fiecare un buton ușor de nimerit; cea aleasă rămâne aprinsă. */
     .opts { gap: 10px; }
@@ -69,34 +66,16 @@
     .ph-status:not(:empty) { color: var(--e-warn); line-height: 1.4; }
     .ph-foot { padding-top: 14px; border-top: 1px solid var(--e-line); }
 
-    /* Golden ticket: ecranul verde, codul în chenar negru ca să se vadă de departe. */
-    .lucky { position: fixed; inset: 0; z-index: 50; background: #00ff00; color: #000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); text-align: center; overscroll-behavior: contain; }
-    .lucky p, .lucky h1 { margin: 0; }
-    .lucky-k { font-size: 22px; letter-spacing: .08em; }
-    .lucky-t { font-size: clamp(44px, 14vw, 68px); line-height: .9; }
-    .lucky-s { font-size: 17px; font-weight: 600; line-height: 1.35; max-width: 28ch; }
-    .lucky-code { max-width: 100%; overflow-wrap: anywhere; background: #000; color: #00ff00; border-radius: 20px; padding: 16px 24px 12px; margin-block: 6px; font-size: clamp(84px, 28vw, 128px); line-height: 1; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
-    .lucky-ok { width: 100%; max-width: 320px; min-height: 56px; background: #000; color: #00ff00; border-color: #000; font-weight: 700; font-size: 18px; }
-    .lucky-ok:focus-visible { outline-color: #000; }
-    /* Ecranul verde intră ca un moment: fundalul se aprinde, textul urcă pe rând, codul vine ultimul și mai mare. */
-    .lucky.in { animation: lk-bg 260ms ease-out both; }
-    .lucky.in > * { animation: lk-rise 440ms cubic-bezier(.22, 1, .36, 1) both; }
-    .lucky.in > :nth-child(2) { animation-delay: 60ms; }
-    .lucky.in > :nth-child(3) { animation-delay: 120ms; }
-    .lucky.in > .lucky-code { animation: lk-code 560ms cubic-bezier(.22, 1, .36, 1) 200ms both; }
-    .lucky.in > .lucky-ok { animation-delay: 360ms; }
-    @keyframes lk-bg { from { opacity: 0; } }
-    @keyframes lk-rise { from { opacity: 0; transform: translateY(18px); } }
-    @keyframes lk-code { from { opacity: 0; transform: scale(.72); } 65% { opacity: 1; transform: scale(1.05); } }
     /* Ecranul „scanează codul”: un semn clar, nu butoane care par stricate. */
     .scan { display: grid; gap: 12px; padding: 18px 16px; border-radius: 16px; background: var(--e-card); box-shadow: inset 0 0 0 1px var(--e-line); }
     .scan ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: 16px; line-height: 1.4; }
     .scan b { color: var(--e-ink); }
     #view.enter > * { animation: ph-in 260ms cubic-bezier(.22, 1, .36, 1) both; }
     @keyframes ph-in { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes ph-fade { from { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
       button { transition: none; } button:active:not(:disabled) { transform: none; }
-      .lucky.in, .lucky.in > *, .lucky.in > .lucky-code, #view.enter > * { animation: lk-bg 150ms ease-out both; animation-delay: 0ms; }
+      #view.enter > * { animation: ph-fade 150ms ease-out both; }
     }
     /* Fără scris mic: nimic sub 14px. */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
@@ -109,13 +88,6 @@
     <p class="ph-status" id="status" role="status"></p>
     <p class="ph-foot">Votul e anonim: păstrăm doar piesa aleasă și un cod aleator al telefonului, ca să numărăm un vot pe telefon. Fără cont, fără nume.</p>
   </main>
-  <div id="luckyBox" class="lucky" role="alertdialog" aria-modal="true" aria-labelledby="luckyT" aria-describedby="luckyCode" hidden>
-    <p class="cond lucky-k">★ Golden ticket</p>
-    <h1 class="cond lucky-t" id="luckyT">Ai câștigat!</h1>
-    <p class="lucky-s">Arată acest cod echipei de lângă scenă:</p>
-    <div class="cond num lucky-code" id="luckyCode"></div>
-    <button id="luckyOk" class="lucky-ok">Am înțeles</button>
-  </div>
 
   <script type="module">
     import { createLink, createOutbox, phaseOf, ranked, percents, deviceId } from './js/encore/link.js';
@@ -200,12 +172,11 @@
         <div class="scan"><ol><li>Deschide <b>camera</b> telefonului.</li><li>Îndreaptă-o spre <b>codul QR</b> de pe ecranul mare.</li><li>Atinge linkul care apare. Votezi pe loc, fără aplicație.</li></ol></div>`;
     }
 
-    let lastHtml = '', luckyMine = null, lastScreen = '';
+    let lastHtml = '', lastScreen = '';
     function render() {
       updateNet();
       const ph = phaseOf(state);
       const my = state ? mine()[state.id] : null;
-      const gold = !!state?.partener;
       let html = '';
       if (ph !== 'inchis' && !my && needScan()) {
         html = `${state?.artist ? `<p class="kick">${esc(state.artist)}</p>` : ''}${scanHtml()}`;
@@ -213,8 +184,7 @@
         html = `${state?.artist ? `<p class="kick">${esc(state.artist)}</p>` : ''}<h1 class="cond ph-title">Rămâi aproape</h1><p class="ph-sub">Înainte de set, DJ-ul pune pe telefonul tău piesele din care poate cânta. Tu votezi ce vrei să auzi. Lista apare aici când se deschide votul.</p>`;
       } else if (ph === 'vot') {
         html = `<p class="kick">${esc(state.artist || 'DJ')} · votul e deschis până începe setul</p><h1 class="cond ph-title">${my ? 'Ai votat!' : 'Ce vrei să auzi?'}</h1>
-          ${gold && !my ? '<p class="gold-hint">★ Votează de pe telefon și intri la tragerea golden ticket-ului.</p>' : ''}
-          ${my ? `<p class="ph-sub">Ai ales <b class="acc">${esc(my.option)}</b>. Clasamentul se mișcă live până începe setul.${gold ? ' La start se trage golden ticket-ul: ține pagina deschisă.' : ''}</p>${rankBox()}`
+          ${my ? `<p class="ph-sub">Ai ales <b class="acc">${esc(my.option)}</b>. Clasamentul se mișcă live până începe setul.</p>${rankBox()}`
             : `<p class="ph-sub">Alege o piesă din lista DJ-ului. Un vot pe telefon.</p>
           <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="false"><span>${esc(o)}</span></button>`).join('')}</div>
           ${voteError ? `<p class="ph-sub" role="alert" style="color:var(--e-bad)">${esc(voteError)} Încearcă din nou.</p>` : ''}`}`;
@@ -222,7 +192,6 @@
         const win = ranked(res.counts, state)[0]?.[0];
         html = `<p class="kick">${esc(state.artist || 'DJ')} · setul a început</p><h1 class="cond ph-title">Clasamentul final</h1>
           ${res.total ? `<p class="ph-sub">Pe primul loc: <b class="acc">${esc(win)}</b>. ${my ? (my.option === win ? 'Ai votat-o și tu!' : `Tu ai ales ${esc(my.option)}.`) : ''}</p>${rankBox()}` : '<p class="ph-sub">Nu a votat nimeni de data asta. DJ-ul alege singur ordinea.</p>'}
-          ${gold ? (state.lucky ? `<p class="gold-hint">${luckyMine ? `★ Golden ticket-ul e al tău! Codul: <b class="num">${esc(luckyMine)}</b>` : `★ Golden ticket tras: codul <b class="num">${esc(state.lucky.code)}</b>. De data asta nu e al tău.`}</p>` : '') : ''}
           <div class="ad-card">
             <label><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
             <label style="${fan().age ? '' : 'opacity:.45'}"><input type="checkbox" id="news" ${fan().news ? 'checked' : ''} ${fan().age ? '' : 'disabled'}> Vreau să aflu când revine ${esc(state.artist || 'DJ-ul')}</label>
@@ -245,30 +214,9 @@
       drawRank(my?.option);
     }
 
-    // Golden ticket (doar la partener): când se trage, telefonul întreabă „eu sunt?”. Doar cel ales primește codul.
-    let luckyKey = null;
-    async function checkLucky() {
-      const L = state?.partener ? state.lucky : null;
-      if (!L) { if (luckyKey !== null) { luckyKey = null; luckyMine = null; $('luckyBox').hidden = true; lastHtml = ''; render(); } return; }
-      if (L.at === luckyKey) return;
-      luckyKey = L.at; luckyMine = null;
-      try { const r = await link.luckyMe(deviceId()); if (r?.ok) luckyMine = r.code; } catch { luckyKey = null; return; }
-      if (luckyMine) {
-        $('luckyCode').textContent = luckyMine; $('luckyBox').hidden = false;
-        $('luckyBox').classList.remove('in'); void $('luckyBox').offsetWidth; $('luckyBox').classList.add('in');
-        buzz([200, 100, 200, 100, 400]); $('luckyOk').focus();
-      } else $('luckyBox').hidden = true; // s-a tras din nou, pe altcineva
-      lastHtml = ''; render();
-    }
-    // „Am înțeles” sau Escape închide ecranul verde; focusul revine pe titlul paginii (codul rămâne și în pagină).
-    const closeLucky = () => { if ($('luckyBox').hidden) return; $('luckyBox').hidden = true; $('view').querySelector('h1')?.setAttribute('tabindex', '-1'); $('view').querySelector('h1')?.focus(); };
-    $('luckyOk').onclick = closeLucky;
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLucky(); });
-
     async function refresh() {
       try { res = await link.results(); state = res.state; } catch { /* fără semnal: rămâne starea veche */ }
       render();
-      checkLucky();
     }
     link.on(refresh);
     window.addEventListener('online', refresh);

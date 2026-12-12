@@ -61,7 +61,6 @@ let agent = null;                 // instantaneul agentului, trimis de panou
 const decisions = [];             // deciziile de pe telefoane: { seq, id, decizie, motiv, la }
 let decSeq = 0;
 let queues = null;                // cozile pentru ecranele de zonă
-let lucky = null;                 // golden ticket: { round, device, code } (doar pe server)
 
 const uuid = () => crypto.randomUUID();
 const phaseOf = (s, now = Date.now()) => (!s ? 'gol' : s.phase === 'vot' && s.endsAt && now >= s.endsAt ? 'inchis' : s.phase);
@@ -77,16 +76,6 @@ function results() {
   // După start (vot închis): piesa de pe primul loc; la egalitate, ordinea din lista DJ-ului.
   if (round?.phase === 'inchis') out.winner = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
   return out;
-}
-// Golden ticket: un om care a votat de pe telefon (nu simulat), de preferat dintre cei care au ales piesa de pe primul loc.
-function drawLucky(now) {
-  const real = [...votes.values()].filter((v) => v.round === round.id && !v.sim);
-  if (!real.length) return false;
-  const win = results().winner, pool = real.some((v) => v.option === win) ? real.filter((v) => v.option === win) : real;
-  const pick = pool[crypto.randomInt(pool.length)];
-  lucky = { round: round.id, device: pick.device, code: String(crypto.randomInt(1000, 10000)) };
-  round = { ...round, lucky: { code: lucky.code, at: now } };
-  return true;
 }
 
 // ---------- SSE ----------
@@ -106,10 +95,9 @@ function admin(a, p) {
   if (a === 'pregateste') {
     const opts = Array.isArray(p.options) ? [...new Set(p.options.map((o) => String(o).trim().slice(0, 80)).filter(Boolean))] : [];
     if (opts.length < 2 || opts.length > 20) return { ok: false, error: 'Alege între 2 și 20 de piese.' };
-    round = { id: uuid(), kind: 'dj', artist: String(p.artist || '').slice(0, 80), artistId: String(p.artistId || '').slice(0, 20), partener: p.partener === true, options: opts, phase: 'pregatit' };
-    lucky = null;
+    round = { id: uuid(), kind: 'dj', artist: String(p.artist || '').slice(0, 80), artistId: String(p.artistId || '').slice(0, 20), options: opts, phase: 'pregatit' };
   } else if (a === 'reset') {
-    round = null; votes = new Map(); byDevice = new Map(); perIp = new Map(); lucky = null;
+    round = null; votes = new Map(); byDevice = new Map(); perIp = new Map();
     emit('stare', results()); return { ok: true };
   } else if (!round) {
     return { ok: false, error: 'Nu e nicio rundă pregătită.' };
@@ -119,7 +107,6 @@ function admin(a, p) {
   } else if (a === 'opreste') {
     if (round.phase !== 'vot') return { ok: false, error: 'Votul nu e deschis.' };
     round = { ...round, phase: 'inchis', endsAt: now };
-    if (round.partener) drawLucky(now); // setul începe: la partener se trage singur golden ticket-ul
   } else if (a === 'simuleaza') {
     if (round.phase !== 'vot') return { ok: false, error: 'Votul nu e deschis.' };
     const w = round.options.map((_, i) => 1 / (i + 1.4)), sum = w.reduce((x, y) => x + y, 0);
@@ -130,10 +117,6 @@ function admin(a, p) {
       votes.set(id, { voteId: id, round: round.id, option: round.options[k], device: 'sim-' + id, castAt: now, sim: true });
     }
     emitTotal();
-  } else if (a === 'norocos') {
-    if (!round.partener) return { ok: false, error: 'Golden ticket doar la artiștii parteneri.' };
-    if (round.phase !== 'inchis') return { ok: false, error: 'Golden ticket-ul se trage după ce începe setul.' };
-    if (!drawLucky(now)) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
   } else {
     return { ok: false, error: 'Comandă necunoscută.' };
   }
@@ -220,7 +203,7 @@ const server = http.createServer(async (req, res) => {
     if (m === 'GET' && p === '/api/admin/verifica') return json(res, 200, { ok: isAdmin(req) });
     if (m === 'POST' && p === '/api/admin/reset-demo') {
       if (!isAdmin(req)) return json(res, 403, { ok: false, error: 'Cheia de admin lipsește sau e greșită.' });
-      round = null; votes = new Map(); byDevice = new Map(); perIp = new Map(); lucky = null;
+      round = null; votes = new Map(); byDevice = new Map(); perIp = new Map();
       agent = null; queues = null; decisions.length = 0; events.length = 0;
       emit('stare', results());
       return json(res, 200, { ok: true });
@@ -236,12 +219,6 @@ const server = http.createServer(async (req, res) => {
     if (m === 'GET' && p === '/api/energie') {
       const since = Date.now() - 600_000;
       return json(res, 200, { evenimente: events.filter((e) => e.tip === 'energie' && Date.parse(e.ora) >= since) });
-    }
-    // Golden ticket: telefonul întreabă „eu sunt?”; răspunsul îl primește doar telefonul ales.
-    if (m === 'POST' && p === '/api/norocos') {
-      const b = await readBody(req, 2000);
-      const me = lucky && round && lucky.round === round.id && typeof b.device === 'string' && b.device === lucky.device;
-      return json(res, 200, me ? { ok: true, code: lucky.code } : { ok: false });
     }
     if (m === 'POST' && p === '/api/ai/variante') return json(res, 503, { error: 'AI-ul pentru variante nu e pe acest server; panoul folosește regula simplă.' });
 

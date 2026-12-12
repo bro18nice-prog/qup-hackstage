@@ -33,10 +33,9 @@
     .st-qr { width: clamp(220px, min(32vw, 58vh), 540px); padding: clamp(12px, 1.4vw, 22px); border-radius: clamp(16px, 1.6vw, 28px); box-shadow: 0 2vh 6vh -2vh rgba(0, 0, 0, .8); }
     .st-qr-cap { margin-top: 2.6vh; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; font-size: clamp(20px, min(2.3vw, 3.8vh), 44px); color: var(--e-ink); }
 
-    /* Rândul de jos: starea și sponsorul, discrete dar citibile. */
-    .st-status, .st-sponsor { bottom: 4.5vh; font-size: clamp(16px, min(1.6vw, 2.6vh), 30px); color: var(--st-soft); }
+    /* Rândul de jos: starea, discretă dar citibilă. */
+    .st-status { bottom: 4.5vh; font-size: clamp(16px, min(1.6vw, 2.6vh), 30px); color: var(--st-soft); }
     .st-status { left: 6vw; right: 40vw; }
-    .st-sponsor { right: 6vw; text-align: right; }
 
     /* Dezvăluirea: fiecare rând își umple bara cu procentul lui; câștigătoarea, mare și verde. */
     .reveal { gap: 1.4vh; margin-top: 3.5vh; max-width: 1600px; }
@@ -69,16 +68,6 @@
     @keyframes st-bump { 30% { transform: translateY(-.08em) scale(1.08); } }
     .lv-more { margin-top: 1.4vh; font-size: clamp(16px, min(1.6vw, 2.6vh), 30px); color: var(--st-soft); }
 
-    /* Golden ticket: în locul codului QR, după start (doar la artiștii parteneri). */
-    .gold { width: clamp(220px, min(28vw, 54vh), 480px); padding: clamp(18px, 2vw, 34px); border-radius: clamp(16px, 1.6vw, 28px); background: #ffd400; color: #1a1500; text-align: center; display: grid; gap: 1.6vh; }
-    .gold-k { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: clamp(22px, min(2.6vw, 4.4vh), 52px); line-height: 1; }
-    .gold-code { font-family: var(--e-cond); font-weight: 800; font-variant-numeric: tabular-nums; line-height: .9; font-size: clamp(80px, min(10vw, 20vh), 220px); background: #000; color: #ffd400; border-radius: .12em; padding: .08em .1em .02em; }
-    .gold-s { font-weight: 600; font-size: clamp(16px, min(1.5vw, 2.6vh), 28px); line-height: 1.3; }
-    /* Dezvăluirea golden ticket-ului: după ce apare primul loc, cardul urcă și se aprinde, apoi codul. */
-    .gold.in { animation: gold-in 620ms var(--st-ease) var(--gd, 0ms) both; }
-    .gold.in .gold-code { animation: gold-code 520ms var(--st-ease) calc(var(--gd, 0ms) + 260ms) both; }
-    @keyframes gold-in { from { opacity: 0; transform: translateY(4vh) scale(.9); } }
-    @keyframes gold-code { from { opacity: 0; transform: scale(.7); } 60% { opacity: 1; transform: scale(1.06); } }
 
     /* ===== Mișcarea: doar la schimbarea de ecran și la rezultat; doar transform + opacity. ===== */
     @keyframes st-rise { from { opacity: 0; transform: translateY(2.4vh); } }
@@ -105,7 +94,6 @@
     @media (prefers-reduced-motion: reduce) {
       #main > *, #side { animation: st-fade 150ms ease both; animation-delay: 0ms !important; }
       .st-count .tick.bump { animation: none; }
-      .gold.in, .gold.in .gold-code { animation: st-fade 150ms ease both; }
       #main > .reveal, #main > .rv-total { animation: none; }
       .rv-row, .rv-row.win { transform: none; transition: opacity 150ms ease; transition-delay: 0ms; }
       .rv-row::before { transform: scaleX(1); transition: none; }
@@ -120,11 +108,9 @@
     <aside id="side">
       <div id="qrBox"><div class="st-qr" id="qr" aria-label="Cod QR pentru vot"></div>
       <p class="st-qr-cap">Scanează · fără aplicație</p></div>
-      <div class="gold" id="gold" hidden></div>
     </aside>
   </main>
   <p class="st-status" id="status" role="status"></p>
-  <p class="st-sponsor" id="sponsor"></p>
 
   <script type="module">
     import QRCode from 'https://esm.sh/qrcode@1.5.4';
@@ -158,7 +144,7 @@
     // Un ecran se pune în pagină doar când se schimbă (cheia lui); altfel se actualizează pe loc
     // doar ce poartă data-live (secunde, voturi). Așa animația de intrare rulează o singură dată
     // și nu repornește la fiecare 250 ms.
-    let screenKey = null, revealStatus = '', revealTimer = 0, goldKey = null, goldDelay = 0, revealAt = 0;
+    let screenKey = null, revealStatus = '', revealTimer = 0;
     function paint(key, html) {
       const main = $('main');
       if (key !== screenKey) {
@@ -192,13 +178,8 @@
     }
     function render() {
       const s = res.state, ph = phaseOf(s, now());
-      const gold = s?.partener && ph === 'inchis' && s.lucky;
       $('qrBox').hidden = ph === 'inchis';
-      $('gold').hidden = !gold;
-
-      $('side').style.display = ph === 'inchis' && !gold ? 'none' : '';
-      if (gold) { const g = `<p class="gold-k">★ Golden ticket</p><div class="gold-code num" aria-label="Codul golden ticket">${esc(s.lucky.code)}</div><p class="gold-s">Cine are codul pe telefon, pe ecran verde, vine la scenă.</p>`; if ($('gold').innerHTML !== g) $('gold').innerHTML = g; }
-      $('sponsor').textContent = s?.partener && ph !== 'inchis' ? '★ Partener BP · votează și intri la golden ticket' : '';
+      $('side').style.display = ph === 'inchis' ? 'none' : '';
       let html = '', status = '', key = '';
       if (!s || ph === 'gol' || ph === 'pregatit') {
         html = `<p class="st-kicker"><span>${esc(s?.artist || 'În curând')}</span></p><h1 class="cond st-title">Votați ce<br>cântă <span class="acc">DJ-ul</span></h1>`;
@@ -213,24 +194,13 @@
         status = 'Scanează codul QR și votează de pe telefon.';
       } else if (ph === 'inchis') {
         if (screenKey !== 'rv|' + s.id) showReveal(s);
-        goldIn(gold && s);
         return finish(revealStatus);
       }
       paint(key, html);
       if (ph === 'vot') { liveRank(s); bump(); } else lastTotal = null;
-      goldIn(null);
       finish(status);
     }
     function finish(status) { $('status').textContent = status; }
-    // Golden ticket: la start (rezultatul abia se dezvăluie) cardul vine după primul loc; la o tragere nouă, imediat.
-    function goldIn(s) {
-      if (!s) { goldKey = null; return; }
-      if (goldKey === s.lucky.at) return;
-      goldKey = s.lucky.at;
-      const g = $('gold'); g.classList.remove('in'); void g.offsetWidth;
-      g.style.setProperty('--gd', (Date.now() - revealAt < 1500 ? goldDelay : 0) + 'ms');
-      g.classList.add('in');
-    }
 
     // Rezultatul la start: de la ultimul loc spre primul; primul loc la final, mare.
     const MAX_RESULT = 5; // pe ecranul mare primele 5; lista întreagă e pe panoul DJ-ului și pe telefoane
@@ -241,7 +211,6 @@
       let d = 0;
       order.forEach((_, i) => { if (i === order.length - 1) d += order.length > 1 ? 450 : 0; delays.push(d); d += Math.max(220, 380 - i * 40); });
       const dWin = delays[delays.length - 1] || 0;
-      goldDelay = res.total ? dWin + 650 : 200; revealAt = Date.now();
       paint('rv|' + s.id, `<p class="st-kicker"><span>${esc(s.artist || 'DJ')} · ${res.total ? 'alegerea publicului' : 'votul s-a închis'}</span></p>${res.total ? `<div class="reveal" id="rv">${order.map(([o], i) => {
         const pos = all.findIndex((r) => r[0] === o) + 1;
         return `<div class="rv-row ${pos === 1 ? 'win' : ''}" style="--p:${Math.round(res.counts[o] / (all[0][1] || 1) * 100)}%;--d:${delays[i]}ms"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${pct[o]}%</span></div>`;

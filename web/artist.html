@@ -12,7 +12,7 @@
   <style>
     /* Panoul DJ-ului pe tema Noapte (css/tema-noapte.css, legată după această foaie): negru adânc, carduri gri închis,
        rozul doar pe butonul pasului următor, pe numărul de voturi și pe primul loc din clasament.
-       Golden ticket-ul și butonul „Încep setul” rămân galbene (stare). Text de bază 17px, ease-out scurt. */
+       Butonul „Încep setul” rămâne galben (stare). Text de bază 17px, ease-out scurt. */
     :root { --ease: cubic-bezier(.23, 1, .32, 1); color-scheme: dark; }
     body.noapte { --ink-2: var(--n-dim); --lift: inset 0 0 0 1px var(--n-line), inset 0 1px 0 rgba(255, 255, 255, .04);
       --field: inset 0 0 0 1px var(--n-line-2); }
@@ -80,9 +80,6 @@
     .count-row b.bad { color: var(--n-warn); }
     .count-row button { min-height: 44px; padding: 8px 16px; font-size: 15px; }
     #newSong { flex: 1 1 240px; min-width: 0; }
-    .partner { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; }
-    .partner.yes { color: var(--n-warn); background: var(--n-warn-bg); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .4); }
-    .partner.no { color: var(--ink-2); box-shadow: var(--field); background: transparent; }
 
     /* Votul: două butoane mari, unul aprins pe rând */
     .flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
@@ -109,10 +106,6 @@
     .rank .n b { color: var(--n-ink); }
     .rank li.rank-empty { display: block; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
 
-    .golden { display: grid; gap: 12px; padding: 24px; border-radius: 20px; background: var(--n-warn-bg); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .35); }
-    .golden h3 { margin: 0; font-size: 18px; color: var(--n-warn); }
-    .golden .code { font-family: var(--e-cond); font-weight: 800; font-size: 56px; line-height: 1; color: var(--n-warn); font-variant-numeric: tabular-nums; }
-    .golden p { font-size: 16px; color: var(--ink-2); }
 
     .demo-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     .demo-row .danger { margin-left: auto; }
@@ -133,19 +126,14 @@
       .songs { grid-template-columns: 1fr; }
       .live { grid-template-columns: 1fr 1fr; }
     }
-    /* Mișcarea Delfi (css/miscare.css): strălucirea e roz din temă; golden ticket-ul și butonul galben strălucesc în galben. */
-    .golden, #stop { --mx-glow: 251, 191, 36; }
+    /* Mișcarea Delfi (css/miscare.css): strălucirea e roz din temă; butonul galben strălucește în galben. */
+    #stop { --mx-glow: 251, 191, 36; }
     @media (hover: hover) and (pointer: fine) {
       .ad-card.stral:hover { box-shadow: inset 0 0 0 1px var(--n-line-2), inset 0 1px 0 rgba(255, 255, 255, .05), 0 18px 40px -20px rgba(var(--mx-glow), .22); }
-      .golden.stral:hover { box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .5), 0 16px 36px -16px rgba(var(--mx-glow), .35); }
     }
     .live b.mx-cifra { display: inline-block; }
     .live b.dj { font-size: 22px; }
-    .golden.in { animation: gd-in 520ms var(--ease) both; }
-    .golden.in .code { display: inline-block; animation: gd-code 480ms var(--ease) 160ms both; }
-    @keyframes gd-in { from { opacity: 0; transform: translateY(12px); } }
-    @keyframes gd-code { from { opacity: 0; transform: scale(.75); } 65% { opacity: 1; transform: scale(1.06); } }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } .golden.in, .golden.in .code { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } }
   </style>
   <link rel="stylesheet" href="css/tema-noapte.css">
 </head>
@@ -171,7 +159,6 @@
       <p class="hint">Pune 10–20 de piese pe care le poți cânta oricum în set. Publicul votează de pe telefon până începi; tu vezi clasamentul și decizi ordinea.</p>
       <div class="row end">
         <div class="field"><label for="artist">DJ / artist</label><select id="artist"></select></div>
-        <span class="partner" id="partner"></span>
       </div>
       <div class="count-row"><span><b id="cnt">0</b> din 20 alese (minim 10)</span><button id="all">Bifează tot</button><button id="none">Debifează tot</button></div>
       <div class="songs" id="songs"></div>
@@ -191,7 +178,6 @@
       </div>
       <div class="live" id="live"><div><span class="dim">Stare</span><b id="lvState"></b></div><div><span class="dim">Voturi</span><b class="num mx-cifra n-cifra" id="lvVotes">0</b></div><div id="lvDjBox" hidden><span class="dim">DJ</span><b class="dj" id="lvDj"></b></div></div>
       <ol class="rank" id="rank" aria-label="Clasamentul live"></ol>
-      <div class="golden stral" id="golden" hidden></div>
       <p class="say" id="stageMsg" role="status"></p>
     </section>
 
@@ -240,7 +226,6 @@
     const ERR = [
       [/cheia de admin/i, () => { $('keyCard').hidden = false; return 'Serverul n-a primit o cheie de admin valabilă de pe acest laptop, așa că votul a rămas cum era. Lipește cheia în cardul „Cheia de admin” de sus, apoi apasă din nou.'; }],
       [/nicio rundă pregătită/i, () => 'Nu e nicio listă salvată. Alege 10–20 de piese la pasul 1 și apasă „Salvează lista pentru vot”.'],
-      [/n-a votat/i, () => 'Nimeni n-a votat de pe telefon, deci n-am din cine trage golden ticket-ul. Voturile simulate nu intră la tragere.'],
     ];
     const explain = (e) => { const t = String(e || ''); const hit = ERR.find(([re]) => re.test(t)); return hit ? hit[1]() : t ? `${t} Votul a rămas cum era.` : 'Comanda n-a ajuns la capăt și votul a rămas cum era. Încearcă din nou peste câteva secunde.'; };
 
@@ -259,8 +244,6 @@
     $('artist').onchange = () => { sayIn('prepMsg', ''); loadArtist($('artist').value); };
 
     function drawSongs() {
-      $('partner').className = 'partner ' + (artist.partener ? 'yes' : 'no');
-      $('partner').textContent = artist.partener ? '★ Partener BP · cu golden ticket' : 'Fără golden ticket (nu e partener)';
       const extra = new Set(extras(artist.id));
       $('songs').innerHTML = all.map((s) => `<button class="song-btn" data-s="${esc(s)}" aria-pressed="${picked.includes(s)}">${esc(s)}${extra.has(s) ? ' <span class="extra">(adăugată)</span>' : ''}</button>`).join('');
       $('songs').querySelectorAll('button').forEach((b) => b.onclick = () => {
@@ -315,14 +298,14 @@
       if (picked.length < MIN) { sayIn('prepMsg', `Ai ${picked.length} piese bifate. Votul cere cel puțin ${MIN}, ca publicul să aibă de unde alege.`, true); return; }
       const run = async () => {
         const order = all.filter((s) => picked.includes(s)); // în ordinea listei, nu a clicurilor
-        const r = await act('pregateste', { artist: artist.name, artistId: artist.id, partener: !!artist.partener, options: order }, 'prepMsg', $('prep'));
+        const r = await act('pregateste', { artist: artist.name, artistId: artist.id, options: order }, 'prepMsg', $('prep'));
         if (r && r.ok !== false) sayIn('prepMsg', `Gata: ${order.length} piese pentru ${artist.name}. Deschide votul la pasul 2 când pui codul QR pe ecran.`);
       };
       if (phaseOf(res.state) === 'inchis' && res.total) confirmIn($('prep'), 'Confirmă: listă nouă (clasamentul vechi se șterge)', run); else run();
     };
     $('start').onclick = () => act('porneste', {}, 'stageMsg', $('start'));
     $('stop').onclick = () => confirmIn($('stop'), 'Confirmă: începe setul', async () => {
-      await act('opreste', {}, 'stageMsg', $('stop')); // ce s-a întâmplat cu golden ticket-ul scrie în cardul lui
+      await act('opreste', {}, 'stageMsg', $('stop'));
     });
     $('sim').onclick = () => act('simuleaza', { n: 200 }, 'msg', $('sim'));
     $('reset').onclick = () => !res.state ? say('Nu e nicio rundă de șters: demo-ul e deja curat.') : confirmIn($('reset'), 'Confirmă: șterge lista și voturile', async () => { const r = await act('reset', {}, 'msg', $('reset')); if (r && r.ok !== false) say('Demo-ul e resetat: nicio listă, niciun vot.'); });
@@ -337,7 +320,7 @@
       $('artist').disabled = ph === 'vot';
     }
 
-    let liveHtml = '', lastPh = null, goldKey = '';
+    let lastPh = null;
     function drawLive() {
       const s = res.state, ph = phaseOf(s);
       if (lastPh !== null && ph !== lastPh) sayIn('stageMsg', '');
@@ -356,23 +339,9 @@
       else if (!res.total && ph === 'inchis') rank = '<li class="rank-empty">Setul a început fără niciun vot. Cânți în ordinea ta; pentru un vot nou, salvează din nou lista la pasul 1.</li>';
       else if (!res.total) rank = '<li class="rank-empty">Votul e deschis, dar nimeni n-a votat încă. Arată publicului codul QR de pe ecranul de scenă.</li>';
       else items = rows.map(([o, c], i) => ({ key: o, pct: c / (rows[0][1] || 1) * 100, cls: i === 0 && c > 0 ? 'first' : '', html: `<span class="pos">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="n"><b>${n(c)}</b> · ${pct[o]}%</span>` }));
-      const golden = s?.partener && ph === 'inchis'
-        ? (s.lucky
-          ? `<h3>★ Golden ticket</h3><div class="code" aria-label="Codul golden ticket">${esc(s.lucky.code)}</div><p>Codul e pe ecranul mare; câștigătorul îl are pe telefon, pe ecran verde. Verifică-l când omul vine la scenă.</p><div><button id="redraw">Trage din nou</button></div>`
-          : `<h3>★ Golden ticket</h3><p>Nu s-a tras: nimeni n-a votat de pe telefon. Voturile simulate nu intră la tragere.</p><div><button id="redraw">Încearcă tragerea</button></div>`)
-        : s?.partener && ph === 'vot' ? '<h3>★ Golden ticket</h3><p>Partener BP: când închizi votul, un votant de pe telefon e tras la întâmplare.</p>' : '';
       // Clasamentul: rândurile se păstrează; bara crește și piesele își schimbă locul lin (rank.js).
       if (items) { if ($('rank').querySelector('.rank-empty')) $('rank').replaceChildren(); syncRank($('rank'), items); }
       else if ($('rank').innerHTML !== rank) { $('rank').innerHTML = rank; $('rank')._rkSig = null; }
-      const key = golden;
-      if (key !== liveHtml) {
-        liveHtml = key;
-        const gk = s?.lucky?.at || '';
-        if (golden && gk && gk !== goldKey) { $('golden').classList.remove('in'); void $('golden').offsetWidth; $('golden').classList.add('in'); }
-        goldKey = gk;
-        $('golden').innerHTML = golden; $('golden').hidden = !golden;
-        if ($('redraw')) $('redraw').onclick = () => s.lucky ? confirmIn($('redraw'), 'Confirmă: codul vechi se anulează', () => act('norocos', {}, 'stageMsg', $('redraw'))) : act('norocos', {}, 'stageMsg', $('redraw'));
-      }
       drawButtons();
     }
     let synced = false;

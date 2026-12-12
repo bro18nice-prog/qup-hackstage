@@ -1,6 +1,6 @@
 # Crowd Pulse · echipa Qup (HACKSTAGE 2026)
 
-Analiză anonimă a mulțimii la festivaluri: camere care numără oamenii pe zone (fără fețe, fără identificare, fără imagini stocate), un dashboard live pentru organizatori, votul publicului pentru setul DJ-ului (înainte de set, cu golden ticket la artiștii parteneri BP) și concluzii scrise de un LLM local.
+Analiză anonimă a mulțimii la festivaluri: camere care numără oamenii pe zone (fără fețe, fără identificare, fără imagini stocate), un dashboard live pentru organizatori, votul publicului pentru setul DJ-ului (înainte de set; DJ-ul vede clasamentul) și concluzii scrise de un LLM local.
 
 Tema: **Live & Festivals**.
 
@@ -18,7 +18,7 @@ Fiecare pornește singur serverul paginilor (și serverul AI, dacă există `ai\
 
 **Cheia Claude:** dublu-click pe `start\cheie-claude.bat`, lipești cheia în Notepad după `ANTHROPIC_API_KEY=`, salvezi. Fișierul `ai\.env` nu se urcă pe GitHub. Pentru demo-ul în fața juriului, schimbă `QUP_CONCLUZII_MODEL` în `claude-opus-5-5`.
 
-**Demo-ul, pe scurt:** Slide-uri → 1 Camere: simulare și măsuri → 2 Camere: video real → 3 Panoul organizatorului → 4 Vot pentru DJ (golden ticket la partenerii BP).
+**Demo-ul, pe scurt:** Slide-uri → 1 Camere: simulare și măsuri → 2 Camere: video real → 3 Panoul organizatorului → 4 Vot pentru DJ (înainte de set).
 
 ## Pornire rapidă (2 minute)
 
@@ -46,7 +46,7 @@ npm run server            # sau: node server/server.mjs   (portul 5173; oprește
 ```
 
 - Laptopul și telefoanele în aceeași rețea (cel mai sigur: hotspotul unui telefon). Serverul tipărește adresa pentru telefoane, de ex. `http://192.168.x.x:5173`.
-- Pe laptop: `/artist.html` (panoul DJ-ului: lista de 10–20 piese, votul, golden ticket la partenerii BP), `/scena.html` (clasamentul pe proiector; codul QR duce telefoanele la adresa din rețea), `/panou.html` (Selly), `/slides.html`.
+- Pe laptop: `/artist.html` (panoul DJ-ului: lista de 10–20 piese, votul, clasamentul), `/scena.html` (clasamentul pe proiector; codul QR duce telefoanele la adresa din rețea), `/panou.html` (Selly), `/slides.html`.
 - Pe telefoane: scanează codul de pe scenă; pentru aprobare, `/aprobare.html`.
 - Comenzile (votul, agentul) merg fără cheie de pe laptop; de pe alt aparat cer cheia tipărită la pornire.
 - Altă adresă în QR: `QUP_ADRESA=http://IP:5173`. Alt port: `PORT=5174`.

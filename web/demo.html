@@ -84,7 +84,7 @@
 
     <section class="ad-card">
       <h2><span class="step">2</span>Curăță demo-ul</h2>
-      <p class="lead">Șterge votul pentru DJ (lista de piese și voturile), golden ticket-ul, propunerile și deciziile agentului, cozile și energia. Panoul lui Selly deschis în acest browser o ia de la capăt (seed 42).</p>
+      <p class="lead">Șterge votul pentru DJ (lista de piese și voturile), propunerile și deciziile agentului, cozile și energia. Panoul lui Selly deschis în acest browser o ia de la capăt (seed 42).</p>
       <div class="danger-row"><button class="reset" id="reset">Resetează tot demo-ul</button><span id="resetMsg" role="status"></span></div>
     </section>
 
@@ -95,7 +95,7 @@
         <a href="index.html?t=23:07" target="qup-demo"><b>Demo 1 · Camerele</b><small>simularea, direct la 23:07</small></a>
         <a href="video.html" target="qup-demo"><b>Demo 2 · Video real</b><small>doar pe laptop, cu analiza pornită</small></a>
         <a href="scena.html?z=sala" target="qup-scena"><b>Clasamentul pe ecran</b><small>codul QR pentru vot și clasamentul live</small></a>
-        <a href="artist.html" target="qup-artist"><b>Panoul DJ-ului</b><small>lista de piese, votul, golden ticket</small></a>
+        <a href="artist.html" target="qup-artist"><b>Panoul DJ-ului</b><small>lista de piese, votul, clasamentul</small></a>
         <a href="encore.html" target="qup-vot"><b>Votul publicului</b><small>ce vede publicul pe telefon</small></a>
         <a href="echipa.html" target="qup-echipa"><b>Echipa artistului</b><small>raportul după concert</small></a>
         <a href="panou.html" target="qup-panou"><b>Panoul lui Selly</b><small>agentul și cozile</small></a>
@@ -115,8 +115,7 @@
         <li>În panoul DJ-ului: pune 10–20 de piese și deschide votul înainte de demo, ca jurații să găsească votul deschis când scanează.</li>
         <li>Analiza video: pe laptop pornește scurtătura „Crowd Analytics - Analiza video” și deschide <b>localhost:5173/video.html</b>; online pagina nu are imagine.</li>
         <li>Slide-ul 3 deschide simularea (direct la 23:07), slide-ul 4 analiza video, slide-ul 5 are codul QR pentru aprobare, slide-ul 6 deschide clasamentul pe ecran. Toate se deschid în același tab de demo.</li>
-        <li>Golden ticket-ul apare doar la artiștii parteneri BP: pentru demo, alege în panoul DJ-ului un artist partener.</li>
-        <li>Puțini jurați? În panoul DJ-ului se pot simula voturi; golden ticket-ul se trage doar dintre voturile reale de pe telefoane.</li>
+        <li>Puțini jurați? În panoul DJ-ului se pot simula voturi.</li>
       </ol>
     </section>
   </main>
@@ -161,8 +160,7 @@
         const r = await link.createLink().results();
         const ph = link.phaseOf(r.state);
         const NAMES_PH = { gol: 'niciun vot', pregatit: 'lista e gata, votul nu e deschis', vot: 'vot deschis', inchis: 'vot închis', dezvaluit: 'setul a început' };
-        const gt = r.state?.golden || r.state?.lucky;
-        out.push(row(ph === 'gol' ? 'ok' : 'warn', 'Votul pentru DJ', `${NAMES_PH[ph] || esc(ph)}${r.total ? ` · ${r.total} voturi` : ''}${gt?.code ? ` · golden ticket ${esc(gt.code)}` : ''}${ph === 'gol' ? '' : ' · resetează înainte de pitch'}`));
+        out.push(row(ph === 'gol' ? 'ok' : 'warn', 'Votul pentru DJ', `${NAMES_PH[ph] || esc(ph)}${r.total ? ` · ${r.total} voturi` : ''}${ph === 'gol' ? '' : ' · resetează înainte de pitch'}`));
       } catch { out.push(row('bad', 'Votul pentru DJ', 'nu pot citi starea')); }
       try {
         const a = (await api.agentGet()).snap;
@@ -176,14 +174,14 @@
     $('key').onkeydown = (e) => { if (e.key === 'Enter') $('saveKey').click(); };
     $('recheck').onclick = check;
     // Fără server și fără Supabase: totul stă în acest browser, deci ștergem de aici.
-    // Toate cheile „qup-…” (votul, golden ticket, agentul, cozile, energia), în afară de cheia de admin.
+    // Toate cheile „qup-…” (votul, agentul, cozile, energia), în afară de cheia de admin.
     function resetLocal() {
       Object.keys(localStorage).filter((k) => k.startsWith('qup-') && k !== 'qup-admin-key').forEach((k) => localStorage.removeItem(k));
       try { const bc = new BroadcastChannel('qup-encore'); bc.postMessage('x'); bc.close(); } catch { }
       return { ok: true };
     }
     $('reset').onclick = async () => {
-      if (!confirm('Ștergi votul pentru DJ, golden ticket-ul, agentul, cozile și energia? Nu se poate anula.')) return;
+      if (!confirm('Ștergi votul pentru DJ, agentul, cozile și energia? Nu se poate anula.')) return;
       $('reset').disabled = true; $('resetMsg').textContent = 'Resetez…';
       try {
         const r = api ? await api.resetDemo() : resetLocal();

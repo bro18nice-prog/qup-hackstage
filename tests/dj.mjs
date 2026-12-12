@@ -1,22 +1,26 @@
-// Votul pentru DJ + golden ticket: logica din link.js și o rundă cap-coadă pe serverul local.
+// Votul pentru DJ (fără premiu, fără tragere la sorți): logica din link.js și o rundă cap-coadă pe serverul local.
 // Rulat din smoke.mjs (npm test) sau singur: node tests/dj.mjs
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ranked, percents, tally, drawLucky } from '../web/js/encore/link.js';
+import * as LINK from '../web/js/encore/link.js';
 import { ARTISTS } from '../web/js/config.js';
 import { readFileSync } from 'node:fs';
 import { MODE, FORCED_LOCAL } from '../web/js/encore/backend.js';
 
-// ---------- configurația: 10–20 piese, cel puțin un partener și unul fără ----------
+const { ranked, percents, tally } = LINK;
+// Premiul de la vot (un votant tras la întâmplare) a fost scos de tot. Cuvintele lui, scrise așa ca să nu apară în căutări:
+const PREMIU = /g[o]lden|l[u]cky|norocos/i;
+
+// ---------- configurația: 10–20 piese, fără comutatorul de artist partener ----------
 for (const a of ARTISTS) {
   assert.ok(a.songs.length >= 10 && a.songs.length <= 20, `${a.name}: între 10 și 20 de piese (are ${a.songs.length})`);
   assert.equal(new Set(a.songs).size, a.songs.length, `${a.name}: fără piese dublate`);
-  assert.equal(typeof a.partener, 'boolean', `${a.name}: comutatorul partener e true/false`);
+  assert.ok(!('partener' in a), `${a.name}: fără comutatorul partener`);
 }
-assert.ok(ARTISTS.some((a) => a.partener) && ARTISTS.some((a) => !a.partener), 'cel puțin un partener și unul fără');
+assert.deepEqual(Object.keys(LINK).filter((k) => /draw|noroc|l[u]cky/i.test(k)), [], 'link.js nu mai trage pe nimeni la sorți');
 
-// ---------- clasament, procente, tragere ----------
+// ---------- clasament, procente ----------
 const st = { id: 'r1', options: ['X', 'Y', 'Z'] };
 assert.deepEqual(ranked({ X: 2, Y: 5, Z: 2 }, st).map((r) => r[0]), ['Y', 'X', 'Z'], 'la egalitate rămâne ordinea DJ-ului');
 const p = percents([['A', 1], ['B', 1], ['C', 1]], 3);
@@ -26,10 +30,8 @@ const votes = [
   { round: 'r1', option: 'Y', device: 'sim-1', sim: true }, { round: 'r1', option: 'Y', device: 'sim-2', sim: true },
 ];
 assert.equal(tally(st, votes).total, 5);
-for (let i = 0; i < 20; i++) assert.notEqual(drawLucky(st, votes).device.slice(0, 3), 'sim', 'voturile simulate nu intră la golden ticket');
-assert.equal(drawLucky(st, votes, () => 0).device, 'tel-1', 'de preferat dintre cei care au ales primul loc');
-assert.equal(drawLucky(st, votes.filter((v) => v.sim)), null, 'fără voturi reale, nu se trage nimeni');
-console.log('DJ: logica de clasament și golden ticket e în regulă.');
+assert.deepEqual(tally(st, votes).counts, { X: 1, Y: 4, Z: 0 });
+console.log('DJ: logica de clasament e în regulă.');
 
 // ---------- paginile: fără scris sub 14px pe telefon și pe scenă; telefonul fără cod nu arată butoane ----------
 assert.equal(FORCED_LOCAL, false, 'fără ?mod=local, modul se alege singur');
@@ -41,6 +43,13 @@ for (const f of ['encore.html', 'scena.html']) {
 }
 const ph = readFileSync(new URL('../web/encore.html', import.meta.url), 'utf8');
 assert.match(ph, /needScan\(\)/, 'telefonul are ecranul „Scanează codul QR”');
+// Nicio urmă a premiului în paginile votului, în serverul local și în SQL (acolo doar ștergerea funcției vechi).
+for (const f of ['web/encore.html', 'web/scena.html', 'web/artist.html', 'web/echipa.html', 'web/demo.html', 'web/start.html', 'web/slides.html', 'web/js/encore/link.js', 'web/js/config.js', 'server/server.mjs', 'shared/contract.md']) {
+  const txt = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.equal(txt.match(PREMIU)?.[0], undefined, `${f}: fără premiul de la vot`);
+}
+const sql = readFileSync(new URL('../supabase/qup.sql', import.meta.url), 'utf8').split('\n').filter((l) => PREMIU.test(l));
+assert.ok(sql.every((l) => /^drop function if exists /.test(l)), 'qup.sql: doar ștergerea funcției vechi');
 const css = readFileSync(new URL('../web/css/encore.css', import.meta.url), 'utf8');
 for (const sel of ['.ph-top', '.opt small', '.ph-foot', '.lights-hint']) {
   const m = css.match(new RegExp(sel.replace('.', '\\.') + '\\s*\\{[^}]*font-size:\\s*(\\d+)px'));
@@ -55,9 +64,10 @@ console.log('DJ: paginile (14px, ecranul fără cod) sunt în regulă.');
   globalThis.window = { addEventListener() {} };
   const BC = globalThis.BroadcastChannel; globalThis.BroadcastChannel = undefined; // altfel canalul ține testul pornit
   const { createLocal } = await import('../web/js/encore/link.js');
-  for (const art of [ARTISTS.find((x) => x.partener), ARTISTS.find((x) => !x.partener)]) {
+  for (const art of ARTISTS.slice(0, 2)) {
     const L = createLocal();
-    assert.equal((await L.admin('pregateste', { artist: art.name, artistId: art.id, partener: art.partener, options: art.songs })).ok, true);
+    assert.equal((await L.admin('pregateste', { artist: art.name, artistId: art.id, partener: true, options: art.songs })).ok, true);
+    assert.ok(!('partener' in (await L.state())), 'local: runda nu mai ține minte „partener”');
     const id = (await L.state()).id;
     const v = (device, option) => L.submit({ voteId: device + option, round: id, option, device, castAt: Date.now() });
     assert.equal((await v('t0', art.songs[0])).ok, false, 'local: înainte de deschidere, refuzat');
@@ -69,9 +79,9 @@ console.log('DJ: paginile (14px, ecranul fără cod) sunt în regulă.');
     const r = await L.results();
     assert.equal(r.total, 32);
     assert.equal(r.winner, ranked(r.counts, r.state)[0][0]);
-    const me = await Promise.all(['t1', 't2'].map((d) => L.luckyMe(d)));
-    if (art.partener) assert.equal(me.filter((m) => m.ok).length, 1, 'local: partener → exact un golden ticket');
-    else { assert.ok(!r.state.lucky && me.every((m) => !m.ok), 'local: fără partener → niciun golden ticket'); assert.equal((await L.admin('norocos')).ok, false); }
+    assert.deepEqual(Object.keys(r.state).sort(), ['artist', 'artistId', 'endsAt', 'id', 'kind', 'options', 'phase', 'startedAt'], 'local: la start nu se adaugă niciun cod');
+    assert.ok(Object.keys(L).every((k) => !PREMIU.test(k)), 'local: telefonul nu mai are pe cine întreba „eu sunt?”');
+    assert.equal((await L.admin('norocos')).ok, false, 'local: comanda veche de tragere e necunoscută');
     await L.admin('reset');
   }
   delete globalThis.window; globalThis.BroadcastChannel = BC;
@@ -93,8 +103,9 @@ try {
   const vote = (round, option, device) => post('/api/vote', { voteId: device + '-' + option + '-' + round, round, option, device, ticket: bilet, castAt: Date.now() });
 
   async function round(artist) {
-    assert.equal((await admin('pregateste', { artist: artist.name, artistId: artist.id, partener: artist.partener, options: ['Unu'] })).ok, false, 'o singură piesă e refuzată');
-    const r = await admin('pregateste', { artist: artist.name, artistId: artist.id, partener: artist.partener, options: artist.songs });
+    assert.equal((await admin('pregateste', { artist: artist.name, artistId: artist.id, options: ['Unu'] })).ok, false, 'o singură piesă e refuzată');
+    const r = await admin('pregateste', { artist: artist.name, artistId: artist.id, partener: true, options: artist.songs });
+    assert.ok(!('partener' in r.state), 'serverul nu mai ține minte „partener”');
     assert.ok(r.ok && r.state.phase === 'pregatit' && r.state.options.length === artist.songs.length);
     const id = r.state.id;
     assert.equal((await vote(id, artist.songs[0], 'tel-0')).ok, false, 'înainte de deschidere, votul e refuzat');
@@ -113,20 +124,15 @@ try {
     return { res, id };
   }
 
-  const partner = ARTISTS.find((a) => a.partener), other = ARTISTS.find((a) => !a.partener);
-  const a = await round(partner);
-  assert.ok(a.res.state.lucky?.code, 'la partener se trage singur golden ticket-ul');
-  const mine = await Promise.all(['tel-1', 'tel-2', 'tel-3'].map((d) => post('/api/norocos', { device: d })));
-  assert.equal(mine.filter((m) => m.ok).length, 1, 'exact un telefon primește codul');
-  assert.equal(mine.find((m) => m.ok).code, a.res.state.lucky.code);
-  assert.ok((await admin('norocos')).ok, 'se poate trage din nou');
-
-  const b = await round(other);
-  assert.equal(b.res.state.lucky, undefined, 'fără partener: niciun golden ticket');
-  assert.equal((await admin('norocos')).ok, false, 'fără partener: tragerea e refuzată');
-  assert.equal((await post('/api/norocos', { device: 'tel-1' })).ok, false);
+  for (const artist of ARTISTS.slice(0, 2)) {
+    const { res } = await round(artist);
+    assert.deepEqual(Object.keys(res.state).sort(), ['artist', 'artistId', 'endsAt', 'id', 'kind', 'options', 'phase', 'startedAt'], 'la start nu se trage niciun cod');
+    assert.equal((await admin('norocos')).ok, false, 'comanda veche de tragere e necunoscută');
+    const old = await fetch(base + '/api/norocos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: 'tel-1' }) });
+    assert.equal(old.status, 404, 'adresa veche „eu sunt?” nu mai există');
+  }
   assert.ok((await admin('reset')).ok);
-  console.log(`DJ: rundă pe server cu ${partner.name} (golden ticket) și ${other.name} (fără), în regulă.`);
+  console.log(`DJ: rundă pe server cu ${ARTISTS[0].name} și ${ARTISTS[1].name}, fără premiu și fără tragere, în regulă.`);
 } finally {
   const gone = new Promise((ok) => srv.once('exit', ok));
   srv.kill();

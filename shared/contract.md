@@ -34,8 +34,7 @@ Orele sunt milisecunde, după ceasul serverului. `revealAt` = momentul în care 
 | `POST /api/evenimente` | `[eveniment, …]` | `{ ok }` (ultimele 20.000 în memorie) |
 | `GET /api/energie` | — | `{ evenimente }`: energia din ultimele 10 minute (energometrul poate fi pe alt laptop) |
 | `PUT` / `GET /api/cozi` | instantaneul cozilor (PUT doar de pe laptop) | `{ snap }` pentru `zona.html` pe alte aparate |
-| `GET /api/admin/verifica` · `POST /api/admin/reset-demo` | cheia de admin (sau de pe laptop) | `{ ok }`; resetarea șterge runda, voturile, lucky, agentul, deciziile, cozile și energia (în Supabase: `qup_admin_check`, `qup_reset_demo`) |
-| `POST /api/norocos` | `{ device }` | `{ ok, code }` doar pentru telefonul ales ca lucky winner (în Supabase: `qup_lucky_me`) |
+| `GET /api/admin/verifica` · `POST /api/admin/reset-demo` | cheia de admin (sau de pe laptop) | `{ ok }`; resetarea șterge runda, voturile, agentul, deciziile, cozile și energia (în Supabase: `qup_admin_check`, `qup_reset_demo`) |
 | `GET /api/panou/acum`, `/artisti`, `/tarabe` | — | nefolosite: panoul calculează singur |
 | `POST /api/intreaba` | — | nefolosit: „Întreabă” merge prin serverul din `ai/` (port 8787) |
 

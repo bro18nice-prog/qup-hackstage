@@ -1,6 +1,5 @@
 // Legătura dintre telefoane, ecranul de scenă și panoul DJ-ului (votul pentru DJ, înainte de set).
 // Runda: DJ-ul pune 10–20 piese (pregatit) → deschide votul (vot) → începe setul și închide votul (inchis).
-// Golden ticket: doar la artiștii parteneri (state.partener); un votant de pe telefon, tras la întâmplare.
 // Mod local (fără server): stare în localStorage + BroadcastChannel între taburi.
 // Mod server: adresele din contract (shared/contract.md). Același API în ambele moduri.
 import { ENCORE } from './settings.js';
@@ -47,15 +46,6 @@ export function percents(rows, total) {
   return pct;
 }
 
-// Cine primește golden ticket-ul: un vot real (nu simulat), de preferat dintre cei care au ales piesa de pe primul loc.
-export function drawLucky(state, votes, rnd = Math.random) {
-  const real = votes.filter((v) => v.round === state.id && !v.sim);
-  if (!real.length) return null;
-  const win = ranked(tally(state, real).counts, state)[0]?.[0];
-  const pool = real.some((v) => v.option === win) ? real.filter((v) => v.option === win) : real;
-  return pool[Math.floor(rnd() * pool.length)];
-}
-
 export const MIN_SONGS = 2, MAX_SONGS = 20;
 
 export function tally(state, votes) {
@@ -88,7 +78,6 @@ export function createLocal() {
     on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async serverNow() { return Date.now(); },
     async ticket() { const s = read(STATE_KEY, null); return s ? { round: s.id, local: true } : null; },
-    async luckyMe(device) { const l = read(STATE_KEY, null)?.lucky; return l && l.device === device ? { ok: true, code: l.code } : { ok: false }; },
     // Primește un vot din coada telefonului. Același voteId nu se numără de două ori.
     async submit(v) {
       const state = read(STATE_KEY, null);
@@ -108,7 +97,7 @@ export function createLocal() {
       if (action === 'pregateste') {
         const opts = [...new Set((p.options || []).map((o) => String(o).trim().slice(0, 80)).filter(Boolean))];
         if (opts.length < MIN_SONGS || opts.length > MAX_SONGS) return { ok: false, error: `Alege între ${MIN_SONGS} și ${MAX_SONGS} piese.` };
-        s = { id: uuid(), kind: 'dj', artist: p.artist || '', artistId: p.artistId || '', partener: !!p.partener, options: opts, phase: 'pregatit' };
+        s = { id: uuid(), kind: 'dj', artist: p.artist || '', artistId: p.artistId || '', options: opts, phase: 'pregatit' };
       } else if (!s) {
         return { ok: false, error: 'Nu e nicio rundă pregătită.' };
       } else if (action === 'porneste') {
@@ -117,14 +106,6 @@ export function createLocal() {
       } else if (action === 'opreste') {
         if (s.phase !== 'vot') return { ok: false, error: 'Votul nu e deschis.' };
         s = { ...s, phase: 'inchis', endsAt: now };
-        // Setul începe: la partener se trage singur golden ticket-ul (dacă a votat cineva de pe telefon).
-        if (s.partener) { const pick = drawLucky(s, Object.values(read(VOTES_KEY, {}))); if (pick) s.lucky = { code: String(1000 + Math.floor(Math.random() * 9000)), at: now, device: pick.device }; }
-      } else if (action === 'norocos') {
-        if (!s.partener) return { ok: false, error: 'Golden ticket doar la artiștii parteneri.' };
-        if (s.phase !== 'inchis') return { ok: false, error: 'Golden ticket-ul se trage după ce începe setul.' };
-        const pick = drawLucky(s, Object.values(read(VOTES_KEY, {})));
-        if (!pick) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
-        s = { ...s, lucky: { code: String(1000 + Math.floor(Math.random() * 9000)), at: now, device: pick.device } };
       } else if (action === 'reset') {
         localStorage.removeItem(STATE_KEY); localStorage.removeItem(VOTES_KEY); changed();
         return { ok: true };
@@ -187,7 +168,6 @@ function createRemote(base, live) {
       const p = new URLSearchParams(location.search);
       return post('/api/ticket', { zona: p.get('z') || 'sala', cod: p.get('c') || '' });
     },
-    async luckyMe(device) { return post('/api/norocos', { device }); },
     async submit(v) {
       try { const r = await post('/api/vote', v); return r.ok ? { ok: true } : { ok: false, final: true, error: r.error || 'Vot respins.' }; }
       catch { return { ok: false, final: false, error: 'Fără semnal' }; }
@@ -223,7 +203,6 @@ function createSupabase(live) {
       const p = new URLSearchParams(location.search);
       return rpc('qup_ticket', { p_zona: p.get('z') || 'sala', p_cod: p.get('c') || '' });
     },
-    async luckyMe(device) { return rpc('qup_lucky_me', { p_device: device }); },
     async submit(v) {
       try { const r = await rpc('qup_vote', { p_vot: v }); return r.ok ? { ok: true } : { ok: false, final: true, error: r.error || 'Vot respins.' }; }
       catch { return { ok: false, final: false, error: 'Fără semnal' }; }
