@@ -40,11 +40,13 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 | Supabase | gratuit | Baza de date pentru votul de pe telefoane pentru DJ, agent și cozi (`supabase/qup.sql`, `supabase/schema.sql`). Fără date personale: doar piesa aleasă și un cod aleator al telefonului. |
 | Vercel | gratuit | Găzduirea paginilor din `web/` (adresa publică pentru telefoanele juraților) |
 | GitHub | — | Codul echipei |
+| Open-Meteo (open-meteo.com) | gratuit, fără cheie API | Vremea reală de la Beach, Please! 2026 (Costinești, 8–12 iulie) în panoul lui Shelly: `archive-api` (ERA5) și `historical-forecast-api` (pentru UV). |
 
 ## Seturi de date
 
-- Simularea folosește date generate (fictive). Nu se folosesc date personale reale.
+- Simularea folosește date generate (fictive), în afară de vreme (mai jos). Nu se folosesc date personale reale.
 - Video pentru demo-ul de detecție (`python/cameras.json`, 3 clipuri cu mulțimi): de pe **Pexels** (pexels.com), sub licența Pexels (folosire gratuită, fără atribuire obligatorie). Nu sunt filmați participanți la eveniment. Clipurile nu sunt în repo.
+- Vremea de la Beach, Please! 2026 (Costinești, 8–12 iulie): date reale de la Open-Meteo.com, licență **CC BY 4.0**, atribuire „Weather data by Open-Meteo.com”. Copie salvată în `web/data/vreme-bp-2026.json`, ca demo-ul să meargă fără rețea. Alertele de vreme vin din reguli scrise în `web/js/panou/vreme.js`, nu din AI.
 - Artiștii și piesele din demo sunt fictive.
 
 ## Cod scris înainte de eveniment
