@@ -278,6 +278,7 @@ def serve_pages(port=5174):
 
         def end_headers(self):
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
             super().end_headers()
 
     root = os.path.abspath(os.path.join(HERE, "..", "web"))

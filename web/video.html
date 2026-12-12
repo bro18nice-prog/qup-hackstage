@@ -119,18 +119,29 @@
     }
 
     // Cât timp camera nu trimite (fișierul lipsește: 404), întrebăm mai rar, ca să nu umplem consola.
+    const BASES = ['', 'http://localhost:5174/'];
+    let base = '';
     async function poll() {
       let ok = false;
       try {
-        const res = await fetch(SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
+        // Datele vin de la serverul paginii sau, dacă lipsesc aici, direct de la analiză (portul 5174).
+        let data = null;
+        for (const b of [base, ...BASES.filter((x) => x !== base)]) {
+          try {
+            const res = await fetch(b + SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) continue;
+            data = await res.json();
+            base = b;
+            break;
+          } catch {}
+        }
+        if (!data) throw new Error();
         const age = Date.now() / 1000 - (data.timestamp || 0);
         if (age > 30) throw new Error();
         last = data;
         $('help').hidden = true;
         $('rec').hidden = false;
-        $('frame').src = 'data/live_frame.jpg?t=' + Date.now();
+        $('frame').src = base + 'data/live_frame.jpg?t=' + Date.now();
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
         $('source').textContent = data.source || '';
