@@ -1,4 +1,4 @@
-// Meniul „Ecrane”: un buton mic în colț, pe toate paginile, ca să treci repede dintr-un ecran în altul la demo.
+// Meniul „Ecrane”: un buton în colț, pe toate paginile, ca să treci repede dintr-un ecran în altul la demo.
 const SCREENS = [
   ['Pitch', [
     ['demo.html', 'Înainte de pitch · verifică și resetează'],
@@ -30,36 +30,62 @@ const SCREENS = [
 // Pe paginile pentru public (<body data-public>: telefonul de vot, aprobarea, cozile) meniul nu apare deloc.
 const PUBLIC = document.body.hasAttribute('data-public');
 const here = location.pathname.split('/').pop() || 'index.html';
+// Stilul meniului: pastilă de sticlă închisă, neutră, ca să meargă și pe paginile negre (BP), și pe cele luminoase (Delfi).
+const css = document.createElement('style');
+css.textContent = `
+.qnav{position:fixed;left:16px;bottom:16px;z-index:9999;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.qnav .qnav-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-size:15px;font-weight:600;line-height:1;color:#f4f4f2;background:rgba(18,18,20,.82);
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px -6px rgba(0,0,0,.45);
+  transition:background-color .15s cubic-bezier(.23,1,.32,1),transform .15s cubic-bezier(.23,1,.32,1);touch-action:manipulation}
+.qnav .qnav-btn svg{flex:none}
+.qnav .qnav-btn:active:not(:disabled){transform:scale(.97)}
+.qnav .qnav-btn[aria-expanded="true"]{background:rgba(40,40,44,.92)}
+.qnav .qnav-btn:focus-visible,.qnav .qnav-panel a:focus-visible{outline:3px solid #7aa2ff;outline-offset:2px}
+@media (hover:hover){.qnav .qnav-btn:hover:not(:disabled){background:rgba(40,40,44,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px -6px rgba(0,0,0,.45)}.qnav .qnav-panel a:hover{background:rgba(255,255,255,.08)}}
+.qnav .qnav-panel{position:absolute;left:0;bottom:56px;width:min(300px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;
+  padding:8px;border-radius:20px;background:#121214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 16px 40px -12px rgba(0,0,0,.6);
+  scrollbar-width:thin;scrollbar-color:#3a3a3e transparent}
+.qnav .qnav-g{margin:12px 12px 4px;font-size:14px;font-weight:600;color:#a1a1a8}
+.qnav .qnav-g:first-child{margin-top:4px}
+.qnav .qnav-panel a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 12px;border-radius:12px;
+  font-size:16px;line-height:1.3;text-decoration:none;color:#f4f4f2;transition:background-color .15s cubic-bezier(.23,1,.32,1)}
+.qnav .qnav-panel a[aria-current="page"]{background:rgba(255,255,255,.1);font-weight:600}
+.qnav .qnav-panel a[aria-current="page"]::after{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#f4f4f2}
+@media (prefers-reduced-motion:reduce){.qnav *{transition:none!important}.qnav .qnav-btn:active{transform:none}}`;
 const wrap = document.createElement('div');
-wrap.setAttribute('style', 'position:fixed;left:16px;bottom:16px;z-index:9999;font-family:Inter,system-ui,sans-serif');
+wrap.className = 'qnav';
 const btn = document.createElement('button');
 btn.type = 'button';
-// Iconiță desenată (trei linii), nu caracterul ☰; pe telefon rămâne doar iconița, ca butonul să acopere cât mai puțin.
-btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="flex:none"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="qup-nav-t">Ecrane</span>';
-btn.setAttribute('aria-label', 'Ecrane');
+btn.className = 'qnav-btn';
 btn.setAttribute('aria-expanded', 'false');
-btn.setAttribute('style', 'display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;background:#141d36;color:#e8ecff;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:10px 16px;font:500 15px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)');
-const css = document.createElement('style');
-css.textContent = '@media (max-width: 700px) { .qup-nav-t { display: none; } .qup-nav-b { padding: 0 !important; width: 48px; height: 48px; } .qup-nav-sp { height: 72px; } }';
-btn.className = 'qup-nav-b';
+btn.setAttribute('aria-controls', 'qnav-panel');
+btn.setAttribute('aria-label', 'Ecrane');
+// Pe telefon rămâne doar iconița, ca butonul să acopere cât mai puțin.
+btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="qnav-t">Ecrane</span>';
+css.textContent += '@media (max-width:700px){.qnav .qnav-t{display:none}.qnav .qnav-btn{padding:0;width:48px;height:48px;justify-content:center}.qnav-sp{height:72px}}';
 const panel = document.createElement('nav');
 panel.hidden = true;
+panel.id = 'qnav-panel';
+panel.className = 'qnav-panel';
 panel.setAttribute('aria-label', 'Ecrane');
-panel.setAttribute('style', 'position:absolute;left:0;bottom:52px;width:270px;max-height:70vh;overflow:auto;background:#0f1629;border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)');
 panel.innerHTML = SCREENS.map(([group, items]) => `
-  <div style="font-size:14px;color:#8b95b8;text-transform:uppercase;letter-spacing:.06em;margin:8px 6px 4px">${group}</div>
-  ${items.map(([href, label]) => `<a href="${href}" style="display:block;padding:9px 10px;border-radius:8px;font-size:15px;text-decoration:none;color:${href === here ? '#a78bfa' : '#e8ecff'};background:${href === here ? 'rgba(167,139,250,.14)' : 'transparent'}">${label}</a>`).join('')}`).join('');
-btn.addEventListener('click', () => {
-  panel.hidden = !panel.hidden;
-  btn.setAttribute('aria-expanded', String(!panel.hidden));
-});
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+  <div class="qnav-g">${group}</div>
+  ${items.map(([href, label]) => `<a href="${href}"${href === here ? ' aria-current="page"' : ''}>${label}</a>`).join('')}`).join('');
+const setOpen = (open) => {
+  panel.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+  if (open) panel.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+};
+btn.addEventListener('click', () => setOpen(panel.hidden));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); } });
+document.addEventListener('pointerdown', (e) => { if (!panel.hidden && !wrap.contains(e.target)) setOpen(false); });
 wrap.append(panel, btn);
 if (!PUBLIC) {
   document.head.appendChild(css);
   document.body.appendChild(wrap);
   // Pe telefon: un spațiu gol la capătul paginii, ca butonul fix să nu acopere ultimul rând de conținut.
-  if (!document.body.hasAttribute('data-kiosk')) { const sp = document.createElement('div'); sp.className = 'qup-nav-sp'; sp.setAttribute('aria-hidden', 'true'); document.body.appendChild(sp); }
+  if (!document.body.hasAttribute('data-kiosk')) { const sp = document.createElement('div'); sp.className = 'qnav-sp'; sp.setAttribute('aria-hidden', 'true'); document.body.appendChild(sp); }
 }
 
 // Pe ecranele de proiector (<body data-kiosk>): butonul apare doar cât miști mouse-ul, apoi dispare după 3 s.
