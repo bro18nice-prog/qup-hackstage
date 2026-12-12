@@ -66,7 +66,7 @@
 
     /* Carduri și titluri */
     body.delfi .ad-card { padding: 24px; gap: 16px; }
-    body.delfi .ad-card h2, body.delfi .ans-t { margin: 0; font-size: var(--t-h); font-weight: 600; color: var(--n-ink); letter-spacing: -.015em; line-height: 1.25; }
+    body.delfi .ad-card h2, body.delfi .ans-t { margin: 0; font-size: 22px; font-weight: 600; color: var(--n-ink); letter-spacing: -.015em; line-height: 1.25; }
     body.delfi .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     body.delfi .note { margin: 0; font-size: var(--t-meta); color: var(--text-2); line-height: 1.5; max-width: 75ch; }
     body.delfi .badge { font-size: var(--t-meta); font-weight: 600; letter-spacing: .02em; padding: 4px 10px; }
@@ -255,16 +255,19 @@
         <span class="lat-g">Acum</span>
         <button class="lat-b" data-sec="agentBox">Propunerile agentului</button>
         <button class="lat-b" data-sec="secCifre">Festivalul azi</button>
+        <span class="lat-g">Sala</span>
         <button class="lat-b" data-sec="zoneCard">Echilibrul zonelor</button>
         <button class="lat-b" data-sec="secCozi">Cozi</button>
         <button class="lat-b" data-sec="secEnergie">Energia sălii</button>
         <button class="lat-b" data-sec="secHarta">Harta</button>
+        <span class="lat-g">Seara</span>
         <button class="lat-b" data-sec="secIst">Istoricul deciziilor</button>
         <button class="lat-b" data-sec="secBani">Bani pe zone</button>
+        <button class="lat-b" data-sec="secSpons">Sponsori</button>
+        <span class="lat-g">Siguranță</span>
         <button class="lat-b" data-sec="secSig">Siguranță</button>
         <button class="lat-b" data-sec="secVreme">Vremea</button>
         <button class="lat-b" data-sec="secTrans">Transport și parcări</button>
-        <button class="lat-b" data-sec="secSpons">Sponsori</button>
         <span class="lat-g">Alte ecrane</span>
         <button class="lat-b" data-act="tab" data-tab="tarabe">Tarabe</button>
         <button class="lat-b" data-act="tab" data-tab="artisti">Artiști</button>
@@ -620,15 +623,23 @@
       el.scrollIntoView({ behavior: REDUS() ? 'auto' : 'smooth', block: 'start' });
       el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true });
     });
-    if ('IntersectionObserver' in window) {
-      const vazute = new Map();
-      const io = new IntersectionObserver((xs) => {
-        xs.forEach((x) => vazute.set(x.target.id, x.isIntersecting ? x.boundingClientRect.top : null));
-        const sus = [...vazute].filter(([, t]) => t != null).sort((a, b) => a[1] - b[1])[0]?.[0];
-        document.querySelectorAll('.lat-b[data-sec]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.sec === sus && tab === 'acum'));
-      }, { rootMargin: '-20% 0px -55% 0px' });
-      document.querySelectorAll('.lat-b[data-sec]').forEach((b) => $(b.dataset.sec) && io.observe($(b.dataset.sec)));
-    }
+    // Secțiunea curentă = cea mai de jos al cărei capăt de sus a trecut de o treime din ecran (calculat la derulare, un cadru o dată).
+    const navB = [...document.querySelectorAll('.lat-b[data-sec]')];
+    let navRq = 0, navAles = null;
+    navB.forEach((b) => b.addEventListener('click', () => { navAles = b.dataset.sec; }));
+    for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, (e) => { if (ev !== 'keydown' || !e.target.closest?.('.lat-b')) navAles = null; }, { passive: true });
+    const marcheaza = () => {
+      navRq = 0;
+      let cur = null, best = -Infinity;
+      for (const b of navB) { const el = $(b.dataset.sec); if (!el || !el.offsetParent) continue; const t = el.getBoundingClientRect().top; if (t <= innerHeight / 4 && t > best) { best = t; cur = b.dataset.sec; } }
+      if (!cur && navB[0]) cur = navB[0].dataset.sec;
+      // După un clic în meniu rămâne marcată secțiunea aleasă (și la capătul paginii, unde nu mai poate urca),
+      // până derulezi tu cu rotița, degetul sau tastatura.
+      if (navAles && $(navAles)?.offsetParent) cur = navAles;
+      navB.forEach((b) => b.toggleAttribute('aria-current', b.dataset.sec === cur && tab === 'acum'));
+    };
+    addEventListener('scroll', () => { if (!navRq) navRq = requestAnimationFrame(marcheaza); }, { passive: true });
+    marcheaza();
 
     // File: clic sau săgeți stânga/dreapta, Home/End; doar fila activă e în ordinea Tab.
     const tabs = [...document.querySelectorAll('[role=tab]')];

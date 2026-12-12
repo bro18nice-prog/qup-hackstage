@@ -206,27 +206,30 @@
     /* Bara din stânga (ca în Delfi): cifrele serii care urcă, fiecare cu comparația față de media turneului */
     .pg { max-width: 1520px; }
     @media (max-width: 1440px) { .col .g2, .col .g2.eq { grid-template-columns: minmax(0, 1fr); } }
-    .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
     .col { display: grid; gap: 24px; min-width: 0; }
     .lat { position: sticky; top: 24px; background: var(--card); border-radius: 28px; padding: 28px 26px; box-shadow: var(--lift), 0 18px 40px -24px rgba(0, 0, 0, .8); display: grid; gap: 22px; }
     .lat .who { display: flex; align-items: center; gap: 14px; }
     .lat .av { width: 52px; height: 52px; border-radius: 16px; background: var(--acc-bg); color: var(--acc); display: grid; place-items: center; font-weight: 700; font-size: 20px; flex: none; }
     .lat .who b { display: block; font-size: 19px; letter-spacing: -.01em; }
     .lat .who span { font-size: 15px; color: var(--ink-2); }
-    .lat ul { display: grid; gap: 18px; }
-    .lat li { display: grid; gap: 2px; }
-    .lat .l { font-size: 15px; color: var(--ink-2); }
-    .lat .v { font-size: 34px; font-weight: 600; letter-spacing: -.035em; line-height: 1.15; }
-    .lat .d { font-size: 14px; color: var(--ink-2); }
-    .lat .d b { font-weight: 600; }
-    .lat .up { color: var(--n-good-ink); } .lat .dn { color: var(--n-bad-ink); }
-    .lat .foot { font-size: 14px; color: var(--n-faint); line-height: 1.45; }
+    /* Meniul secțiunilor din bara stângă (ca în panoul lui Shelly): secțiunea de pe ecran e marcată. */
+    .lat { padding: 20px 16px; gap: 16px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
+    .lat .who { padding: 0 8px; }
+    .lat-nav { display: grid; gap: 2px; }
+    .lat-b { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .2s var(--out, ease), color .2s var(--out, ease); }
+    @media (hover: hover) and (pointer: fine) { .lat-b:hover { background: var(--card-2, #1f1f24); color: var(--n-ink); } }
+    .lat-b[aria-current] { background: var(--card-2, #1f1f24); color: var(--n-ink); box-shadow: inset 3px 0 0 var(--n-ink); }
+    .lat-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: -2px; }
+    .layout section[id], .layout .card[id] { scroll-margin-top: 24px; }
+    #lat .n .up { color: var(--n-good-ink); } #lat .n .dn { color: var(--n-bad-ink); } #lat .n b { font-weight: 600; }
     @media (max-width: 1000px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
-      .lat { position: static; }
-      .lat ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+      .lat { position: static; max-height: none; overflow-x: auto; padding: 12px; }
+      .lat-nav { display: flex; gap: 4px; }
+      .lat-b { width: auto; white-space: nowrap; min-height: 44px; }
     }
-    @media (max-width: 420px) { .lat .v { font-size: 28px; } }
+    
 
     /* Camerele: zonele din fața scenei, la fiecare 5 minute (un singur roz, de la deschis la plin) */
     .heat { display: grid; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
@@ -281,15 +284,27 @@
     <section class="card empty stral mx-apare" id="none" hidden></section>
 
     <div class="layout">
-    <aside class="lat rep stral mx-apare" aria-label="Cifrele serii, pe scurt">
+    <aside class="lat rep stral mx-apare" aria-label="Secțiunile raportului">
       <div class="who"><span class="av" id="latAv">A</span><div><b id="latName">Artist</b><span id="latSub"></span></div></div>
-      <ul id="lat"></ul>
-      <p class="foot">Cifrele online și cele de la camere sunt simulate pentru demo; săgeata compară cu media celorlalte concerte din turneu.</p>
+      <nav class="lat-nav" aria-label="Sari la secțiune">
+        <button class="lat-b" type="button" data-sec="sKpi">Cifrele concertului</button>
+        <button class="lat-b" type="button" data-sec="sPeScurt">După concert, pe scurt</button>
+        <button class="lat-b" type="button" data-sec="sPublic">Publicul, minut cu minut</button>
+        <button class="lat-b" type="button" data-sec="sPiese">Piesă cu piesă</button>
+        <button class="lat-b" type="button" data-sec="sVot">Votul publicului</button>
+        <button class="lat-b" type="button" data-sec="sFani">Fanii noi, pe orașe</button>
+        <button class="lat-b" type="button" data-sec="sSfaturi">Pentru următorul concert</button>
+        <button class="lat-b" type="button" data-sec="sMerch">Merch la tarabe</button>
+        <button class="lat-b" type="button" data-sec="sCamere">Camerele în fața scenei</button>
+        <button class="lat-b" type="button" data-sec="sOnline">Online, pe 7 zile</button>
+        <button class="lat-b" type="button" data-sec="sPublicTau">Publicul tău</button>
+        <button class="lat-b" type="button" data-sec="sCmp">Față de ceilalți artiști</button>
+      </nav>
     </aside>
     <div class="col">
 
 
-    <section class="card rep stral stral-acc mx-apare" aria-label="Cifrele concertului">
+    <section class="card rep stral stral-acc mx-apare" id="sKpi" aria-label="Cifrele concertului">
       <div class="stats">
         <div class="stat"><span class="l">Vârf de public</span><span class="v num n-cifra" id="kPeak" data-urca><span class="sk"></span></span><span class="n" id="kPeakAt"></span></div>
         <div class="stat"><span class="l" id="kStayL">Au rămas până la final</span><span class="v num n-cifra" id="kStay" data-urca><span class="sk"></span></span><span class="n" id="kStayN"></span></div>
@@ -298,21 +313,27 @@
       </div>
     </section>
 
-    <section class="card rep stral mx-apare">
+    <section class="card rep stral mx-apare" id="sPeScurt">
+      <div class="hd"><h2>După concert, pe scurt</h2><span class="aside">▲/▼ față de media concertelor din turneu</span></div>
+      <div class="stats" id="lat"></div>
+      <p class="note">Cifrele online și cele de la camere sunt simulate pentru demo (seed fix).</p>
+    </section>
+
+    <section class="card rep stral mx-apare" id="sPublic">
       <div class="hd"><h2>Publicul în fața scenei, minut cu minut</h2><span class="aside" id="chartAside"></span></div>
       <div class="chart-box" id="chart"><span class="sk" style="height:240px"></span></div>
       <div class="legend" aria-hidden="true"><span><i></i>Oameni în fața scenei</span><span><i class="b"></i>Piesele, pe rând</span><span id="lgInc"><i class="r"></i>Problemă tehnică</span></div>
     </section>
 
     <section class="g2 rep">
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sPiese">
         <div class="hd"><h2>Piesă cu piesă</h2></div>
         <div>
           <div class="sl-h" aria-hidden="true"><span>#</span><span>Piesa</span><span>Energia</span><span>La final de piesă</span></div>
           <ol class="sl" id="songs"><li><span class="sk" style="height:48px;grid-column:1/-1"></span></li><li><span class="sk" style="height:48px;grid-column:1/-1"></span></li></ol>
         </div>
       </div>
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sVot">
         <div class="hd"><h2>Votul publicului înainte de set</h2><span class="badge" id="encBadge">Simulat</span></div>
         <p class="win" id="encWin"><span class="sk" style="height:32px;width:60%"></span></p>
         <ol class="bl" id="enc"></ol>
@@ -321,23 +342,23 @@
     </section>
 
     <section class="g2 eq rep">
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sFani">
         <div class="hd"><h2>Fanii noi, pe orașe</h2><span class="aside" id="fansTotal"></span></div>
         <ol class="bl cities" id="cities"></ol>
         <p class="note">Doar cei care au cerut „Anunță-mă când revine”. Lista rămâne a artistului.</p>
       </div>
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sSfaturi">
         <div class="hd"><h2>Pentru următorul concert</h2></div>
         <ul class="tips" id="next"></ul>
       </div>
     </section>
 
-    <section class="card rep stral mx-apare">
+    <section class="card rep stral mx-apare" id="sMerch">
       <div class="hd"><h2>Merch la tarabe în timpul setului</h2></div>
       <div class="stats" id="merch"></div>
     </section>
 
-    <section class="card rep stral mx-apare">
+    <section class="card rep stral mx-apare" id="sCamere">
       <div class="hd"><h2>Ce au văzut camerele în fața scenei</h2><span class="badge">Simulat</span></div>
       <div class="mini" id="camStats"></div>
       <div class="heat" id="heat"></div>
@@ -346,19 +367,19 @@
     </section>
 
     <section class="g2 eq rep">
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sOnline">
         <div class="hd"><h2>După concert, online</h2><span class="badge">Simulat</span></div>
         <div class="cols" id="streams"></div>
         <div class="mini" id="online" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
       </div>
-      <div class="card stral mx-apare">
+      <div class="card stral mx-apare" id="sPublicTau">
         <div class="hd"><h2>Publicul tău</h2><span class="badge">Simulat</span></div>
         <ol class="bl" id="ages"></ol>
         <div class="mini" id="aud" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
       </div>
     </section>
 
-    <section class="card rep stral mx-apare">
+    <section class="card rep stral mx-apare" id="sCmp">
       <div class="hd"><h2>Față de ceilalți artiști din seară</h2><span class="aside">aceeași simulare, aceeași seară</span></div>
       <div class="tbl"><table class="cmp" id="cmp"></table></div>
     </section>
@@ -640,7 +661,7 @@
     // ——— Secțiunile în plus (bara din stânga, camerele, online, publicul, comparația) ———
     // Cifrele inventate pentru demo vin din același generator cu seed, deci sunt aceleași la fiecare repetiție.
     const pct = (p) => Math.round(p * 100) + '%';
-    const delta = (p) => `<span class="${p >= 0 ? 'up' : 'dn'}"><b>${p >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(p * 100))}%</b></span> față de turneu`;
+    const delta = (p) => `<span class="${p >= 0 ? 'up' : 'dn'}"><b>${p >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(p * 100))}%</b></span>`;
     const STAGE_ZONES = ['Ringul (în fața scenei)', 'Partea stângă', 'Partea dreaptă', 'Balconul', 'Spre bar'];
     const peakOf = {};
     function extra(R) {
@@ -663,7 +684,7 @@
         ['Încasat la merch în set', fmt(R.inSet) + ' lei', R.offAvg ? R.perMin / R.offAvg - 1 : 0],
         ['Scorul serii (QUP)', (7.4 + r() * 1.8).toFixed(1).replace('.', ',') + ' / 10', 0.03 + r() * 0.12],
       ];
-      $('lat').innerHTML = lat.map(([l, v, d]) => `<li><span class="l">${esc(l)}</span><span class="v num n-cifra"><span data-urca>${v}</span></span><span class="d">${delta(d)}</span></li>`).join('');
+      $('lat').innerHTML = lat.map(([l, v, d]) => `<div class="stat"><span class="l">${esc(l)}</span><span class="v sm num n-cifra"><span data-urca>${v}</span></span><span class="n">${delta(d)}</span></div>`).join('');
 
       // Camerele: ocuparea zonelor din fața scenei la fiecare 5 minute, din curba publicului (+ diferențe pe zone)
       const blocks = [];
@@ -732,6 +753,30 @@
       bare.forEach((b) => { b.style.transition = ''; b.style.transform = ''; });
     }
 
+    // Bara din stânga: butoanele duc la secțiuni; butonul secțiunii de pe ecran e marcat.
+    const REDUSA = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('.lat-b[data-sec]').forEach((b) => b.onclick = () => {
+      const el = $(b.dataset.sec); if (!el) return;
+      el.scrollIntoView({ behavior: REDUSA() ? 'auto' : 'smooth', block: 'start' });
+      el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true });
+    });
+    // Secțiunea curentă = cea mai de jos al cărei capăt de sus a trecut de o treime din ecran (calculat la derulare, un cadru o dată).
+    const navB = [...document.querySelectorAll('.lat-b[data-sec]')];
+    let navRq = 0, navAles = null;
+    navB.forEach((b) => b.addEventListener('click', () => { navAles = b.dataset.sec; }));
+    for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, (e) => { if (ev !== 'keydown' || !e.target.closest?.('.lat-b')) navAles = null; }, { passive: true });
+    const marcheaza = () => {
+      navRq = 0;
+      let cur = null, best = -Infinity;
+      for (const b of navB) { const el = $(b.dataset.sec); if (!el || !el.offsetParent) continue; const t = el.getBoundingClientRect().top; if (t <= innerHeight / 4 && t > best) { best = t; cur = b.dataset.sec; } }
+      if (!cur && navB[0]) cur = navB[0].dataset.sec;
+      // După un clic în meniu rămâne marcată secțiunea aleasă (și la capătul paginii, unde nu mai poate urca),
+      // până derulezi tu cu rotița, degetul sau tastatura.
+      if (navAles && $(navAles)?.offsetParent) cur = navAles;
+      navB.forEach((b) => b.toggleAttribute('aria-current', b.dataset.sec === cur));
+    };
+    addEventListener('scroll', () => { if (!navRq) navRq = requestAnimationFrame(marcheaza); }, { passive: true });
+    marcheaza();
     sel.onchange = render;
     render();
     porneste(); pornit = true; // apariții pe rând, cifrele urcă, lumina de pe carduri

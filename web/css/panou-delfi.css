@@ -238,10 +238,10 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 .delfi .lat-b[aria-current] { background: var(--n-card-2); color: var(--n-ink); box-shadow: inset 3px 0 0 var(--n-ink); }
 .delfi .lat-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: -2px; }
 /* Cifrele mari ale festivalului: plăci ca cele de sus, cu ▲/▼ dedesubt. */
-.delfi .bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.delfi .bg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr)); gap: 12px; }
 .delfi .bg-tiles .tile { background: var(--n-card-2); box-shadow: none; }
 .delfi .bg-tiles .tile .l { font-size: 15px; }
-.delfi .bg-tiles .tile .v { font-size: 44px; }
+.delfi .bg-tiles .tile .v { font-size: clamp(32px, 3vw, 44px); white-space: nowrap; }
 .delfi .bg-tiles .tile .v .u, .delfi .bg-mini .u { font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--n-dim); margin-left: 6px; }
 .delfi .bg-tiles .d { font-size: 14px; color: var(--n-dim); line-height: 1.4; }
 .delfi .bg-tiles .d b, .delfi .bg-mini .d b { font-weight: 600; }
@@ -273,7 +273,7 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 .delfi .bg-mbars, .delfi .bg-taxi { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; height: 56px; align-items: end; border-bottom: 1px solid var(--n-line-2); }
 .delfi .bg-taxi { height: 48px; }
 .delfi .bg-mbars i, .delfi .bg-taxi i { display: flex; align-items: flex-end; height: 100%; }
-.delfi .bg-mbars i b, .delfi .bg-taxi i b { display: block; width: 100%; background: #6b6b76; border-radius: 4px 4px 0 0; transition: height .45s var(--ease); }
+.delfi .bg-mbars i b, .delfi .bg-taxi i b { display: block; width: 100%; background: #6b6b76; border-radius: 4px 4px 0 0; }
 .delfi .bg-mbars i.cur b, .delfi .bg-taxi i.cur b { background: #d4d4da; }
 .delfi .bg-mbars i.later, .delfi .bg-taxi i.later { height: 8px; border: 1px dashed var(--n-line-2); border-bottom: 0; border-radius: 4px 4px 0 0; }
 .delfi .bg-maxis .bg-mbars { height: auto; border: 0; }
@@ -295,7 +295,7 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
   .delfi .lat { border-radius: 20px; }
   .delfi .bg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .delfi .bg-tiles .tile { padding: 12px 14px; }
-  .delfi .bg-tiles .tile .v { font-size: 30px; }
+  .delfi .bg-tiles .tile .v { font-size: 30px; white-space: normal; }
   .delfi .bg-tiles .tile .v .u { font-size: 15px; }
   .delfi .bg-mini { grid-template-columns: minmax(0, 1fr); }
   .delfi .bg-mrow { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
@@ -308,3 +308,8 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 }
 .delfi .bg-harta { min-height: 320px; border-radius: 20px; overflow: hidden; }
 .delfi .bg-harta > .empty { min-height: 320px; align-content: center; }
+/* Suprafețele browserului în tema Noapte: selecția, cursorul de text, barele de derulare. */
+.delfi ::selection { background: rgba(255, 79, 163, .32); color: var(--n-ink); }
+.delfi input { caret-color: var(--n-acc); }
+html:has(body.delfi) { scrollbar-color: #3a3a42 #09090b; }
+.delfi .lat, .delfi .scroll { scrollbar-color: #3a3a42 transparent; }
