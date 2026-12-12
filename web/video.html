@@ -251,7 +251,7 @@
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
         $('status').textContent = 'Camera trimite date';
         $('source').textContent = cur && multi ? cur.name : (data.source || '');
-        $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Numărare (OpenCV)', densitate: 'Estimare de mulțime', hog: 'Detector OpenCV (HOG)' })[cur?.detector || data.detector] || data.detector;
+        $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Numărare (OpenCV)', densitate: 'Estimare de mulțime', fete: 'Live · fețele acoperite', hog: 'Detector OpenCV (HOG)' })[cur?.detector || data.detector] || data.detector;
         cifra($('kNow'), data.detected);
         cifra($('kFps'), data.fps);
         const zs = Object.entries(data.zones || {});

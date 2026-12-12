@@ -79,6 +79,14 @@ class Detector:
                 if kind == "yolo":
                     raise SystemExit(f"YOLO nu merge: {e}")
                 self.kind = "hog"
+        self.boxes = []  # fețele găsite (doar pentru "fete"), ca să fie acoperite în imagine
+        if self.kind == "fete":
+            base = getattr(getattr(cv2, "data", None), "haarcascades", "")
+            path = os.path.join(base, "haarcascade_frontalface_default.xml")
+            self.faces = cv2.CascadeClassifier(path) if base and os.path.exists(path) else None
+            if self.faces is None or self.faces.empty():
+                raise RuntimeError("detectorul de fețe din OpenCV lipsește (instalează opencv-python 4)")
+            return
         if self.kind in ("sus", "densitate"):
             return
         if self.kind == "hog":
@@ -95,6 +103,8 @@ class Detector:
         if self.kind == "yolo":
             result = self.yolo(frame, classes=[0], conf=self.conf, verbose=False)[0]
             return [(float((b[0] + b[2]) / 2), float(b[3])) for b in result.boxes.xyxy.cpu().numpy()]
+        if self.kind == "fete":
+            return self.feet_faces(frame)
         if self.kind == "sus":
             return self.feet_overhead(frame)
         if self.kind == "densitate":
@@ -159,6 +169,15 @@ class Detector:
             pts.extend((float(cx) / s, float(cy) / s) for cx, cy in centers)
         return pts
 
+
+    def feet_faces(self, frame):
+        """Camera laptopului (demo live): numără oamenii după fețe; fețele sunt apoi acoperite în imagine."""
+        h, w = frame.shape[:2]
+        s = 640 / w
+        g = cv2.equalizeHist(cv2.cvtColor(cv2.resize(frame, (640, int(h * s))), cv2.COLOR_BGR2GRAY))
+        found = self.faces.detectMultiScale(g, scaleFactor=1.1, minNeighbors=5, minSize=(36, 36))
+        self.boxes = [(x / s, y / s, bw / s, bh / s) for x, y, bw, bh in (found if len(found) else [])]
+        return [(x + bw / 2, y + bh / 2) for x, y, bw, bh in self.boxes]
 
     def feet_density(self, frame):
         """Mulțimi dense: suprafața cu textură măruntă (capete, umeri) împărțită la locul unei persoane."""
@@ -229,7 +248,7 @@ class Detector:
             cv2.fillPoly(self._roi, [np.array([[int(x * w), int(y * h)] for x, y in poly], np.int32)], 255)
         return self._roi
 
-def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None):
+def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None, boxes=None):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
@@ -239,6 +258,15 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
         lab = cv2.cvtColor(small, cv2.COLOR_BGR2LAB)
         lab[..., 0] = cv2.createCLAHE(2.5, (8, 8)).apply(lab[..., 0])
         small = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    if boxes:  # fețele: pixeli mari peste fiecare, înainte de orice altceva
+        small = small.copy()
+        for x, y, bw, bh in boxes:
+            x0, y0 = max(0, int((x - bw * 0.15) * s)), max(0, int((y - bh * 0.25) * s))
+            x1, y1 = min(small.shape[1], int((x + bw * 1.15) * s)), min(small.shape[0], int((y + bh * 1.2) * s))
+            if x1 > x0 and y1 > y0:
+                roi = small[y0:y1, x0:x1]
+                tiny = cv2.resize(roi, (max(1, (x1 - x0) // 10), max(1, (y1 - y0) // 10)), interpolation=cv2.INTER_AREA)
+                small[y0:y1, x0:x1] = cv2.resize(tiny, (x1 - x0, y1 - y0), interpolation=cv2.INTER_NEAREST)
     if sharp:
         # Imagine clară: oamenii de departe sunt prea mici ca să fie recunoscuți; zona din apropiere se estompează mai jos.
         soft = small.copy()
@@ -288,7 +316,11 @@ class Camera:
     def __init__(self, cid, name, source, zcfg, detector, model, conf):
         self.id, self.name = cid, name
         self.source = int(source) if str(source).isdigit() else source
-        self.cap = cv2.VideoCapture(self.source)
+        if isinstance(self.source, int) and os.name == "nt":
+            self.cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW)  # camera laptopului pornește mai repede așa
+        else:
+            self.cap = cv2.VideoCapture(self.source)
+        self.mirror = bool(zcfg.get("mirror"))
         if not self.cap.isOpened():
             raise RuntimeError(f"Nu pot deschide sursa: {source}")
         self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
@@ -330,11 +362,14 @@ class Camera:
             if not ok:
                 return False
         self.frames += 1
+        if self.mirror:
+            frame = cv2.flip(frame, 1)  # camera laptopului: ca într-o oglindă
         self.frame = frame
-        self.feet, self.dots, self.heat = [], [], None
+        self.feet, self.dots, self.heat, self.boxes = [], [], None, []
         for det, show in self.regions:
             pts = det.feet(frame)
             self.feet += pts
+            self.boxes += getattr(det, "boxes", [])
             if show == "dots":
                 self.dots += pts
             elif det.heat is not None:
@@ -383,7 +418,7 @@ def main():
     ap.add_argument("--source", help="fișier video sau index de cameră (0, 1, ...)")
     ap.add_argument("--cameras", help="fișier JSON cu mai multe camere (vezi python/cameras.json)")
     ap.add_argument("--zones", default=os.path.join(HERE, "zones.json"))
-    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate"])
+    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate", "fete"])
     ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
@@ -438,11 +473,11 @@ def main():
             cameras = []
             for c in cams:
                 jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near))
+                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1), "detector": c.det.kind,
                                 "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
                                 "frame": f"data/{jpg}"})
-            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, width=cams[0].out_width, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance, sharp=cams[0].sharp, near=cams[0].near))
+            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, width=cams[0].out_width, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance, sharp=cams[0].sharp, near=cams[0].near, boxes=cams[0].boxes))
             data = {
                 "timestamp": now,
                 "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
