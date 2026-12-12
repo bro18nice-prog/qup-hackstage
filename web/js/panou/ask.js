@@ -27,7 +27,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
       case 'pierderi': {
         const total = f.pos.reduce((s, p) => s + Object.values(p.lost).reduce((a, b) => a + b, 0), 0);
         const rows = [...st].sort((a, b) => b.lostHour - a.lostHour).map((p) => ({ punct: p.n, pierdut_ultima_ora_lei: R(p.lostHour), coada_acum_minute: R(p.wait) }));
-        return { sursa: 'SIMULAT', interval: `ultima oră; totalul de la 20:00 la ${f.now().clock}`, date: { total_seara_lei: R(total), pe_puncte: rows }, grafic: { titlu: 'Pierdut în ultima oră (estimat)', unitate: 'lei', rows: rows.filter((r) => r.pierdut_ultima_ora_lei > 0).slice(0, 6).map((r) => [r.punct, r.pierdut_ultima_ora_lei]) } };
+        return { sursa: 'SIMULAT', interval: `pe oră, la ritmul ultimei ore; totalul de la 20:00 la ${f.now().clock}`, date: { total_seara_lei: R(total), pe_puncte: rows }, grafic: { titlu: 'Pierdut pe oră, la ritmul de acum (estimat)', unitate: 'lei', rows: rows.filter((r) => r.pierdut_ultima_ora_lei > 0).slice(0, 6).map((r) => [r.punct, r.pierdut_ultima_ora_lei]) } };
       }
       case 'zone': {
         const rows = Object.entries(f.now().zones).map(([z, d]) => ({ zona: d.name, oameni: d.people, procent_din_capacitate: R(d.people / capacity(z) * 100) })).sort((a, b) => b.procent_din_capacitate - a.procent_din_capacitate);
@@ -74,7 +74,7 @@ export function createAsk({ fest, real, aiUrl, deadlineMs = 8000 }) {
       case 'pierderi': {
         const top = d.pe_puncte[0];
         return top.pierdut_ultima_ora_lei > 0
-          ? `Cel mai mult pierzi la ${top.punct}: ~${fmt(top.pierdut_ultima_ora_lei)} lei în ultima oră, cu o coadă de ${top.coada_acum_minute} min acum. În total, seara asta: ~${fmt(d.total_seara_lei)} lei pierduți (SIMULAT, estimat).`
+          ? `Cel mai mult pierzi la ${top.punct}: ~${fmt(top.pierdut_ultima_ora_lei)} lei pe oră la ritmul de acum, cu o coadă de ${top.coada_acum_minute} min acum. În total, seara asta: ~${fmt(d.total_seara_lei)} lei pierduți (SIMULAT, estimat).`
           : `În ultima oră nu s-au pierdut bani din cauza cozilor. Total pe seară: ~${fmt(d.total_seara_lei)} lei (SIMULAT, estimat).`;
       }
       case 'cozi': { const t = d[0]; return `Cea mai lungă coadă e la ${t.punct}: ${t.minute} min, ${t.la_coada} oameni, ${t.oameni_la_casa} la casă. ${d.filter((x) => x.minute > 10).length} puncte trec acum de 10 minute (SIMULAT).`; }
