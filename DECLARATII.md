@@ -46,6 +46,7 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 - Simularea folosește date generate (fictive). Nu se folosesc date personale reale.
 - Video pentru demo-ul de detecție (`python/cameras.json`, 3 clipuri cu mulțimi): de pe **Pexels** (pexels.com), sub licența Pexels (folosire gratuită, fără atribuire obligatorie). Nu sunt filmați participanți la eveniment. Clipurile nu sunt în repo.
 - Artiștii și piesele din demo sunt fictive.
+- Harta locului (NIBIRU, Costinești) din `web/data/harta-bp-2026.json` (folosită de `web/js/panou/harta.js`): date © OpenStreetMap contributors, licența ODbL (openstreetmap.org/copyright), extrase o dată pe 12.12.2026 prin Overpass API (overpass-api.de) și simplificate; desen SVG propriu, fără tile-uri. Poziția scenelor, a barului și a food court-ului e orientativă.
 
 ## Cod scris înainte de eveniment
 
