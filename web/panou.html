@@ -376,6 +376,7 @@
     import { clock } from './js/metrics.js';
     import { porneste, seteaza, scrie } from './js/miscare.js';
     import { createBogat } from './js/panou/bogat.js';
+    import { alegeRotund } from './js/panou/alege.js';
 
     const $ = (id) => document.getElementById(id);
     const QS = new URLSearchParams(location.search);
@@ -558,9 +559,11 @@
       acc += (speed > 0 && waiting() ? Math.min(speed, SLOW) : speed) * f.ticksPerMinute / 4;
       while (acc >= 1) { f.tick(); acc--; agentTick(); }
     }, 250);
+    // Viteza: listă proprie, rotunjită (js/panou/alege.js); render() o ține la zi când ceasul pornește din cod.
+    const vitezaL = alegeRotund($('speed'));
     $('speed').onchange = (e) => { speed = +e.target.value; };
     // Pentru test: ?viteza=0 pornește pe pauză.
-    if (['0', '1', '3', '8'].includes(QS.get('viteza'))) { speed = +QS.get('viteza'); $('speed').value = QS.get('viteza'); }
+    if (['0', '1', '3', '8'].includes(QS.get('viteza'))) { speed = +QS.get('viteza'); $('speed').value = QS.get('viteza'); vitezaL.sync(); }
     // Saltul pentru demo: agentul se uită la fiecare minut sărit (jurnalul rămâne întreg). Cu seed 42,
     // la 23:00 nu e încă nimic de propus; la 23:03–23:05 apar alerta, oferta și mutarea, deci în
     // 1–3 secunde după salt, sub ochii juriului.
@@ -575,7 +578,7 @@
     const fullReset = () => { $('full').disabled = false; $('full').textContent = 'Simulează: Scena principală plină'; };
     $('full').onclick = () => {
       f.demoFull('main'); $('full').disabled = true; $('full').textContent = 'Scena principală se umple…';
-      if (speed === 0) { speed = 1; $('speed').value = '1'; }
+      if (speed === 0) { speed = 1; $('speed').value = '1'; vitezaL.sync(); }
       render();
     };
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
@@ -591,7 +594,7 @@
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
       const a = b.dataset.act;
-      if (a === 'play') { speed = 1; $('speed').value = '1'; }
+      if (a === 'play') { speed = 1; $('speed').value = '1'; vitezaL.sync(); }
       if (a === 'start') { startOpen = b.dataset.z; render(); $('zones').querySelector(`[data-act=startgo]:not(:disabled)`)?.focus(); return; }
       if (a === 'startx') { const z = startOpen; startOpen = null; render(); $('zones').querySelector(`[data-act=start][data-z="${CSS.escape(z)}"]`)?.focus(); return; }
       if (a === 'startgo') {
