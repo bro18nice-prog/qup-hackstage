@@ -202,6 +202,61 @@
       .sk { opacity: 1; }
       .chart.draw .line { stroke-dashoffset: 0; } .chart.draw .area { opacity: 1; }
     }
+
+    /* Bara din stânga (ca în Delfi): cifrele serii care urcă, fiecare cu comparația față de media turneului */
+    .pg { max-width: 1520px; }
+    @media (max-width: 1440px) { .col .g2, .col .g2.eq { grid-template-columns: minmax(0, 1fr); } }
+    .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .col { display: grid; gap: 24px; min-width: 0; }
+    .lat { position: sticky; top: 24px; background: var(--card); border-radius: 28px; padding: 28px 26px; box-shadow: var(--lift), 0 18px 40px -24px rgba(0, 0, 0, .8); display: grid; gap: 22px; }
+    .lat .who { display: flex; align-items: center; gap: 14px; }
+    .lat .av { width: 52px; height: 52px; border-radius: 16px; background: var(--acc-bg); color: var(--acc); display: grid; place-items: center; font-weight: 700; font-size: 20px; flex: none; }
+    .lat .who b { display: block; font-size: 19px; letter-spacing: -.01em; }
+    .lat .who span { font-size: 15px; color: var(--ink-2); }
+    .lat ul { display: grid; gap: 18px; }
+    .lat li { display: grid; gap: 2px; }
+    .lat .l { font-size: 15px; color: var(--ink-2); }
+    .lat .v { font-size: 34px; font-weight: 600; letter-spacing: -.035em; line-height: 1.15; }
+    .lat .d { font-size: 14px; color: var(--ink-2); }
+    .lat .d b { font-weight: 600; }
+    .lat .up { color: var(--n-good-ink); } .lat .dn { color: var(--n-bad-ink); }
+    .lat .foot { font-size: 14px; color: var(--n-faint); line-height: 1.45; }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .lat { position: static; }
+      .lat ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+    }
+    @media (max-width: 420px) { .lat .v { font-size: 28px; } }
+
+    /* Camerele: zonele din fața scenei, la fiecare 5 minute (un singur roz, de la deschis la plin) */
+    .heat { display: grid; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .heat .hr { display: grid; grid-template-columns: 130px repeat(var(--n), minmax(22px, 1fr)); gap: 3px; align-items: center; min-width: 420px; }
+    .heat .hz { font-size: 15px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .heat i { height: 34px; border-radius: 6px; display: block; }
+    .heat .ht { font-size: 14px; color: var(--n-faint); text-align: left; }
+    .scale { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+    .scale i { width: 140px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(255,79,163,.08), rgba(255,79,163,1)); }
+    .mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; }
+    .mini .stat .v { font-size: clamp(28px, 3vw, 36px); }
+    @media (max-width: 700px) { .mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* Streamurile pe 7 zile: bare verticale, linia punctată = media dinainte de concert */
+    .cols { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; height: 220px; align-items: end; padding-top: 26px; }
+    .cols .c { display: grid; grid-template-rows: auto 1fr auto; height: 100%; align-items: end; text-align: center; gap: 6px; }
+    .cols .c .bv { font-size: 14px; color: var(--ink-2); }
+    .cols .c .bb { align-self: end; background: var(--mute); border-radius: 8px 8px 2px 2px; transform-origin: bottom; animation: crestey .7s var(--ease) both; }
+    .cols .c.hi .bb { background: var(--acc); }
+    .cols .c .bd { font-size: 14px; color: var(--ink-2); }
+    .cols .base { position: absolute; left: 0; right: 0; border-top: 2px dashed rgba(255, 255, 255, .28); pointer-events: none; }
+    .cols .base span { position: absolute; right: 0; top: -24px; font-size: 14px; color: var(--ink-2); background: var(--card); padding-left: 6px; }
+    @keyframes crestey { from { transform: scaleY(0); } }
+    .cmp td, .cmp th { padding: 10px 8px; text-align: right; font-size: 16px; }
+    .cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .cmp th { font-weight: 500; color: var(--ink-2); font-size: 15px; }
+    .cmp td:first-child, .cmp th:first-child { text-align: left; }
+    .cmp tr.me td { color: var(--acc); font-weight: 600; }
+    .cmp tbody tr + tr td { border-top: 1px solid var(--n-line); }
+    .tbl { overflow-x: auto; }
   </style>
   <link rel="stylesheet" href="css/tema-noapte.css">
 </head>
@@ -224,6 +279,15 @@
     </header>
 
     <section class="card empty stral mx-apare" id="none" hidden></section>
+
+    <div class="layout">
+    <aside class="lat rep stral mx-apare" aria-label="Cifrele serii, pe scurt">
+      <div class="who"><span class="av" id="latAv">A</span><div><b id="latName">Artist</b><span id="latSub"></span></div></div>
+      <ul id="lat"></ul>
+      <p class="foot">Cifrele online și cele de la camere sunt simulate pentru demo; săgeata compară cu media celorlalte concerte din turneu.</p>
+    </aside>
+    <div class="col">
+
 
     <section class="card rep stral stral-acc mx-apare" aria-label="Cifrele concertului">
       <div class="stats">
@@ -272,6 +336,34 @@
       <div class="hd"><h2>Merch la tarabe în timpul setului</h2></div>
       <div class="stats" id="merch"></div>
     </section>
+
+    <section class="card rep stral mx-apare">
+      <div class="hd"><h2>Ce au văzut camerele în fața scenei</h2><span class="badge">Simulat</span></div>
+      <div class="mini" id="camStats"></div>
+      <div class="heat" id="heat"></div>
+      <div class="scale"><span>gol</span><i></i><span>plin (5 oameni/m², plafonul de siguranță)</span></div>
+      <p class="note">Aceeași analiză ca pagina „Camere: video real”: doar numere pe zone, fără fețe, nimic salvat.</p>
+    </section>
+
+    <section class="g2 eq rep">
+      <div class="card stral mx-apare">
+        <div class="hd"><h2>După concert, online</h2><span class="badge">Simulat</span></div>
+        <div class="cols" id="streams"></div>
+        <div class="mini" id="online" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+      </div>
+      <div class="card stral mx-apare">
+        <div class="hd"><h2>Publicul tău</h2><span class="badge">Simulat</span></div>
+        <ol class="bl" id="ages"></ol>
+        <div class="mini" id="aud" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+      </div>
+    </section>
+
+    <section class="card rep stral mx-apare">
+      <div class="hd"><h2>Față de ceilalți artiști din seară</h2><span class="aside">aceeași simulare, aceeași seară</span></div>
+      <div class="tbl"><table class="cmp" id="cmp"></table></div>
+    </section>
+    </div>
+    </div>
   </main>
 
   <script type="module">
@@ -517,6 +609,7 @@
       $('fansTotal').textContent = `${fmt(totalFans)} în total`;
       const byFans = [...R.cities].sort((a, b) => (a[0] === 'Alte orașe') - (b[0] === 'Alte orașe') || b[1] - a[1]);
       $('cities').innerHTML = byFans.map(([n, v], i) => barRow(n, `<b data-urca>${fmt(v)}</b>`, v / maxC * 100, i === 0 && v === maxC)).join('');
+      extra(R);
       }
 
       const enc = renderVote(R);
@@ -541,6 +634,93 @@
       ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num">${v.includes('data-urca') ? v : `<span data-urca>${v}</span>`}</span>${n ? `<span class="n">${n}</span>` : ''}</div>`).join('');
       // Alt artist (după prima deschidere): cifrele urcă din nou și barele cresc din nou, în cardurile deja vizibile.
       if (pornit) { document.querySelectorAll('.rep [data-urca]').forEach((el) => urca(el)); cresc(document); }
+    }
+
+
+    // ——— Secțiunile în plus (bara din stânga, camerele, online, publicul, comparația) ———
+    // Cifrele inventate pentru demo vin din același generator cu seed, deci sunt aceleași la fiecare repetiție.
+    const pct = (p) => Math.round(p * 100) + '%';
+    const delta = (p) => `<span class="${p >= 0 ? 'up' : 'dn'}"><b>${p >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(p * 100))}%</b></span> față de turneu`;
+    const STAGE_ZONES = ['Ringul (în fața scenei)', 'Partea stângă', 'Partea dreaptă', 'Balconul', 'Spre bar'];
+    const peakOf = {};
+    function extra(R) {
+      const { st } = R, r = rng(1000 + String(st.artist.id).charCodeAt(0) * 17);
+      const name = st.artist.name;
+      $('latAv').textContent = name.replace(/^Artist\s+/i, '').slice(0, 2).toUpperCase();
+      $('latName').textContent = name;
+      $('latSub').textContent = `${st.at}–${clockOf(st.end)} · ${ZONES[st.stage]?.n || st.stage}`;
+      const setMin = Math.max(1, R.ppl.length);
+      const avgPpl = R.ppl.reduce((a, b) => a + b, 0) / setMin;
+      const streams24 = Math.round(R.peak * (3.6 + r() * 1.8) / 100) * 100;
+      const stay = Math.round(setMin * (0.62 + r() * 0.2));
+      const lat = [
+        ['Streamuri în 24 de ore după concert', fmt(streams24), 0.18 + r() * 0.25],
+        ['Ascultători noi pe lună', '+' + fmt(Math.round(streams24 * (0.11 + r() * 0.05) / 10) * 10), 0.09 + r() * 0.2],
+        ['Shazam în timpul setului', fmt(Math.round(R.peak * (0.08 + r() * 0.05))), 0.05 + r() * 0.3],
+        ['Mențiuni pe rețele (TikTok, Instagram)', fmt(Math.round(R.peak * (0.24 + r() * 0.12))), -0.05 + r() * 0.35],
+        ['Telefoane ridicate la refren (camere)', fmt(Math.round(avgPpl * (0.31 + r() * 0.12))), 0.04 + r() * 0.2],
+        ['Timp mediu în fața scenei', `${stay} min`, -0.04 + r() * 0.18],
+        ['Încasat la merch în set', fmt(R.inSet) + ' lei', R.offAvg ? R.perMin / R.offAvg - 1 : 0],
+        ['Scorul serii (QUP)', (7.4 + r() * 1.8).toFixed(1).replace('.', ',') + ' / 10', 0.03 + r() * 0.12],
+      ];
+      $('lat').innerHTML = lat.map(([l, v, d]) => `<li><span class="l">${esc(l)}</span><span class="v num n-cifra"><span data-urca>${v}</span></span><span class="d">${delta(d)}</span></li>`).join('');
+
+      // Camerele: ocuparea zonelor din fața scenei la fiecare 5 minute, din curba publicului (+ diferențe pe zone)
+      const blocks = [];
+      for (let i = 0; i < R.ppl.length; i += 5) blocks.push(R.ppl.slice(i, i + 5).reduce((a, b) => a + b, 0) / Math.min(5, R.ppl.length - i));
+      const zw = STAGE_ZONES.map((_, k) => [1.15, 0.95, 0.85, 0.6, 0.45][k] * (0.92 + r() * 0.16));
+      const occ = STAGE_ZONES.map((z, k) => blocks.map((b, j) => Math.min(0.9, (b / (R.peak || 1)) * zw[k] * 0.78 * (0.9 + 0.1 * Math.sin(j + k)))));
+      const heat = $('heat'); heat.style.setProperty('--n', blocks.length);
+      heat.innerHTML = STAGE_ZONES.map((z, k) => `<div class="hr"><span class="hz" title="${esc(z)}">${esc(z)}</span>${occ[k].map((o, j) =>
+        `<i title="${esc(z)} · ${clockOf(st.start + j * 5)}: ${(o * 5).toFixed(1).replace('.', ',')} oameni/m²" style="background:rgba(255,79,163,${(0.08 + o * 0.92).toFixed(2)})"></i>`).join('')}</div>`).join('')
+        + `<div class="hr"><span></span>${blocks.map((_, j) => `<span class="ht">${j % 3 === 0 ? clockOf(st.start + j * 5) : ''}</span>`).join('')}</div>`;
+      const maxD = Math.max(...occ.flat()) * 5;
+      const arr10 = R.ppl[Math.min(9, R.ppl.length - 1)] - (R.ppl[0] || 0);
+      const leave5 = Math.max(0, Math.max(...R.ppl.slice(-6)) - R.ppl[R.ppl.length - 1]);
+      $('camStats').innerHTML = [
+        ['Densitate maximă', `${maxD.toFixed(1).replace('.', ',')} / m²`, maxD > 4 ? 'aproape de plafon: de urmărit' : 'sub plafonul de 5 / m²'],
+        ['Zona cea mai plină', 'Ringul', 'în fața scenei, tot setul'],
+        ['Au venit în primele 10 min', fmt(Math.max(0, arr10)), 'oameni în plus la scenă'],
+        ['Au plecat în ultimele 5 min', fmt(leave5), leave5 < R.peak * 0.05 ? 'aproape nimeni înainte de final' : 'spre următoarea scenă'],
+      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num"><span data-urca>${v}</span></span><span class="n">${n}</span></div>`).join('');
+
+      // Online: streamurile pe 7 zile; ziua 1 e ziua de după concert
+      const base = Math.round(streams24 / (1.9 + r() * 0.5));
+      const days = Array.from({ length: 7 }, (_, i) => Math.round(base * (1 + (0.95 - i * 0.12) * (0.8 + r() * 0.4)) / 10) * 10);
+      const maxS = Math.max(...days) * 1.08;
+      $('streams').innerHTML = days.map((v, i) => `<div class="c${i === 0 ? ' hi' : ''}" title="Ziua ${i + 1} după concert: ${fmt(v)} streamuri">
+        <span class="bv num">${v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : v}</span><i class="bb" style="height:${(v / maxS * 100).toFixed(1)}%;animation-delay:${i * 60}ms"></i><span class="bd">${i === 0 ? 'ziua 1' : i + 1}</span></div>`).join('')
+        + `<div class="base" id="sBase"></div>`;
+      const placeBase = () => {
+        const bb = $('streams').querySelector('.bb'), bv = $('streams').querySelector('.bv');
+        if (!bb) return;
+        const bottom = bb.offsetTop + bb.offsetHeight, top = bv.offsetTop + bv.offsetHeight + 6;
+        $('sBase').style.top = (bottom - (bottom - top) * base / maxS) + 'px';
+      };
+      requestAnimationFrame(placeBase); window._placeBase = placeBase;
+      const tot7 = days.reduce((a, b) => a + b, 0);
+      $('online').innerHTML = [
+        ['Streamuri în 7 zile', fmt(tot7), `${sgn(tot7 / (base * 7) - 1)} față de o săptămână obișnuită (linia punctată: ${fmt(base)} pe zi)`],
+        ['Piesa care a crescut cel mai mult', R.best ? `„${R.best.name}”` : '—', 'aceeași cu cea mai bună energie în sală'],
+      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num">${v.startsWith('„') ? `<span style="font-size:.7em">${esc(v)}</span>` : `<span data-urca>${v}</span>`}</span><span class="n">${n}</span></div>`).join('');
+
+      // Publicul: vârstele (din bilete + vot), prima dată la artist, de unde vin
+      const ag = [['16–17 ani', 9 + r() * 5], ['18–24 ani', 44 + r() * 10], ['25–34 ani', 26 + r() * 8], ['35+ ani', 8 + r() * 5]];
+      const sa = ag.reduce((a, b) => a + b[1], 0);
+      const agP = ag.map(([n, v]) => [n, v / sa * 100]);
+      const maxA = Math.max(...agP.map((x) => x[1]));
+      $('ages').innerHTML = agP.map(([n, v]) => barRow(n, `<b data-urca>${Math.round(v)}%</b>`, v / maxA * 100, v === maxA)).join('');
+      const first = 0.34 + r() * 0.18;
+      $('aud').innerHTML = [
+        ['Prima dată la un concert al tău', pct(first), 'public nou câștigat în seara asta'],
+        ['Din afara Bucureștiului', pct(1 - (R.cities.find((c) => c[0] === 'București')?.[1] || 0) / Math.max(1, R.cities.reduce((a, b) => a + b[1], 0))), 'din fanii noi „Anunță-mă”'],
+      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num"><span data-urca>${v}</span></span><span class="n">${n}</span></div>`).join('');
+
+      // Comparația cu ceilalți artiști din seară (doar cei care au cântat deja)
+      const done = STATS.filter((x) => x.state !== 'urmeaza');
+      for (const x of done) if (peakOf[x.artist.id] == null) peakOf[x.artist.id] = x.artist.id === st.artist.id ? R.peak : build(x.artist.id).peak;
+      $('cmp').innerHTML = `<thead><tr><th>Artist</th><th>Ora</th><th>Vârf de public</th><th>Energie</th><th>Fani noi</th></tr></thead><tbody>` +
+        done.map((x) => `<tr class="${x.artist.id === st.artist.id ? 'me' : ''}"><td>${esc(x.artist.name)}</td><td>${x.at}</td><td>${fmt(peakOf[x.artist.id])}</td><td>${x.energyAvg}</td><td>${fmt(x.fans)}</td></tr>`).join('') + '</tbody>';
     }
 
     // Barele pornesc din nou de la zero (fără să schimbe lățimea: doar transform, ca în miscare.css).
