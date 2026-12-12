@@ -23,4 +23,4 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $
 rem Analiza ruleaza intr-o fereastra minimizata si se reporneste singura daca se opreste.
 start "Crowd Analytics - detectie" /min %PY% python\detect.py --source "%SRC%" --no-preview --din-scurtatura
 timeout /t 3 /nobreak >nul
-start "" "http://localhost:5173/video.html"
+start "" "http://localhost:5174/video.html"

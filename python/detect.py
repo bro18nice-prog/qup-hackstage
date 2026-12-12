@@ -266,8 +266,33 @@ def main():
     cv2.destroyAllWindows()
 
 
+def serve_pages(port=5174):
+    """Servește paginile din web/ pe un port al analizei, ca pagina video să vadă sigur datele scrise aici."""
+    import functools
+    import threading
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
+
+    root = os.path.abspath(os.path.join(HERE, "..", "web"))
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=root))
+    except OSError:
+        print(f"Portul {port} e deja folosit (probabil de o analiză pornită înainte).", flush=True)
+        return
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print(f"Pagina: http://localhost:{port}/video.html", flush=True)
+
+
 def supervise():
     """Pornește analiza ca proces separat și o repornește dacă se oprește (unele video-uri opresc OpenCV fără eroare)."""
+    serve_pages()
     cmd = [sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--child"]
     while True:
         started = time.time()
