@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/panou-delfi.css">
   <style>
     .pn { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 16px; }
     .pn-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -67,7 +69,7 @@
     .legend i { width: 22px; height: 10px; border-radius: 2px; display: inline-block; }
   </style>
 </head>
-<body>
+<body class="delfi">
   <main class="pn">
     <header class="pn-top">
       <div>
@@ -272,14 +274,15 @@
       const pts = energy.map((e) => `${((e.t - t0) / 600000 * Wd).toFixed(1)},${(Hd - e.v / 100 * Hd).toFixed(1)}`).join(' ');
       const last = energy[energy.length - 1];
       $('eline').innerHTML = `<svg viewBox="0 0 ${Wd + 50} ${Hd + 18}" width="100%" role="img" aria-label="Energia sălii în ultimele 10 minute, acum ${last.v}">
-        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - v / 100 * Hd}" y2="${Hd - v / 100 * Hd}" stroke="#222" stroke-width="1"/><text x="${Wd + 6}" y="${Hd - v / 100 * Hd + 4}" fill="#9a9a92" font-size="11">${v}</text>`).join('')}
-        <polyline points="${pts}" fill="none" stroke="#00ff00" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="${((last.t - t0) / 600000 * Wd).toFixed(1)}" cy="${(Hd - last.v / 100 * Hd).toFixed(1)}" r="4" fill="#00ff00" stroke="#0d0d0c" stroke-width="2"/>
-        <text x="0" y="${Hd + 15}" fill="#9a9a92" font-size="11">acum 10 min</text><text x="${Wd}" y="${Hd + 15}" fill="#9a9a92" font-size="11" text-anchor="end">acum</text></svg>`;
+        ${[0, 50, 100].map((v) => `<line x1="0" x2="${Wd}" y1="${Hd - v / 100 * Hd}" y2="${Hd - v / 100 * Hd}" stroke="#e8eaf3" stroke-width="1"/><text x="${Wd + 6}" y="${Hd - v / 100 * Hd + 4}" fill="#5f6684" font-size="12">${v}</text>`).join('')}
+        <polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="${((last.t - t0) / 600000 * Wd).toFixed(1)}" cy="${(Hd - last.v / 100 * Hd).toFixed(1)}" r="4" fill="#4058e0" stroke="#ffffff" stroke-width="2"/>
+        <text x="0" y="${Hd + 15}" fill="#5f6684" font-size="12">acum 10 min</text><text x="${Wd}" y="${Hd + 15}" fill="#5f6684" font-size="12" text-anchor="end">acum</text></svg>`;
     }
 
     // ---- ecranul „Tarabe” ----
-    const SEQ = ['#11200f', '#14400f', '#126b0e', '#0c9a0a', '#05cc05', '#00ff00'];
+    // Scara secvențială Delfi: un singur indigo, de la deschis la închis.
+    const SEQ = ['#eef0ff', '#d3d9fb', '#aab6f5', '#7d8fec', '#4f6bed', '#2f3fb0'];
     function renderTarabe(st) {
         const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
       $('posT').innerHTML = rows.map((p) => {
@@ -294,7 +297,7 @@
 
       const heat = f.heat();
       const max = Math.max(1, ...heat.flat().filter((x) => x != null));
-      const cell = (v) => { if (v == null) return '<div style="background:#0d0d0c;color:#444">—</div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 4 ? '#001a00' : '#f4f4f0'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
+      const cell = (v) => { if (v == null) return '<div style="background:#f5f6fb;color:#767d99">—</div>'; const i = Math.min(SEQ.length - 1, Math.floor(v / max * SEQ.length)); return `<div style="background:${SEQ[i]};color:${i >= 3 ? '#ffffff' : '#141a33'}" title="${fmt(v)} lei/oră">${(v / 1000).toFixed(1)}k</div>`; };
       $('heat').style.gridTemplateColumns = `110px repeat(${HOURS.length}, minmax(0, 1fr))`;
       $('heat').innerHTML = '<div class="h"></div>' + HOURS.map((h) => `<div class="h">${String(h).padStart(2, '0')}:00</div>`).join('') +
         f.pos.map((p, i) => `<div class="rl">${esc(p.n)}</div>` + heat[i].map(cell).join('')).join('');
@@ -302,7 +305,7 @@
     }
 
     // ---- ecranul „Artiști” ----
-    const spark = (xs) => { if (!xs?.length) return '<span class="dim">—</span>'; const Wd = 140, Hd = 30; const pts = xs.map((v, i) => `${(i / Math.max(1, xs.length - 1) * Wd).toFixed(1)},${(Hd - v / 100 * Hd).toFixed(1)}`).join(' '); return `<svg width="${Wd}" height="${Hd}" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#00ff00" stroke-width="2"/></svg>`; };
+    const spark = (xs) => { if (!xs?.length) return '<span class="dim">—</span>'; const Wd = 140, Hd = 30; const pts = xs.map((v, i) => `${(i / Math.max(1, xs.length - 1) * Wd).toFixed(1)},${(Hd - v / 100 * Hd).toFixed(1)}`).join(' '); return `<svg width="${Wd}" height="${Hd}" viewBox="0 0 ${Wd} ${Hd}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#4058e0" stroke-width="2"/></svg>`; };
     const pct = (x) => x == null ? '—' : `${x > 0 ? '+' : ''}${Math.round(x * 100)}%`;
     function renderArtisti() {
       const realE = energy.map((e) => e.v);
