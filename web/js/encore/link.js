@@ -26,6 +26,12 @@ export function phaseOf(state, now = Date.now()) {
   return state.phase;
 }
 
+// Clasamentul: după voturi; la egalitate, întâi piesa aleasă de aplauze (duelul), apoi ordinea din listă.
+export function ranked(counts = {}, state = null) {
+  const aw = state?.applause?.winner, idx = (o) => (state?.options || []).indexOf(o);
+  return Object.entries(counts).sort((a, b) => b[1] - a[1] || (b[0] === aw) - (a[0] === aw) || idx(a[0]) - idx(b[0]));
+}
+
 export function tally(state, votes) {
   const counts = Object.fromEntries((state?.options || []).map((o) => [o, 0]));
   let total = 0;
@@ -50,7 +56,8 @@ function createLocal() {
     async state() { return read(STATE_KEY, null); },
     async results() {
       const state = read(STATE_KEY, null);
-      return { state, ...tally(state, Object.values(read(VOTES_KEY, {}))) };
+      const t = tally(state, Object.values(read(VOTES_KEY, {})));
+      return { state, ...t, ...(state?.phase === 'dezvaluit' ? { winner: ranked(t.counts, state)[0]?.[0] } : {}) };
     },
     on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async serverNow() { return Date.now(); },
@@ -84,11 +91,18 @@ function createLocal() {
         s = { ...s, phase: 'dezvaluit', revealAt: now + 3500, lights: { pattern: 'win', startAt: now + 3500 + 4000 } };
       } else if (action === 'lumini') {
         s = { ...s, lights: { pattern: p.pattern || 'pulse', startAt: now + 4000 } };
+      } else if (action === 'duel') {
+        if (p.piesa == null) s = { ...s, duel: null };
+        else if (!s.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
+        else s = { ...s, duel: { piesa: p.piesa, startAt: now, endsAt: now + 1000 * Math.min(20, Math.max(3, +p.secunde || 8)) } };
+      } else if (action === 'aplauze') {
+        if (!s.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
+        s = { ...s, duel: null, applause: { winner: p.piesa, scores: p.scores || {} } };
       } else if (action === 'norocos') {
         const real = Object.values(read(VOTES_KEY, {})).filter((v) => v.round === s.id && !v.sim);
         if (!real.length) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
         const { counts } = tally(s, real);
-        const win = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+        const win = ranked(counts, s)[0]?.[0];
         const pool = real.filter((v) => v.option === win);
         const pick = (pool.length ? pool : real)[Math.floor(Math.random() * (pool.length || real.length))];
         s = { ...s, lucky: { code: String(1000 + Math.floor(Math.random() * 9000)), at: now, device: pick.device } };

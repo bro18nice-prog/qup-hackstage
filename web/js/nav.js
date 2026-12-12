@@ -26,6 +26,8 @@ const SCREENS = [
   ]],
 ];
 
+// Pe paginile pentru public (<body data-public>: telefonul de vot, aprobarea, cozile) meniul nu apare deloc.
+const PUBLIC = document.body.hasAttribute('data-public');
 const here = location.pathname.split('/').pop() || 'index.html';
 const wrap = document.createElement('div');
 wrap.setAttribute('style', 'position:fixed;left:16px;bottom:16px;z-index:9999;font-family:Inter,system-ui,sans-serif');
@@ -47,4 +49,14 @@ btn.addEventListener('click', () => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
 wrap.append(panel, btn);
-document.body.appendChild(wrap);
+if (!PUBLIC) document.body.appendChild(wrap);
+
+// Pe ecranele de proiector (<body data-kiosk>): butonul apare doar cât miști mouse-ul, apoi dispare după 3 s.
+if (document.body.hasAttribute('data-kiosk')) {
+  let t = null;
+  const hide = () => { if (panel.hidden) { wrap.style.opacity = '0'; wrap.style.pointerEvents = 'none'; } };
+  const show = () => { wrap.style.opacity = '1'; wrap.style.pointerEvents = ''; clearTimeout(t); t = setTimeout(hide, 3000); };
+  wrap.style.transition = 'opacity .3s';
+  addEventListener('mousemove', show); addEventListener('keydown', show);
+  hide();
+}

@@ -111,7 +111,7 @@ begin
   if s->>'phase' = 'dezvaluit' then
     select o.opt into win from jsonb_array_elements_text(s->'options') with ordinality as o(opt, i)
       left join (select option, count(*) n from public.qup_votes where round = s->>'id' group by option) x on x.option = o.opt
-      order by coalesce(x.n, 0) desc, o.i limit 1;
+      order by coalesce(x.n, 0) desc, (o.opt = s->'applause'->>'winner') desc, o.i limit 1;  -- la egalitate decid aplauzele
   end if;
   return jsonb_build_object('state', s, 'counts', c, 'total', tot) || case when win is null then '{}'::jsonb else jsonb_build_object('winner', win) end;
 end $$;
@@ -195,6 +195,16 @@ begin
       v_id := gen_random_uuid()::text;
       insert into public.qup_votes (vote_id, round, option, device, at, sim) values (v_id, s->>'id', s->'options'->>v_k, 'sim-' || v_id, now_ms, true);
     end loop;
+  elsif p_actiune = 'duel' then
+    -- Duelul de aplauze la egalitate: scena arată „Aplaudați pentru X” până la endsAt; piesa null îl oprește.
+    if p_date->>'piesa' is null then s := s || jsonb_build_object('duel', null);
+    elsif not ((s->'options') ? (p_date->>'piesa')) then return jsonb_build_object('ok', false, 'error', 'Piesa nu e în rundă.');
+    else s := s || jsonb_build_object('duel', jsonb_build_object('piesa', p_date->>'piesa', 'startAt', now_ms, 'endsAt', now_ms + 1000 * least(20, greatest(3, coalesce(nullif(p_date->>'secunde', '')::numeric::int, 8)))));
+    end if;
+  elsif p_actiune = 'aplauze' then
+    -- Rezultatul duelului: la egalitate de voturi, câștigă piesa cu aplauzele cele mai puternice.
+    if not ((s->'options') ? coalesce(p_date->>'piesa', '')) then return jsonb_build_object('ok', false, 'error', 'Piesa nu e în rundă.'); end if;
+    s := s || jsonb_build_object('duel', null, 'applause', jsonb_build_object('winner', p_date->>'piesa', 'scores', coalesce(p_date->'scores', '{}'::jsonb)));
   elsif p_actiune = 'norocos' then
     -- Lucky winner: un om care a votat de pe telefon (nu simulat), din cei care au ales câștigătoarea.
     -- Codul e public (pe ecranul mare); cine e ales știe doar telefonul lui (qup_lucky_me).
