@@ -20,3 +20,6 @@ python/cameras.local.json
 *.mkv
 *.avi
 *.webm
+!python/video/*.mp4
+python/models/
+web/data/telefon_in.jpg

@@ -79,6 +79,25 @@ class Detector:
                 if kind == "yolo":
                     raise SystemExit(f"YOLO nu merge: {e}")
                 self.kind = "hog"
+        self.boxes = []  # fețele găsite (doar pentru "fete"), ca să fie acoperite în imagine
+        if self.kind == "persoane":
+            self.net = load_ssd()
+            if self.net is None:  # fără rețea (nu s-a putut descărca): rămânem la fețe + cap și umeri
+                self.kind = "fete"
+            else:
+                base = getattr(getattr(cv2, "data", None), "haarcascades", "")
+                fp = os.path.join(base, "haarcascade_frontalface_default.xml")
+                self.faces = cv2.CascadeClassifier(fp) if base and os.path.exists(fp) else None
+                return
+        if self.kind == "fete":
+            base = getattr(getattr(cv2, "data", None), "haarcascades", "")
+            path = os.path.join(base, "haarcascade_frontalface_default.xml")
+            self.faces = cv2.CascadeClassifier(path) if base and os.path.exists(path) else None
+            if self.faces is None or self.faces.empty():
+                raise RuntimeError("detectorul de fețe din OpenCV lipsește (instalează opencv-python 4)")
+            ub = os.path.join(base, "haarcascade_upperbody.xml")
+            self.upper = cv2.CascadeClassifier(ub) if os.path.exists(ub) else None  # cap + umeri: merge și din spate
+            return
         if self.kind in ("sus", "densitate"):
             return
         if self.kind == "hog":
@@ -95,6 +114,10 @@ class Detector:
         if self.kind == "yolo":
             result = self.yolo(frame, classes=[0], conf=self.conf, verbose=False)[0]
             return [(float((b[0] + b[2]) / 2), float(b[3])) for b in result.boxes.xyxy.cpu().numpy()]
+        if self.kind == "persoane":
+            return self.feet_ssd(frame)
+        if self.kind == "fete":
+            return self.feet_faces(frame)
         if self.kind == "sus":
             return self.feet_overhead(frame)
         if self.kind == "densitate":
@@ -159,6 +182,63 @@ class Detector:
             pts.extend((float(cx) / s, float(cy) / s) for cx, cy in centers)
         return pts
 
+
+    def feet_ssd(self, frame):
+        """Oameni întregi sau pe jumătate, din față, din spate sau din profil (rețea MobileNet-SSD).
+        Pentru imagine acoperim capul fiecăruia (partea de sus a casetei) și orice față găsită."""
+        h, w = frame.shape[:2]
+        blob = cv2.dnn.blobFromImage(cv2.resize(frame, (300, 300)), 0.007843, (300, 300), 127.5)
+        self.net.setInput(blob)
+        out = self.net.forward()[0, 0]
+        pts, boxes, kept = [], [], []
+        for det in out:
+            if int(det[1]) != 15 or det[2] < self.conf:  # 15 = persoană
+                continue
+            x0, y0, x1, y1 = det[3] * w, det[4] * h, det[5] * w, det[6] * h
+            x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
+            if x1 - x0 < 10 or y1 - y0 < 10:
+                continue
+            if any(iou((x0, y0, x1, y1), k) > 0.5 for k in kept):
+                continue
+            kept.append((x0, y0, x1, y1))
+            bw, bh = x1 - x0, y1 - y0
+            pts.append(((x0 + x1) / 2, y0 + bh * 0.3))
+            hh = min(bh * 0.4, bw * 0.9)  # capul: sus, la mijloc
+            boxes.append((x0 + bw * 0.2, y0, bw * 0.6, hh))
+        if self.faces is not None and not self.faces.empty():
+            s = 480 / w
+            g = cv2.equalizeHist(cv2.cvtColor(cv2.resize(frame, (480, int(h * s))), cv2.COLOR_BGR2GRAY))
+            for x, y, fw, fh in self.faces.detectMultiScale(g, 1.15, 5, minSize=(24, 24)):
+                boxes.append((x / s, y / s, fw / s, fh / s))
+        self.boxes = boxes
+        return pts
+
+    def feet_faces(self, frame):
+        """Camera laptopului (demo live): oamenii după față SAU după cap și umeri (și cu spatele).
+        Fețele găsite sunt apoi acoperite cu pixeli în imagine; cine stă cu spatele are doar capul estompat."""
+        h, w = frame.shape[:2]
+        s = 480 / w
+        g = cv2.equalizeHist(cv2.cvtColor(cv2.resize(frame, (480, int(h * s))), cv2.COLOR_BGR2GRAY))
+        faces = list(self.faces.detectMultiScale(g, scaleFactor=1.15, minNeighbors=5, minSize=(28, 28)))
+        bodies = []
+        if self.upper is not None and not self.upper.empty():
+            bodies = list(self.upper.detectMultiScale(g, scaleFactor=1.1, minNeighbors=3, minSize=(int(g.shape[1] * 0.18), int(g.shape[0] * 0.18))))
+        people = [("fata", f) for f in faces]
+        for b in bodies:  # un corp fără față în el = om cu spatele sau din profil
+            bx, by, bw, bh = b
+            if not any(bx - 10 <= fx + fw / 2 <= bx + bw + 10 and by - 10 <= fy + fh / 2 <= by + bh * 0.8 for fx, fy, fw, fh in faces):
+                people.append(("corp", b))
+        boxes, pts = [], []
+        for kind, (x, y, bw, bh) in people:
+            if kind == "fata":
+                boxes.append((x / s, y / s, bw / s, bh / s))
+                pts.append(((x + bw / 2) / s, (y + bh / 2) / s))
+            else:  # capul e în treimea de sus a casetei, la mijloc
+                hx, hy, hw, hh = x + bw * 0.3, y, bw * 0.4, bh * 0.45
+                boxes.append((hx / s, hy / s, hw / s, hh / s))
+                pts.append(((x + bw / 2) / s, (y + bh * 0.25) / s))
+        self.boxes = boxes
+        return pts
 
     def feet_density(self, frame):
         """Mulțimi dense: suprafața cu textură măruntă (capete, umeri) împărțită la locul unei persoane."""
@@ -229,7 +309,44 @@ class Detector:
             cv2.fillPoly(self._roi, [np.array([[int(x * w), int(y * h)] for x, y in poly], np.int32)], 255)
         return self._roi
 
-def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None):
+SSD_URLS = {
+    "deploy.prototxt": "https://raw.githubusercontent.com/chuanqi305/MobileNet-SSD/master/deploy.prototxt",
+    "mobilenet_iter_73000.caffemodel": "https://github.com/chuanqi305/MobileNet-SSD/raw/master/mobilenet_iter_73000.caffemodel",
+}
+
+
+def load_ssd():
+    """Rețeaua MobileNet-SSD (≈23 MB), descărcată o singură dată în python/models."""
+    folder = os.path.join(HERE, "models")
+    os.makedirs(folder, exist_ok=True)
+    paths = {}
+    for name, url in SSD_URLS.items():
+        path = os.path.join(folder, name)
+        if not os.path.exists(path) or os.path.getsize(path) < 1000:
+            try:
+                import urllib.request
+                print(f"Descarc {name} (o singură dată)...", flush=True)
+                tmp = path + ".part"
+                urllib.request.urlretrieve(url, tmp)
+                os.replace(tmp, path)
+            except Exception as e:
+                print(f"Nu am putut descărca {name}: {e}. Folosesc detectorul de fețe.", flush=True)
+                return None
+        paths[name] = path
+    try:
+        return cv2.dnn.readNetFromCaffe(paths["deploy.prototxt"], paths["mobilenet_iter_73000.caffemodel"])
+    except cv2.error as e:
+        print(f"Rețeaua nu se poate încărca: {e}. Folosesc detectorul de fețe.", flush=True)
+        return None
+
+
+def iou(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])); iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    return inter / max(1e-6, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
+
+
+def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None, boxes=None):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
@@ -239,6 +356,15 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
         lab = cv2.cvtColor(small, cv2.COLOR_BGR2LAB)
         lab[..., 0] = cv2.createCLAHE(2.5, (8, 8)).apply(lab[..., 0])
         small = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    if boxes:  # fețele: pixeli mari peste fiecare, înainte de orice altceva
+        small = small.copy()
+        for x, y, bw, bh in boxes:
+            x0, y0 = max(0, int((x - bw * 0.15) * s)), max(0, int((y - bh * 0.25) * s))
+            x1, y1 = min(small.shape[1], int((x + bw * 1.15) * s)), min(small.shape[0], int((y + bh * 1.2) * s))
+            if x1 > x0 and y1 > y0:
+                roi = small[y0:y1, x0:x1]
+                tiny = cv2.resize(roi, (max(1, (x1 - x0) // 7), max(1, (y1 - y0) // 7)), interpolation=cv2.INTER_AREA)
+                small[y0:y1, x0:x1] = cv2.resize(tiny, (x1 - x0, y1 - y0), interpolation=cv2.INTER_NEAREST)
     if sharp:
         # Imagine clară: oamenii de departe sunt prea mici ca să fie recunoscuți; zona din apropiere se estompează mai jos.
         soft = small.copy()
@@ -266,6 +392,7 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (166, 230, 46), 1, cv2.LINE_AA)
     if heat is not None:  # mulțime densă: zona ocupată ușor colorată și conturată, restul imaginii normal
         m = cv2.resize(heat, (soft.shape[1], soft.shape[0]), interpolation=cv2.INTER_NEAREST)
+        m = cv2.medianBlur(cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))), 11)  # contur neted, ușor de citit
         tint = soft.copy()
         on = m > 0
         tint[on] = (0.72 * tint[on] + 0.28 * np.array([112, 84, 255])).astype(np.uint8)
@@ -287,11 +414,25 @@ class Camera:
     def __init__(self, cid, name, source, zcfg, detector, model, conf):
         self.id, self.name = cid, name
         self.source = int(source) if str(source).isdigit() else source
-        self.cap = cv2.VideoCapture(self.source)
+        self.is_live = isinstance(self.source, int) or source == "telefon"
+        self.last_ok = 0.0
+        if source == "telefon":
+            self.cap = PhoneCapture(PHONE_IN)
+        elif isinstance(self.source, int) and os.name == "nt":
+            self.cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW)  # camera laptopului pornește mai repede așa
+        else:
+            self.cap = cv2.VideoCapture(self.source)
+        self.mirror = bool(zcfg.get("mirror"))
+        if isinstance(self.source, int):  # camera laptopului: imagine mai mare și mai clară, cu întârziere mică
+            self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+            self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         if not self.cap.isOpened():
             raise RuntimeError(f"Nu pot deschide sursa: {source}")
         self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
         self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
+        self.zcfg = zcfg
         self.zones = zones_from_cfg(zcfg, self.width, self.height)
         # O cameră poate avea mai multe regiuni, fiecare cu detectorul ei (ex. ringul departe + oamenii din apropiere).
         self.regions = []
@@ -317,32 +458,40 @@ class Camera:
         self.read_in_clip = 0
 
     def step(self):
-        if self.total > 10 and self.read_in_clip >= self.total - 5:
+        if not self.is_live and self.total > 10 and self.read_in_clip >= self.total - 5:
             self.reopen()
         ok, frame = self.cap.read()
         self.read_in_clip += 1
         if not ok:
-            if not isinstance(self.source, str):
+            if self.is_live or not isinstance(self.source, str):
                 return False
             self.reopen()
             ok, frame = self.cap.read()
             if not ok:
                 return False
         self.frames += 1
-        self.frame = frame
-        self.feet, self.dots, self.heat = [], [], None
+        self.last_ok = time.time()
+        if (frame.shape[1], frame.shape[0]) != (self.width, self.height):  # telefonul se poate roti
+            self.width, self.height = frame.shape[1], frame.shape[0]
+            self.zones = zones_from_cfg(self.zcfg, self.width, self.height)
+        if self.mirror:
+            frame = cv2.flip(frame, 1)  # camera laptopului: ca într-o oglindă
+        feet, dots, heat, boxes = [], [], None, []
         for det, show in self.regions:
             pts = det.feet(frame)
-            self.feet += pts
+            feet += pts
+            boxes += getattr(det, "boxes", [])
             if show == "dots":
-                self.dots += pts
+                dots += pts
             elif det.heat is not None:
-                self.heat = det.heat if self.heat is None else cv2.bitwise_or(self.heat, det.heat)
-        self.counts = {z["key"]: 0 for z in self.zones}
-        for p in self.feet:
+                heat = det.heat if heat is None else cv2.bitwise_or(heat, det.heat)
+        counts = {z["key"]: 0 for z in self.zones}
+        for p in feet:
             for z in self.zones:
                 if cv2.pointPolygonTest(z["pts"], p, False) >= 0:
-                    self.counts[z["key"]] += 1
+                    counts[z["key"]] += 1
+        # totul deodată, ca firul care scrie pagina să nu vadă o stare pe jumătate
+        self.frame, self.feet, self.dots, self.heat, self.boxes, self.counts = frame, feet, dots, heat, boxes, counts
         return True
 
 
@@ -352,6 +501,9 @@ def zones_from_cfg(cfg, width, height):
         pts = np.array([[int(x * width), int(y * height)] for x, y in z["polygon"]], dtype=np.int32)
         zones.append({"key": key, "name": z.get("name", key), "m2": z.get("m2"), "pts": pts})
     return zones
+
+
+SKIPPED = []  # camerele live care n-au pornit, cu motivul (apar pe pagină, ca să știi ce s-a întâmplat)
 
 
 def load_cameras(args):
@@ -365,8 +517,10 @@ def load_cameras(args):
             try:
                 cams.append(Camera(cid, c.get("name", cid), c["source"], c, args.detector, args.model, args.conf))
                 print(f"{c.get('name', cid)}: {c['source']}", flush=True)
-            except RuntimeError as e:  # o cameră fără video nu oprește demo-ul
+            except Exception as e:  # o cameră fără video nu oprește demo-ul
                 print(f"{c.get('name', cid)}: sărită ({e})", flush=True)
+                if str(c.get("source")).isdigit() or c.get("source") == "telefon":
+                    SKIPPED.append({"id": cid, "name": c.get("name", cid), "reason": str(e)})
         if not cams:
             raise SystemExit("Nicio cameră nu are video. Verifică sursele din " + args.cameras)
         return cams
@@ -382,7 +536,7 @@ def main():
     ap.add_argument("--source", help="fișier video sau index de cameră (0, 1, ...)")
     ap.add_argument("--cameras", help="fișier JSON cu mai multe camere (vezi python/cameras.json)")
     ap.add_argument("--zones", default=os.path.join(HERE, "zones.json"))
-    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate"])
+    ap.add_argument("--detector", default="auto", choices=["auto", "yolo", "hog", "sus", "densitate", "fete", "persoane"])
     ap.add_argument("--model", default="yolov8n.pt", help="modelul YOLO (se descarcă singur prima dată)")
     ap.add_argument("--every", type=float, default=1.0, help="la câte secunde se scrie rezultatul")
     ap.add_argument("--conf", type=float, default=0.35)
@@ -406,10 +560,34 @@ def main():
     except Exception:
         pass
     last_write, t0 = 0.0, time.time()
+    for c in cams:  # un prim cadru de la fiecare cameră, ca toate să aibă imagine de la început
+        c.step()
+    live = [c for c in cams if c.is_live]
+    rest = [c for c in cams if not c.is_live]
+
+    def live_loop(c):
+        """Camera laptopului merge pe firul ei: imaginea se actualizează des, oricât de grele sunt clipurile."""
+        import threading
+        last = 0.0
+        while True:
+            if not c.step():
+                time.sleep(0.05); continue
+            if time.time() - last >= 0.1:
+                last = time.time()
+                write_atomic_jpg(os.path.join(WEB_DATA, f"cam_{c.id}.jpg"),
+                                 privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur,
+                                               enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
+    import threading
+    for c in live:
+        threading.Thread(target=live_loop, args=(c,), daemon=True).start()
+    turn = 0
     while True:
-        alive = [c for c in cams if c.step()]
-        if not alive:
-            break
+        # clipurile înregistrate se iau pe rând, câte unul pe pas
+        if rest:
+            c = rest[turn % len(rest)]; turn += 1
+            c.step()
+        else:
+            time.sleep(0.05)
 
         now = time.time()
         if now - last_write >= args.every:
@@ -418,9 +596,13 @@ def main():
             for c in cams:
                 c.frames = 0
             t0, last_write = now, now
+            # pe pagină: camerele care au imagine; cele live doar dacă au trimis ceva în ultimele 3 secunde
+            shown = [c for c in cams if c.frame is not None and (not c.is_live or now - c.last_ok < 3)]
+            if not shown:
+                continue
             # Zonele tuturor camerelor; cu mai multe camere, cheia și numele au și camera.
             zones, flat = {}, {}
-            for c in cams:
+            for c in shown:
                 for z in c.zones:
                     key = f"{c.id}/{z['key']}" if multi else z["key"]
                     n = c.counts[z["key"]]
@@ -431,31 +613,43 @@ def main():
                         "people": n,
                         "density": round(n / z["m2"], 2) if z.get("m2") else None,
                     }
-            detected = sum(len(c.feet) for c in cams)
+            detected = sum(len(c.feet) for c in shown)
             history.append({"t": round(now, 1), "detected": detected, "zones": flat,
-                            "cams": {c.id: len(c.feet) for c in cams}})
+                            "cams": {c.id: len(c.feet) for c in shown}})
             cameras = []
-            for c in cams:
+            for c in shown:
                 jpg = f"cam_{c.id}.jpg"
-                write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near))
+                if not c.is_live:  # camera live își scrie singură imaginea, pe firul ei
+                  write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1), "detector": c.det.kind,
-                                "source": os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}",
+                                "source": "telefon" if c.source == "telefon" else (os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}"),
                                 "frame": f"data/{jpg}"})
-            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, width=cams[0].out_width, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance, sharp=cams[0].sharp, near=cams[0].near))
+            f0 = shown[0]
+            write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(f0.frame, f0.zones, f0.dots, width=f0.out_width, heat=f0.heat, blur=f0.blur, enhance=f0.enhance, sharp=f0.sharp, near=f0.near, boxes=f0.boxes))
             data = {
                 "timestamp": now,
-                "source": cameras[0]["source"] if not multi else f"{len(cams)} camere",
-                "detector": cams[0].det.kind,
-                "fps": round(min(fps.values()), 1),
+                "source": cameras[0]["source"] if not multi else f"{len(shown)} camere",
+                "detector": shown[0].det.kind,
+                "fps": round(min(fps[c.id] for c in shown), 1),
                 "detected": detected,
                 "zones": zones,
                 "cameras": cameras,
                 "history": list(history),
             }
+            # camerele live apar mereu pe pagină (ca să poți reveni la ele), chiar dacă acum nu trimit imagine
+            for c in cams:
+                if c.is_live and c not in shown:
+                    why = ("Scanează codul QR cu telefonul și apasă „Pornește camera”." if c.source == "telefon"
+                           else "Camera laptopului nu trimite imagine (e folosită de altă aplicație?).")
+                    data["cameras"].insert(0, {"id": c.id, "name": c.name, "people": 0, "status": "off", "reason": why, "detector": c.det.kind,
+                                            "source": "telefon" if c.source == "telefon" else "camera", "frame": None})
+            for sk in reversed(SKIPPED):
+                data["cameras"].insert(0, {"id": sk["id"], "name": sk["name"], "people": 0, "status": "off",
+                                        "reason": "Nu a pornit: " + sk["reason"], "frame": None})
             write_atomic_json(out_json, data)
             print(" | ".join(f"{c['name']}: {c['people']}" for c in cameras), f"· total {detected} · {data['fps']:.1f} cadre/s", flush=True)
 
-        if not args.no_preview:
+        if not args.no_preview and cams[0].frame is not None:
             view = privacy_frame(cams[0].frame, cams[0].zones, cams[0].dots, width=960, heat=cams[0].heat, blur=cams[0].blur, enhance=cams[0].enhance)
             cv2.imshow("Crowd Analytics - analiza video (q pentru iesire)", view)
             if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -466,13 +660,81 @@ def main():
     cv2.destroyAllWindows()
 
 
-def serve_pages(port=5174):
-    """Servește paginile din web/ pe un port al analizei, ca pagina video să vadă sigur datele scrise aici."""
+PHONE_IN = os.path.join(WEB_DATA, "telefon_in.jpg")
+# Camera telefonului prin internet: telefonul pune ultima imagine în Supabase, laptopul o citește de acolo.
+# Merge pe orice rețea (și pe datele mobile), fără ca telefonul să vadă laptopul.
+CLOUD = {
+    "url": "https://bywgiyyqwyrbvyfuqtcx.supabase.co",
+    "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5d2dpeXlxd3lyYnZ5ZnVxdGN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3OTkxODYsImV4cCI6MjEwOTM3NTE4Nn0.lwOWEw0o8_K4EJL90ncCYtY7zR6NQW63Ep2WpxQBq0U",
+}
+PHONE_PAGE = "https://qup-hackstage-web.vercel.app/telefon.html"
+
+
+def cloud_poller(code):
+    """Citește din Supabase ultima imagine a telefonului (codul sesiunii) și o pune unde o caută analiza."""
+    import base64
+    import urllib.request
+    url = f"{CLOUD['url']}/rest/v1/qup_camera?id=eq.{code}&select=img,at"
+    hdr = {"apikey": CLOUD["key"], "Authorization": f"Bearer {CLOUD['key']}"}
+    last = None
+    while True:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=5) as r:
+                rows = json.loads(r.read())
+            if rows and rows[0]["at"] != last:
+                last = rows[0]["at"]
+                data = base64.b64decode(rows[0]["img"].split(",")[-1])
+                if data[:2] == b"\xff\xd8":
+                    tmp = PHONE_IN + ".tmp"
+                    with open(tmp, "wb") as f:
+                        f.write(data)
+                    os.replace(tmp, PHONE_IN)
+            time.sleep(0.12)
+        except Exception:
+            time.sleep(1.0)  # fără internet: încercăm din nou
+
+
+def lan_ips():
+    """Adresele laptopului în rețeaua locală, cea mai probabilă prima (fără VirtualBox, WSL sau Hyper-V)."""
+    import socket
+    ips = []
+    try:
+        sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sk.connect(("8.8.8.8", 80))  # nu trimite nimic, doar alege placa de rețea cu ieșire
+        ips.append(sk.getsockname()[0])
+        sk.close()
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.append(info[4][0])
+    except OSError:
+        pass
+    bad = ("127.", "169.254.", "192.168.56.", "172.17.", "172.18.", "172.19.", "172.2", "172.3")
+    out = []
+    for ip in ips:
+        if ip not in out and not ip.startswith(bad):
+            out.append(ip)
+    # hotspotul telefonului (Android 192.168.43.x / 192.168.x, iPhone 172.20.10.x) și Wi-Fi-ul obișnuit
+    for ip in ips:
+        if ip.startswith("172.20.10.") and ip not in out:
+            out.insert(0, ip)
+    return out or ["127.0.0.1"]
+
+
+def lan_ip():
+    return lan_ips()[0]
+
+
+def serve_pages(port=5174, phone_port=5175):
+    """Paginile din web/ pe portul analizei (5174, doar pe laptop) și, pentru telefon, pe HTTPS (5175, în rețeaua locală).
+    Telefonul trimite imaginile camerei prin POST /api/telefon; analiza le citește din web/data/telefon_in.jpg."""
     import functools
+    import ssl
     import threading
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-    class Quiet(SimpleHTTPRequestHandler):
+    class Handler(SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
@@ -481,14 +743,91 @@ def serve_pages(port=5174):
             self.send_header("Access-Control-Allow-Origin", "*")
             super().end_headers()
 
+        def send_json(self, obj, code=200):
+            body = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path.startswith("/api/lan"):
+                ips = lan_ips()
+                return self.send_json({"ip": ips[0], "url": f"https://{ips[0]}:{phone_port}/telefon.html",
+                                       "urls": [f"https://{ip}:{phone_port}/telefon.html" for ip in ips],
+                                       "cloud": f"{PHONE_PAGE}?c={self.code}"})
+            return super().do_GET()
+
+        def do_POST(self):
+            if not self.path.startswith("/api/telefon"):
+                return self.send_json({"eroare": "nu există"}, 404)
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > 6_000_000:
+                return self.send_json({"eroare": "imagine prea mare"}, 413)
+            data = self.rfile.read(n)
+            if data[:2] != b"\xff\xd8":  # doar JPEG
+                return self.send_json({"eroare": "nu e JPEG"}, 415)
+            tmp = PHONE_IN + ".tmp"
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, PHONE_IN)
+            return self.send_json({"ok": True})
+
+    import secrets
+    code = secrets.token_hex(5)  # codul sesiunii: doar telefonul care a scanat codul QR trimite la laptopul ăsta
+    threading.Thread(target=cloud_poller, args=(code,), daemon=True).start()
+    Handler.code = code
     root = os.path.abspath(os.path.join(HERE, "..", "web"))
+    handler = functools.partial(Handler, directory=root)
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Quiet, directory=root))
+        srv = ThreadingHTTPServer(("127.0.0.1", port), handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        print(f"Pagina: http://localhost:{port}/video.html", flush=True)
     except OSError:
         print(f"Portul {port} e deja folosit (probabil de o analiză pornită înainte).", flush=True)
-        return
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    print(f"Pagina: http://localhost:{port}/video.html", flush=True)
+    try:
+        ph = ThreadingHTTPServer(("0.0.0.0", phone_port), handler)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)  # camera telefonului merge doar pe HTTPS
+        ctx.load_cert_chain(os.path.join(HERE, "certs", "qup-cert.pem"), os.path.join(HERE, "certs", "qup-key.pem"))
+        ph.socket = ctx.wrap_socket(ph.socket, server_side=True)
+        threading.Thread(target=ph.serve_forever, daemon=True).start()
+        print(f"Telefon: https://{lan_ip()}:{phone_port}/telefon.html (codul QR e pe pagina video)", flush=True)
+    except (OSError, ssl.SSLError) as e:
+        print(f"Legătura cu telefonul nu a pornit: {e}", flush=True)
+
+
+class PhoneCapture:
+    """Ca o cameră OpenCV, dar citește ultima imagine trimisă de telefon."""
+
+    def __init__(self, path):
+        self.path, self.mtime = path, 0.0
+
+    def isOpened(self):
+        return True
+
+    def get(self, prop):
+        return {cv2.CAP_PROP_FRAME_WIDTH: 1280, cv2.CAP_PROP_FRAME_HEIGHT: 720}.get(prop, 0)
+
+    def set(self, *a):
+        return False
+
+    def release(self):
+        pass
+
+    def read(self):
+        for _ in range(40):  # așteaptă o imagine nouă cel mult 2 secunde
+            try:
+                m = os.path.getmtime(self.path)
+            except OSError:
+                m = 0
+            if m > self.mtime:
+                img = cv2.imread(self.path)
+                if img is not None:
+                    self.mtime = m
+                    return True, img
+            time.sleep(0.05)
+        return False, None
 
 
 def supervise():
