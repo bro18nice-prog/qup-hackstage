@@ -181,11 +181,20 @@ def main():
     out_jpg = os.path.join(WEB_DATA, "live_frame.jpg")
     print(f"Detector: {det.kind} · sursa: {args.source} · {width}x{height}")
 
+    # Unele fișiere video opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(source, str) else 0
+    read_in_clip = 0
     history = deque(maxlen=180)
     last_write, frames, t0 = 0.0, 0, time.time()
     while True:
+        if total > 10 and read_in_clip >= total - 5:
+            cap.release()
+            cap = cv2.VideoCapture(source)
+            read_in_clip = 0
         ok, frame = cap.read()
+        read_in_clip += 1
         if not ok:
+            read_in_clip = 0
             if isinstance(source, str):  # video terminat: îl redeschidem și îl luăm de la capăt
                 cap.release()
                 cap = cv2.VideoCapture(source)
