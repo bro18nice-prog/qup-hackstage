@@ -40,6 +40,7 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 | Supabase | gratuit | Baza de date pentru votul de pe telefoane pentru DJ, agent și cozi (`supabase/qup.sql`, `supabase/schema.sql`). Fără date personale: doar piesa aleasă și un cod aleator al telefonului. |
 | Vercel | gratuit | Găzduirea paginilor din `web/` (adresa publică pentru telefoanele juraților) |
 | GitHub | — | Codul echipei |
+| ElevenLabs (elevenlabs.io) | plan Starter | Vocea (română: „Antonio”; engleză: „Charlie”), efectele sonore și muzica de fundal din video-ul de prezentare `web/film.html` (`web/film/audio/`), generate o dată, înainte de pitch, cu Text to Speech și Sound Effects. Textul vocii e scris de echipă. Nu rulează în timpul demo-ului. |
 | Open-Meteo (open-meteo.com) | gratuit, fără cheie API | Vremea reală de la Beach, Please! 2026 (Costinești, 8–12 iulie) în panoul lui Shelly: `archive-api` (ERA5) și `historical-forecast-api` (pentru UV). |
 
 ## Seturi de date
