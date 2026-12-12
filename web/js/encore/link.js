@@ -1,4 +1,6 @@
-// Legătura dintre telefoane, ecranul de scenă și panoul artistului.
+// Legătura dintre telefoane, ecranul de scenă și panoul DJ-ului (votul pentru DJ, înainte de set).
+// Runda: DJ-ul pune 10–20 piese (pregatit) → deschide votul (vot) → începe setul și închide votul (inchis).
+// Golden ticket: doar la artiștii parteneri (state.partener); un votant de pe telefon, tras la întâmplare.
 // Mod local (fără server): stare în localStorage + BroadcastChannel între taburi.
 // Mod server: adresele din contract (shared/contract.md). Același API în ambele moduri.
 import { ENCORE } from './settings.js';
@@ -7,7 +9,9 @@ import { MODE, rpc, adminKey } from './backend.js';
 const STATE_KEY = 'qup-encore-state';
 const VOTES_KEY = 'qup-encore-votes';
 const OUTBOX_KEY = 'qup-encore-outbox';
-const DEVICE_KEY = 'qup-device';
+// ?tel=2 în adresă = alt „telefon” în același browser (pentru test cu mai multe taburi).
+const TEL = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('tel') || '').replace(/[^a-z0-9]/gi, '').slice(0, 8) : '';
+const DEVICE_KEY = 'qup-device' + (TEL ? '-' + TEL : '');
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -19,18 +23,40 @@ export function deviceId() {
   return id;
 }
 
-// Faza reală a rundei: un vot expirat se vede „închis” chiar dacă nimeni n-a apăsat „Oprește”.
+// Faza reală a rundei. Votul pentru DJ n-are cronometru (endsAt rămâne gol până la start),
+// dar dacă există un endsAt trecut, votul se vede „închis”.
 export function phaseOf(state, now = Date.now()) {
   if (!state) return 'gol';
   if (state.phase === 'vot' && state.endsAt && now >= state.endsAt) return 'inchis';
   return state.phase;
 }
 
-// Clasamentul: după voturi; la egalitate, întâi piesa aleasă de aplauze (duelul), apoi ordinea din listă.
+// Clasamentul: după voturi; la egalitate, ordinea din lista DJ-ului.
 export function ranked(counts = {}, state = null) {
-  const aw = state?.applause?.winner, idx = (o) => (state?.options || []).indexOf(o);
-  return Object.entries(counts).sort((a, b) => b[1] - a[1] || (b[0] === aw) - (a[0] === aw) || idx(a[0]) - idx(b[0]));
+  const idx = (o) => (state?.options || []).indexOf(o);
+  return Object.entries(counts).sort((a, b) => b[1] - a[1] || idx(a[0]) - idx(b[0]));
 }
+
+// Procente întregi care dau exact 100 (cele mai mari resturi primesc punctele rămase).
+export function percents(rows, total) {
+  const pct = Object.fromEntries(rows.map(([o, n]) => [o, total ? Math.floor(n / total * 100) : 0]));
+  if (total > 0) {
+    let rest = 100 - Object.values(pct).reduce((a, b) => a + b, 0);
+    rows.slice().sort((x, y) => (y[1] / total * 100 % 1) - (x[1] / total * 100 % 1)).forEach(([o]) => { if (rest > 0) { pct[o]++; rest--; } });
+  }
+  return pct;
+}
+
+// Cine primește golden ticket-ul: un vot real (nu simulat), de preferat dintre cei care au ales piesa de pe primul loc.
+export function drawLucky(state, votes, rnd = Math.random) {
+  const real = votes.filter((v) => v.round === state.id && !v.sim);
+  if (!real.length) return null;
+  const win = ranked(tally(state, real).counts, state)[0]?.[0];
+  const pool = real.some((v) => v.option === win) ? real.filter((v) => v.option === win) : real;
+  return pool[Math.floor(rnd() * pool.length)];
+}
+
+export const MIN_SONGS = 2, MAX_SONGS = 20;
 
 export function tally(state, votes) {
   const counts = Object.fromEntries((state?.options || []).map((o) => [o, 0]));
@@ -43,7 +69,7 @@ export function tally(state, votes) {
 }
 
 // ---------- mod local ----------
-function createLocal() {
+export function createLocal() {
   const listeners = new Set();
   let channel = null;
   const notify = () => listeners.forEach((cb) => cb());
@@ -57,7 +83,7 @@ function createLocal() {
     async results() {
       const state = read(STATE_KEY, null);
       const t = tally(state, Object.values(read(VOTES_KEY, {})));
-      return { state, ...t, ...(state?.phase === 'dezvaluit' ? { winner: ranked(t.counts, state)[0]?.[0] } : {}) };
+      return { state, ...t, ...(state?.phase === 'inchis' ? { winner: ranked(t.counts, state)[0]?.[0] } : {}) };
     },
     on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async serverNow() { return Date.now(); },
@@ -68,7 +94,7 @@ function createLocal() {
       const state = read(STATE_KEY, null);
       if (!state || v.round !== state.id) return { ok: false, final: true, error: 'Runda s-a schimbat.' };
       if (!state.options.includes(v.option)) return { ok: false, final: true, error: 'Opțiune necunoscută.' };
-      if (state.startedAt && v.castAt < state.startedAt) return { ok: false, final: true, error: 'Votul nu începuse.' };
+      if (!state.startedAt || v.castAt < state.startedAt) return { ok: false, final: true, error: 'Votul nu începuse.' };
       if (state.endsAt && (v.castAt > state.endsAt || Date.now() > state.endsAt + ENCORE.lateGraceSec * 1000)) return { ok: false, final: true, error: 'Votul s-a închis.' };
       const votes = read(VOTES_KEY, {});
       const dup = Object.values(votes).some((x) => x.round === v.round && x.device === v.device && x.voteId !== v.voteId);
@@ -80,36 +106,30 @@ function createLocal() {
       let s = read(STATE_KEY, null);
       const now = Date.now();
       if (action === 'pregateste') {
-        s = { id: uuid(), kind: p.kind || 'encore', title: p.title || '', artist: p.artist || '', options: p.options, reasons: p.reasons || {}, sponsor: p.sponsor ?? ENCORE.sponsor, phase: 'pregatit', seconds: p.seconds || ENCORE.voteSeconds };
+        const opts = [...new Set((p.options || []).map((o) => String(o).trim().slice(0, 80)).filter(Boolean))];
+        if (opts.length < MIN_SONGS || opts.length > MAX_SONGS) return { ok: false, error: `Alege între ${MIN_SONGS} și ${MAX_SONGS} piese.` };
+        s = { id: uuid(), kind: 'dj', artist: p.artist || '', artistId: p.artistId || '', partener: !!p.partener, options: opts, phase: 'pregatit' };
       } else if (!s) {
         return { ok: false, error: 'Nu e nicio rundă pregătită.' };
       } else if (action === 'porneste') {
-        s = { ...s, phase: 'vot', startedAt: now, endsAt: now + (p.seconds || s.seconds) * 1000, lights: null };
+        if (s.phase !== 'pregatit') return { ok: false, error: 'Votul a fost deja deschis. Pregătește o listă nouă.' };
+        s = { ...s, phase: 'vot', startedAt: now, endsAt: null };
       } else if (action === 'opreste') {
-        s = { ...s, phase: 'inchis', endsAt: Math.min(s.endsAt || now, now) };
-      } else if (action === 'dezvaluie') {
-        s = { ...s, phase: 'dezvaluit', revealAt: now + 3500, lights: { pattern: 'win', startAt: now + 3500 + 4000 } };
-      } else if (action === 'lumini') {
-        s = { ...s, lights: { pattern: p.pattern || 'pulse', startAt: now + 4000 } };
-      } else if (action === 'duel') {
-        if (p.piesa == null) s = { ...s, duel: null };
-        else if (!s.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
-        else s = { ...s, duel: { piesa: p.piesa, startAt: now, endsAt: now + 1000 * Math.min(20, Math.max(3, +p.secunde || 8)) } };
-      } else if (action === 'aplauze') {
-        if (!s.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
-        s = { ...s, duel: null, applause: { winner: p.piesa, scores: p.scores || {} } };
+        if (s.phase !== 'vot') return { ok: false, error: 'Votul nu e deschis.' };
+        s = { ...s, phase: 'inchis', endsAt: now };
+        // Setul începe: la partener se trage singur golden ticket-ul (dacă a votat cineva de pe telefon).
+        if (s.partener) { const pick = drawLucky(s, Object.values(read(VOTES_KEY, {}))); if (pick) s.lucky = { code: String(1000 + Math.floor(Math.random() * 9000)), at: now, device: pick.device }; }
       } else if (action === 'norocos') {
-        const real = Object.values(read(VOTES_KEY, {})).filter((v) => v.round === s.id && !v.sim);
-        if (!real.length) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
-        const { counts } = tally(s, real);
-        const win = ranked(counts, s)[0]?.[0];
-        const pool = real.filter((v) => v.option === win);
-        const pick = (pool.length ? pool : real)[Math.floor(Math.random() * (pool.length || real.length))];
+        if (!s.partener) return { ok: false, error: 'Golden ticket doar la artiștii parteneri.' };
+        if (s.phase !== 'inchis') return { ok: false, error: 'Golden ticket-ul se trage după ce începe setul.' };
+        const pick = drawLucky(s, Object.values(read(VOTES_KEY, {})));
+        if (!pick) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
         s = { ...s, lucky: { code: String(1000 + Math.floor(Math.random() * 9000)), at: now, device: pick.device } };
       } else if (action === 'reset') {
         localStorage.removeItem(STATE_KEY); localStorage.removeItem(VOTES_KEY); changed();
         return { ok: true };
       } else if (action === 'simuleaza') {
+        if (s.phase !== 'vot') return { ok: false, error: 'Votul nu e deschis.' };
         const votes = read(VOTES_KEY, {});
         const w = s.options.map((_, i) => 1 / (i + 1.4));
         const sum = w.reduce((a, b) => a + b, 0);
@@ -121,6 +141,8 @@ function createLocal() {
         }
         write(VOTES_KEY, votes); changed();
         return { ok: true };
+      } else {
+        return { ok: false, error: 'Comandă necunoscută.' };
       }
       write(STATE_KEY, s); changed();
       return { ok: true, state: s };
@@ -141,7 +163,7 @@ function createRemote(base, live) {
     try {
       const es = new EventSource(base + '/api/stream');
       es.onmessage = notify;
-      ['stare', 'total', 'dezvaluire', 'lumini'].forEach((t) => es.addEventListener(t, notify));
+      ['stare', 'total'].forEach((t) => es.addEventListener(t, notify));
     } catch { /* rămâne întrebarea periodică */ }
   }
   setInterval(notify, ENCORE.pollSec * 1000);

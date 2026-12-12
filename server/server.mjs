@@ -52,7 +52,7 @@ function ticketValid(b) {
 }
 
 // ---------- starea în memorie ----------
-let round = null;                 // runda de encore (forma din contract)
+let round = null;                 // runda de vot pentru DJ (forma din contract)
 let votes = new Map();            // voteId -> vot
 let byDevice = new Map();         // `${round}|${device}` -> voteId
 let perIp = new Map();            // `${round}|${ip}` -> număr
@@ -61,7 +61,7 @@ let agent = null;                 // instantaneul agentului, trimis de panou
 const decisions = [];             // deciziile de pe telefoane: { seq, id, decizie, motiv, la }
 let decSeq = 0;
 let queues = null;                // cozile pentru ecranele de zonă
-let lucky = null;                 // lucky winner: { round, device, code } (doar pe server)
+let lucky = null;                 // golden ticket: { round, device, code } (doar pe server)
 
 const uuid = () => crypto.randomUUID();
 const phaseOf = (s, now = Date.now()) => (!s ? 'gol' : s.phase === 'vot' && s.endsAt && now >= s.endsAt ? 'inchis' : s.phase);
@@ -74,9 +74,19 @@ function tally() {
 function results() {
   const { counts, total } = tally();
   const out = { state: round, counts, total };
-  // La egalitate de voturi decid aplauzele (duelul de la energometru), apoi ordinea din listă.
-  if (round?.phase === 'dezvaluit') { const aw = round.applause?.winner; out.winner = Object.entries(counts).sort((a, b) => b[1] - a[1] || (b[0] === aw) - (a[0] === aw))[0]?.[0]; }
+  // După start (vot închis): piesa de pe primul loc; la egalitate, ordinea din lista DJ-ului.
+  if (round?.phase === 'inchis') out.winner = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
   return out;
+}
+// Golden ticket: un om care a votat de pe telefon (nu simulat), de preferat dintre cei care au ales piesa de pe primul loc.
+function drawLucky(now) {
+  const real = [...votes.values()].filter((v) => v.round === round.id && !v.sim);
+  if (!real.length) return false;
+  const win = results().winner, pool = real.some((v) => v.option === win) ? real.filter((v) => v.option === win) : real;
+  const pick = pool[crypto.randomInt(pool.length)];
+  lucky = { round: round.id, device: pick.device, code: String(crypto.randomInt(1000, 10000)) };
+  round = { ...round, lucky: { code: lucky.code, at: now } };
+  return true;
 }
 
 // ---------- SSE ----------
@@ -89,33 +99,29 @@ let totalTimer = null;
 const emitTotal = () => { if (!totalTimer) totalTimer = setTimeout(() => { totalTimer = null; emit('total', { total: tally().total }); }, 300); };
 setInterval(() => emit('puls', { now: Date.now() }), 15_000);
 
-// ---------- runda ----------
+// ---------- runda: votul pentru DJ ----------
+// pregateste (10–20 piese ale DJ-ului) → porneste (votul e deschis până la start) → opreste (începe setul).
 function admin(a, p) {
   const now = Date.now();
   if (a === 'pregateste') {
-    if (!Array.isArray(p.options) || p.options.length < 2 || p.options.length > 6) return { ok: false, error: 'Alege între 2 și 6 piese.' };
-    round = {
-      id: uuid(), kind: p.kind === 'planB' ? 'planB' : 'encore', title: String(p.title || '').slice(0, 120), artist: String(p.artist || '').slice(0, 80),
-      options: p.options.map((o) => String(o).slice(0, 80)), reasons: p.reasons && typeof p.reasons === 'object' ? p.reasons : {},
-      sponsor: p.sponsor == null ? 'Sponsor demo' : String(p.sponsor).slice(0, 60), phase: 'pregatit', seconds: Math.min(120, Math.max(5, +p.seconds || 20)),
-    };
+    const opts = Array.isArray(p.options) ? [...new Set(p.options.map((o) => String(o).trim().slice(0, 80)).filter(Boolean))] : [];
+    if (opts.length < 2 || opts.length > 20) return { ok: false, error: 'Alege între 2 și 20 de piese.' };
+    round = { id: uuid(), kind: 'dj', artist: String(p.artist || '').slice(0, 80), artistId: String(p.artistId || '').slice(0, 20), partener: p.partener === true, options: opts, phase: 'pregatit' };
+    lucky = null;
   } else if (a === 'reset') {
-    round = null; votes = new Map(); byDevice = new Map(); perIp = new Map();
+    round = null; votes = new Map(); byDevice = new Map(); perIp = new Map(); lucky = null;
     emit('stare', results()); return { ok: true };
   } else if (!round) {
     return { ok: false, error: 'Nu e nicio rundă pregătită.' };
   } else if (a === 'porneste') {
-    const sec = Math.min(120, Math.max(5, +p.seconds || round.seconds));
-    round = { ...round, phase: 'vot', startedAt: now, endsAt: now + sec * 1000, lights: null };
+    if (round.phase !== 'pregatit') return { ok: false, error: 'Votul a fost deja deschis. Pregătește o listă nouă.' };
+    round = { ...round, phase: 'vot', startedAt: now, endsAt: null };
   } else if (a === 'opreste') {
-    round = { ...round, phase: 'inchis', endsAt: Math.min(round.endsAt || now, now) };
-  } else if (a === 'dezvaluie') {
-    round = { ...round, phase: 'dezvaluit', revealAt: now + 3500, lights: { pattern: 'win', startAt: now + 3500 + 4000 } };
-    emit('dezvaluire', results());
-  } else if (a === 'lumini') {
-    round = { ...round, lights: { pattern: ['win', 'pulse', 'val'].includes(p.pattern) ? p.pattern : 'pulse', startAt: now + 4000 } };
-    emit('lumini', round.lights);
+    if (round.phase !== 'vot') return { ok: false, error: 'Votul nu e deschis.' };
+    round = { ...round, phase: 'inchis', endsAt: now };
+    if (round.partener) drawLucky(now); // setul începe: la partener se trage singur golden ticket-ul
   } else if (a === 'simuleaza') {
+    if (round.phase !== 'vot') return { ok: false, error: 'Votul nu e deschis.' };
     const w = round.options.map((_, i) => 1 / (i + 1.4)), sum = w.reduce((x, y) => x + y, 0);
     for (let i = 0; i < Math.min(5000, +p.n || 200); i++) {
       let r = Math.random() * sum, k = 0;
@@ -124,21 +130,10 @@ function admin(a, p) {
       votes.set(id, { voteId: id, round: round.id, option: round.options[k], device: 'sim-' + id, castAt: now, sim: true });
     }
     emitTotal();
-  } else if (a === 'duel') {
-    if (p.piesa == null) round = { ...round, duel: null };
-    else if (!round.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
-    else round = { ...round, duel: { piesa: p.piesa, startAt: now, endsAt: now + 1000 * Math.min(20, Math.max(3, +p.secunde || 8)) } };
-  } else if (a === 'aplauze') {
-    if (!round.options.includes(p.piesa)) return { ok: false, error: 'Piesa nu e în rundă.' };
-    round = { ...round, duel: null, applause: { winner: p.piesa, scores: p.scores && typeof p.scores === 'object' ? p.scores : {} } };
   } else if (a === 'norocos') {
-    // Un om care a votat de pe telefon (nu simulat), de preferat dintre cei care au ales câștigătoarea.
-    const real = [...votes.values()].filter((v) => v.round === round.id && !v.sim);
-    if (!real.length) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
-    const win = results().winner, pool = real.some((v) => v.option === win) ? real.filter((v) => v.option === win) : real;
-    const pick = pool[crypto.randomInt(pool.length)];
-    lucky = { round: round.id, device: pick.device, code: String(crypto.randomInt(1000, 10000)) };
-    round = { ...round, lucky: { code: lucky.code, at: now } };
+    if (!round.partener) return { ok: false, error: 'Golden ticket doar la artiștii parteneri.' };
+    if (round.phase !== 'inchis') return { ok: false, error: 'Golden ticket-ul se trage după ce începe setul.' };
+    if (!drawLucky(now)) return { ok: false, error: 'Nimeni n-a votat încă de pe telefon.' };
   } else {
     return { ok: false, error: 'Comandă necunoscută.' };
   }
@@ -155,7 +150,7 @@ function vote(v, ip) {
   if (!ticketValid(v.ticket)) return { ok: false, error: 'Scanează codul de pe ecran ca să votezi.' };
   if (!round.startedAt || now < round.startedAt) return { ok: false, error: 'Votul nu începuse.' };
   // Ora votului: cea a serverului când ajunge; doar un vot întârziat (fără semnal) se judecă după ora lui.
-  const late = now > round.endsAt + 2000;
+  const late = round.endsAt != null && now > round.endsAt + 2000;
   if (late && (now > round.endsAt + LATE_GRACE || !(+v.castAt <= round.endsAt + 1000))) return { ok: false, error: 'Votul s-a închis.' };
   const dev = `${round.id}|${String(v.device || '').slice(0, 80)}`;
   if (!v.device || byDevice.has(dev)) return { ok: false, error: 'Ai votat deja.' };
@@ -242,7 +237,7 @@ const server = http.createServer(async (req, res) => {
       const since = Date.now() - 600_000;
       return json(res, 200, { evenimente: events.filter((e) => e.tip === 'energie' && Date.parse(e.ora) >= since) });
     }
-    // Lucky winner: telefonul întreabă „eu sunt?”; răspunsul îl primește doar telefonul ales.
+    // Golden ticket: telefonul întreabă „eu sunt?”; răspunsul îl primește doar telefonul ales.
     if (m === 'POST' && p === '/api/norocos') {
       const b = await readBody(req, 2000);
       const me = lucky && round && lucky.round === round.id && typeof b.device === 'string' && b.device === lucky.device;

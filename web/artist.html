@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Panoul artistului · QUP</title>
+  <title>Panoul DJ-ului · QUP</title>
   <meta name="theme-color" content="#000000">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
@@ -46,14 +46,12 @@
     /* Câmpuri: etichetă vizibilă deasupra, aceeași înălțime cu butoanele */
     .field { display: grid; gap: 8px; min-width: 0; }
     .field > label { font-size: 15px; color: var(--ink-2); }
-    select, input[type=number], input[type=password] { min-height: 52px; padding: 12px 16px; font: inherit; color: var(--e-ink); background: #161615; border: 0; border-radius: 14px;
+    select, input[type=text], input[type=password] { min-height: 52px; padding: 12px 16px; font: inherit; color: var(--e-ink); background: #161615; border: 0; border-radius: 14px;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: box-shadow .2s var(--ease); max-width: 100%; }
     @media (hover: hover) { select:hover, input:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } }
     select:focus-visible, input:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
-    #artist, #gone { min-width: 220px; width: 100%; text-overflow: ellipsis; }
+    #artist { min-width: 220px; width: 100%; text-overflow: ellipsis; }
     .row.end > .field { flex: 1 1 260px; max-width: 100%; }
-    .row.end > .field:has(#secs) { flex: 0 0 auto; }
-    #secs { width: 112px; }
     #key { flex: 1; min-width: min(260px, 100%); }
     .row.end { align-items: flex-end; gap: 12px; }
 
@@ -68,52 +66,55 @@
     button.danger { color: #ff6b61; box-shadow: inset 0 0 0 1px rgba(255, 59, 48, .45); background: transparent; }
     @media (hover: hover) { button.danger:hover:not(:disabled) { background: rgba(255, 59, 48, .12); } }
 
-    /* Lista de piese */
-    .songs { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-    .song-btn { min-height: 60px; border-radius: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-align: left; }
+    /* Lista de piese: toate piesele DJ-ului; cele bifate intră la vot. */
+    .songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .song-btn { min-height: 56px; border-radius: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-align: left; padding: 12px 18px; }
     .song-btn[aria-pressed="true"] { background: rgba(0, 255, 0, .09); color: var(--e-acc); box-shadow: inset 0 0 0 2px var(--e-acc); font-weight: 600; }
     .song-btn[aria-pressed="true"]::before { content: "✓ "; }
-    .picked { margin: 0; padding: 16px 20px 16px 44px; border-radius: 18px; background: #070707; gap: 12px; }
-    .picked li { flex-wrap: wrap; column-gap: 12px; row-gap: 4px; }
-    .picked li b { font-size: 18px; overflow-wrap: anywhere; }
-    .picked li .dim { font-size: 15px; color: var(--ink-2); }
-    .picked li.dim { list-style: none; margin-left: -24px; font-size: 16px; }
-    #read { font-size: 15px; color: var(--ink-2); }
+    .song-btn .extra { font-size: 14px; color: var(--ink-2); font-weight: 400; }
+    .count-row { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; font-size: 16px; color: var(--ink-2); }
+    .count-row b { color: var(--e-ink); font-size: 20px; }
+    .count-row b.bad { color: var(--e-warn); }
+    .count-row button { min-height: 44px; padding: 8px 18px; font-size: 15px; }
+    #newSong { flex: 1 1 240px; min-width: 0; }
+    .partner { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+    .partner.yes { color: #1a1500; background: #ffd400; }
+    .partner.no { color: var(--ink-2); box-shadow: var(--glass-edge); background: var(--glass); }
 
-    /* Pe scenă: butoane care se văd de departe. Când sunt două aprinse, cel de după rămâne verde, „Pornește” trece pe secundar. */
+    /* Votul: două butoane mari, unul aprins pe rând */
     .flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-    .flow #start { grid-column: 1 / -1; }
-    .flow button { width: 100%; min-height: 96px; overflow-wrap: normal; hyphens: none; border-radius: 28px; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; line-height: 1; letter-spacing: .01em; padding: 16px 16px; }
-    .big-go { font-size: 34px; }
-    #stop, #reveal { font-size: 30px; }
+    .flow button { width: 100%; min-height: 96px; border-radius: 28px; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; line-height: 1; letter-spacing: .01em; padding: 16px; font-size: 30px; }
     #stop:not(:disabled) { background: var(--e-warn); color: #1a1500; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
     @media (hover: hover) { #stop:not(:disabled):hover { background: #ffe14d; } }
-    .stage:has(#reveal:not(:disabled)) #start:not(:disabled),
-    .stage:has(#lucky:not(:disabled)) #start:not(:disabled) { background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge); font-size: 26px; }
-    #lucky { min-height: 64px; font-size: 20px; padding: 16px 28px; }
-    #lucky:not(:disabled) { background: var(--e-acc); color: var(--e-acc-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
-    .lucky-row { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; }
-    #luckyOut { font-size: 17px; color: var(--ink-2); }
-    .lights-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 4px; }
-    .lights-row .lbl { font-size: 16px; color: var(--ink-2); margin-right: 4px; }
 
-    .live { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
-    .live div { background: #070707; border: 0; border-radius: 18px; padding: 16px 16px; display: grid; gap: 4px; min-width: 0; }
-    .live div .dim { font-size: 15px; color: var(--ink-2); overflow-wrap: anywhere; line-height: 1.3; }
-    .live b { font-size: 40px; line-height: 1; overflow-wrap: anywhere; }
-    .live div:first-child b { color: var(--e-acc); font-size: 32px; }
+    .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
+    .live div { background: #070707; border-radius: 18px; padding: 16px; display: grid; gap: 4px; min-width: 0; }
+    .live div .dim { font-size: 15px; color: var(--ink-2); }
+    .live b { font-size: 32px; line-height: 1.05; overflow-wrap: anywhere; }
+    .live div:first-child b { color: var(--e-acc); }
+
+    /* Clasamentul live: bară cu procentul fiecărei piese */
+    .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .rank li { position: relative; isolation: isolate; display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: #070707; font-size: 17px; }
+    .rank li::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: 14px; background: rgba(255, 255, 255, .07); transition: width .4s var(--ease); }
+    .rank li:first-child::before { background: rgba(0, 255, 0, .16); }
+    .rank li:first-child .pos { color: var(--e-acc); }
+    .rank .pos { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .rank .nm { overflow-wrap: anywhere; font-weight: 600; }
+    .rank .n { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+    .rank .n b { color: var(--e-ink); }
+    .rank li.rank-empty { display: block; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
+
+    .golden { display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: rgba(255, 212, 0, .07); box-shadow: inset 0 0 0 1px rgba(255, 212, 0, .35); }
+    .golden h3 { margin: 0; font-size: 18px; color: #ffe680; }
+    .golden .code { font-family: var(--e-cond); font-weight: 800; font-size: 56px; line-height: 1; color: #ffd400; font-variant-numeric: tabular-nums; }
+    .golden p { font-size: 16px; color: var(--ink-2); }
 
     .demo-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     .demo-row .danger { margin-left: auto; }
-    #msg:empty { display: none; }
-    #msg { color: var(--e-ink); font-size: 16px; }
-    /* Mesajele: ce s-a întâmplat + ce faci. Problemele au fond cald, nu roșu de vină. */
     .say { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-radius: 16px; background: #161615; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: 16px; line-height: 1.45; }
     .say:empty { display: none; }
     .say.warn { background: rgba(255, 214, 10, .08); box-shadow: inset 0 0 0 1px rgba(255, 214, 10, .35); color: #fff3b8; }
-    .say span { flex: 1 1 260px; }
-    .live .empty-live { grid-column: 1 / -1; display: grid; gap: 4px; }
-    .live .empty-live b { font-size: 20px; color: var(--e-ink); line-height: 1.3; }
     button.confirm:not(:disabled) { background: var(--e-warn) !important; color: #1a1500 !important; box-shadow: none !important; }
     :focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
 
@@ -121,13 +122,12 @@
       .ad { padding: 16px 16px 104px; gap: 16px; }
       .ad-card { padding: 20px; border-radius: 24px; }
       .brand .cond { font-size: 34px; }
-      .flow button { min-height: 80px; }
-      .big-go, .stage:has(#reveal:not(:disabled)) #start:not(:disabled), .stage:has(#lucky:not(:disabled)) #start:not(:disabled) { font-size: clamp(22px, 7.4vw, 30px); }
-      #stop, #reveal { font-size: clamp(20px, 6.4vw, 26px); }
-      .row.end > .field, .row.end > button, #artist, #gone, .lucky-row button, .demo-row button, .lights-row select, .lights-row button { width: 100%; min-width: 0; }
+      .flow { grid-template-columns: 1fr; }
+      .flow button { min-height: 76px; font-size: clamp(22px, 7vw, 28px); }
+      .row.end > .field, .row.end > button, #artist, .demo-row button { width: 100%; min-width: 0; }
       .demo-row .danger { margin-left: 0; }
-      .songs, .live { grid-template-columns: 1fr 1fr; }
-      .live b { font-size: 34px; }
+      .songs { grid-template-columns: 1fr; }
+      .live { grid-template-columns: 1fr 1fr; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } }
   </style>
@@ -135,7 +135,7 @@
 <body>
   <main class="ad">
     <div class="ad-top">
-      <div class="brand"><span class="cond acc">QUP</span><span class="dim">Panoul artistului</span></div>
+      <div class="brand"><span class="cond acc">QUP</span><span class="dim">Panoul DJ-ului · votul de dinainte de set</span></div>
       <div class="row"><span class="tag" id="mode"></span><a href="scena.html" target="_blank">Deschide ecranul de scenă ↗</a><a href="encore.html" target="_blank">Deschide telefonul ↗</a></div>
     </div>
 
@@ -150,38 +150,32 @@
     </section>
 
     <section class="ad-card">
-      <h2><span class="step">1</span>Encore: alegi 3 piese deja programate în show</h2>
+      <h2><span class="step">1</span>Piesele din care poate alege publicul</h2>
+      <p class="hint">Pune 10–20 de piese pe care le poți cânta oricum în set. Publicul votează de pe telefon până începi; tu vezi clasamentul și decizi ordinea.</p>
       <div class="row end">
-        <div class="field"><label for="artist">Artist</label><select id="artist"></select></div>
-        <button id="suggest">Propune variantele</button><span class="dim" id="read"></span></div>
+        <div class="field"><label for="artist">DJ / artist</label><select id="artist"></select></div>
+        <span class="partner" id="partner"></span>
+      </div>
+      <div class="count-row"><span><b id="cnt">0</b> din 20 alese (minim 10)</span><button id="all">Bifează tot</button><button id="none">Debifează tot</button></div>
       <div class="songs" id="songs"></div>
-      <ol class="picked" id="picked"></ol>
-      <div class="row end">
-        <div class="field"><label for="secs">Secunde de vot</label><input id="secs" type="number" min="10" max="120" step="5"></div>
-        <button id="prep" class="go">Aprob variantele</button></div>
+      <div class="field">
+        <label for="newSong">Adaugă o piesă care nu e în listă</label>
+        <div class="row"><input id="newSong" type="text" maxlength="80" autocomplete="off" placeholder="ex. Remix nou"><button id="addSong">Adaugă</button></div>
+      </div>
+      <div class="row"><button id="prep" class="go">Salvează lista pentru vot</button></div>
       <p class="say" id="prepMsg" role="status"></p>
     </section>
 
-    <section class="ad-card stage">
-      <h2><span class="step">2</span>Pe scenă</h2>
-      <div class="flow">
-        <button id="start" class="go big-go">Pornește encore-ul</button>
-        <button id="stop">Oprește votul</button>
-        <button id="reveal" class="go">Dezvăluie</button>
-      </div>
-      <div class="lucky-row"><button id="lucky">Alege lucky winner-ul</button><span class="dim" id="luckyOut"></span></div>
-      <div class="live" id="live"></div>
-      <p class="say" id="stageMsg" role="status"></p>
-      <div class="lights-row"><label class="lbl" for="pattern">Luminile telefoanelor</label><select id="pattern"><option value="val">Val (sclipiri)</option><option value="pulse">Puls lent</option><option value="win">Câștigătorul</option></select><button id="lights">Aprinde luminile</button></div>
-    </section>
-
     <section class="ad-card">
-      <h2><span class="step off">B</span>Planul B · un artist nu mai ajunge</h2>
-      <div class="row end">
-        <div class="field"><label for="gone">Cine a anulat</label><select id="gone"></select></div>
-        <button id="planB">Pregătește votul de Plan B</button></div>
-      <p class="dim">Publicul alege dintre artiștii deja pe afiș. Pornești votul tot din „Pe scenă”.</p>
-      <p class="say" id="planMsg" role="status"></p>
+      <h2><span class="step">2</span>Votul publicului</h2>
+      <div class="flow">
+        <button id="start" class="go">Deschide votul</button>
+        <button id="stop">Încep setul · închide votul</button>
+      </div>
+      <div class="live" id="live"></div>
+      <ol class="rank" id="rank" aria-label="Clasamentul live"></ol>
+      <div class="golden" id="golden" hidden></div>
+      <p class="say" id="stageMsg" role="status"></p>
     </section>
 
     <section class="ad-card">
@@ -193,15 +187,13 @@
 
   <script type="module">
     import './js/panou/stres.js'; // doar cu ?stres=1: artiști cu nume lungi și 15 piese (date de test, în memorie)
-    import { ARTISTS, SETTINGS } from './js/config.js';
-    import { createVotes, topSongs } from './js/votes.js';
-    import { createLink, phaseOf } from './js/encore/link.js';
-    import { ENCORE } from './js/encore/settings.js';
+    import { ARTISTS } from './js/config.js';
+    import { createLink, phaseOf, ranked, percents, MAX_SONGS } from './js/encore/link.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const MIN = 10, MAX = MAX_SONGS;
     const link = createLink({ live: true });
-    const preVotes = await createVotes(SETTINGS); // voturile de dinainte de concert (pagina vote.html)
-    let artist = ARTISTS[0], picked = [], reasons = {}, res = { state: null, counts: {}, total: 0 };
+    let res = { state: null, counts: {}, total: 0 };
 
     $('mode').textContent = { local: 'mod local (taburi)', server: 'server', supabase: 'Supabase' }[link.mode];
     if (link.mode === 'local') $('mode').classList.add('real');
@@ -213,85 +205,73 @@
       localStorage.setItem('qup-admin-key', k); sayIn('keyMsg', 'Cheia e salvată pe acest laptop. O folosește și panoul organizatorului.');
     };
     $('key').onkeydown = (e) => { if (e.key === 'Enter') $('saveKey').click(); };
-    $('secs').value = ENCORE.voteSeconds;
-    $('artist').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
-    $('gone').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
-    $('artist').onchange = () => { artist = ARTISTS.find((a) => a.id === $('artist').value); picked = []; reasons = {}; $('read').textContent = ''; drawSongs(); };
-    // Mesajele apar lângă butonul apăsat. warn = ceva n-a mers; textul spune ce s-a întâmplat și ce faci.
     const sayIn = (id, t, warn = false) => { const el = $(id); el.textContent = t; el.classList.toggle('warn', warn); };
     const say = (t, warn = false) => sayIn('msg', t, warn);
     const ERR = [
-      [/cheia de admin/i, () => { $('keyCard').hidden = false; return 'Serverul n-a primit o cheie de admin valabilă de pe acest laptop, așa că runda a rămas cum era. Lipește cheia în cardul „Cheia de admin” de sus, apoi apasă din nou.'; }],
-      [/nicio rundă pregătită/i, () => 'Nu e nicio rundă pregătită. Alege 2–3 piese la pasul 1 și apasă „Aprob variantele”, apoi pornește.'],
-      [/n-a votat/i, () => 'Nimeni n-a votat încă de pe telefon, deci n-am din cine alege câștigătorul. Voturile simulate nu intră la tragere: lasă publicul să scaneze codul de pe scenă și pornește din nou votul.'],
-      [/nu e în rundă/i, () => 'Piesa aleasă nu mai e în runda de acum (runda s-a schimbat între timp). Pregătește din nou variantele.'],
+      [/cheia de admin/i, () => { $('keyCard').hidden = false; return 'Serverul n-a primit o cheie de admin valabilă de pe acest laptop, așa că votul a rămas cum era. Lipește cheia în cardul „Cheia de admin” de sus, apoi apasă din nou.'; }],
+      [/nicio rundă pregătită/i, () => 'Nu e nicio listă salvată. Alege 10–20 de piese la pasul 1 și apasă „Salvează lista pentru vot”.'],
+      [/n-a votat/i, () => 'Nimeni n-a votat de pe telefon, deci n-am din cine trage golden ticket-ul. Voturile simulate nu intră la tragere.'],
     ];
-    const explain = (e) => { const t = String(e || ''); const hit = ERR.find(([re]) => re.test(t)); return hit ? hit[1]() : t ? `${t} Runda a rămas cum era; încearcă din nou.` : 'Comanda n-a ajuns la capăt și runda a rămas cum era. Încearcă din nou peste câteva secunde.'; };
+    const explain = (e) => { const t = String(e || ''); const hit = ERR.find(([re]) => re.test(t)); return hit ? hit[1]() : t ? `${t} Votul a rămas cum era.` : 'Comanda n-a ajuns la capăt și votul a rămas cum era. Încearcă din nou peste câteva secunde.'; };
+
+    // Lista DJ-ului: piesele din configurație + cele adăugate de mână (ținute pe laptop).
+    const EXTRA = (id) => 'qup-dj-extra-' + id;
+    const extras = (id) => { try { return JSON.parse(localStorage.getItem(EXTRA(id)) || '[]'); } catch { return []; } };
+    let artist = ARTISTS[0], all = [], picked = [];
+    function loadArtist(id, keepPicked) {
+      artist = ARTISTS.find((a) => a.id === id) || ARTISTS[0];
+      $('artist').value = artist.id;
+      all = [...new Set([...artist.songs, ...extras(artist.id)])];
+      if (!keepPicked) picked = all.slice(0, MAX);
+      drawSongs();
+    }
+    $('artist').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('artist').onchange = () => { sayIn('prepMsg', ''); loadArtist($('artist').value); };
 
     function drawSongs() {
-      $('songs').innerHTML = artist.songs.map((s) => `<button class="song-btn" data-s="${esc(s)}" aria-pressed="${picked.includes(s)}">${esc(s)}</button>`).join('');
+      $('partner').className = 'partner ' + (artist.partener ? 'yes' : 'no');
+      $('partner').textContent = artist.partener ? '★ Partener BP · cu golden ticket' : 'Fără golden ticket (nu e partener)';
+      const extra = new Set(extras(artist.id));
+      $('songs').innerHTML = all.map((s) => `<button class="song-btn" data-s="${esc(s)}" aria-pressed="${picked.includes(s)}">${esc(s)}${extra.has(s) ? ' <span class="extra">(adăugată)</span>' : ''}</button>`).join('');
       $('songs').querySelectorAll('button').forEach((b) => b.onclick = () => {
         const s = b.dataset.s;
-        if (!picked.includes(s) && picked.length >= 3) { sayIn('prepMsg', 'Ai deja 3 piese alese. Apasă pe una dintre ele ca s-o scoți, apoi alege-o pe asta.'); return; }
+        if (!picked.includes(s) && picked.length >= MAX) { sayIn('prepMsg', `Ai deja ${MAX} piese bifate. Debifează una ca s-o pui pe asta.`); return; }
         sayIn('prepMsg', '');
         picked = picked.includes(s) ? picked.filter((x) => x !== s) : [...picked, s];
         drawSongs();
         $('songs').querySelector(`[data-s="${CSS.escape(s)}"]`)?.focus();
       });
-      $('picked').innerHTML = picked.map((s) => `<li><b>${esc(s)}</b><span class="dim">${esc(reasons[s] || '')}</span></li>`).join('') || `<li class="dim">${artist.songs.length ? 'Nicio piesă aleasă. Apasă pe 2–3 piese de mai sus sau pe „Propune variantele”.' : 'Artistul nu are piese trecute în configurație. Folosește Planul B sau adaugă piesele în js/config.js.'}</li>`;
-      $('prep').disabled = picked.length < 2;
+      $('cnt').textContent = picked.length;
+      $('cnt').classList.toggle('bad', picked.length < MIN || picked.length > MAX);
+      drawButtons();
     }
-
-    // Variantele: cu serverul, le propune AI-ul (cu motive). Fără server: regula simplă din voturile de dinainte.
-    $('suggest').onclick = async () => {
-      $('suggest').disabled = true; $('suggest').setAttribute('aria-busy', 'true');
-      const slow = setTimeout(() => { $('read').textContent = 'Citesc voturile de dinainte…'; }, 150);
-      try {
-        if (link.mode === 'server') {
-          const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 4000);
-          const r = await fetch(ENCORE.serverUrl.replace(/\/$/, '') + '/api/ai/variante', { method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ artist: artist.id, piese: artist.songs }) }).then((x) => x.json());
-          picked = r.variante.map((v) => v.piesa).filter((p) => artist.songs.includes(p)).slice(0, 3);
-          reasons = Object.fromEntries(r.variante.map((v) => [v.piesa, v.motiv]));
-          $('read').textContent = r.citit || '';
-        } else throw new Error('local');
-      } catch {
-        const top = topSongs(await preVotes.tally(), artist, artist.songs.length);
-        const n = top.reduce((a, t) => a + t.votes, 0);
-        picked = top.slice(0, 3).map((t) => t.song);
-        reasons = Object.fromEntries(top.slice(0, 3).map((t, i) => [t.song, n ? `${t.votes} voturi înainte de concert` : i === 0 ? 'favorita din repertoriu' : 'din repertoriul de turneu']));
-        $('read').textContent = `Am citit ${n} voturi de dinainte · regulă simplă (fără AI)`;
-      }
-      clearTimeout(slow);
-      $('suggest').disabled = false; $('suggest').removeAttribute('aria-busy');
+    $('all').onclick = () => { picked = all.slice(0, MAX); drawSongs(); if (all.length > MAX) sayIn('prepMsg', `Am bifat primele ${MAX}: e maximul pentru un vot.`); };
+    $('none').onclick = () => { picked = []; drawSongs(); };
+    $('addSong').onclick = () => {
+      const t = $('newSong').value.trim().slice(0, 80);
+      if (!t) { sayIn('prepMsg', 'Scrie numele piesei în câmp, apoi apasă „Adaugă”.', true); $('newSong').focus(); return; }
+      if (all.some((x) => x.toLowerCase() === t.toLowerCase())) { sayIn('prepMsg', `„${t}” e deja în listă.`); return; }
+      localStorage.setItem(EXTRA(artist.id), JSON.stringify([...extras(artist.id), t]));
+      all.push(t);
+      if (picked.length < MAX) picked.push(t);
+      $('newSong').value = '';
+      sayIn('prepMsg', picked.includes(t) ? `Am adăugat și bifat „${t}”.` : `Am adăugat „${t}”, dar ai deja ${MAX} bifate: debifează una ca s-o incluzi.`);
       drawSongs();
     };
+    $('newSong').onkeydown = (e) => { if (e.key === 'Enter') $('addSong').click(); };
 
-    // Fiecare comandă: butonul se blochează cât lucrează, iar răspunsul apare lângă el.
     const act = async (a, p, where = 'stageMsg', btn) => {
       if (btn) btn.setAttribute('aria-busy', 'true');
       let r;
-      try { r = await link.admin(a, p); }
-      catch { r = { ok: false, net: true }; }
+      try { r = await link.admin(a, p); } catch { r = { ok: false, net: true }; }
       if (btn) btn.removeAttribute('aria-busy');
       for (const id of ['stageMsg', 'prepMsg', 'msg']) if (id !== where) sayIn(id, '');
-      if (r && r.ok === false) sayIn(where, r.net ? 'Nu ajung la server (Wi-Fi sau hotspot), așa că runda a rămas cum era. Apasă din nou când revine legătura.' : explain(r.error), true);
+      if (r && r.ok === false) sayIn(where, r.net ? 'Nu ajung la server (Wi-Fi sau hotspot), așa că votul a rămas cum era. Apasă din nou când revine legătura.' : explain(r.error), true);
       else sayIn(where, '');
-      refresh();
+      await refresh();
       return r;
     };
-    // Secundele de vot: între 10 și 120; altceva se îndreaptă singur și spunem ce am folosit.
-    let secsNote = '';
-    const secs = () => { secsNote = ''; const v = Math.round(+$('secs').value); if (v >= 10 && v <= 120) return v; const fix = Math.min(120, Math.max(10, v || ENCORE.voteSeconds)); $('secs').value = fix; secsNote = ` Votul ține între 10 și 120 de secunde, așa că am pus ${fix} s.`; return fix; };
-    // Validare la ieșirea din câmp: valoarea se îndreaptă și mesajul apare imediat; dispare când scrii din nou.
-    $('secs').onblur = () => { secs(); if (secsNote) sayIn('prepMsg', secsNote.trim()); };
-    $('secs').oninput = () => { if ($('prepMsg').textContent.includes('secunde')) sayIn('prepMsg', ''); };
-    $('prep').onclick = async () => { const r = await act('pregateste', { kind: 'encore', artist: artist.name, options: picked, reasons, seconds: secs() }, 'prepMsg', $('prep')); if (r && r.ok !== false && !$('prepMsg').textContent) sayIn('prepMsg', `Gata: ${picked.length} variante pentru ${artist.name}. Pornești votul din „Pe scenă”.${secsNote}`); };
-    $('start').onclick = () => act('porneste', { seconds: secs() }, 'stageMsg', $('start'));
-    $('stop').onclick = () => act('opreste', {}, 'stageMsg', $('stop'));
-    $('reveal').onclick = () => act('dezvaluie', {}, 'stageMsg', $('reveal'));
-    $('lights').onclick = () => act('lumini', { pattern: $('pattern').value }, 'stageMsg', $('lights'));
-    $('sim').onclick = () => act('simuleaza', { n: 200 }, 'msg', $('sim'));
-    // Confirmare pe loc, fără fereastra „OK / Anulează”: primul clic schimbă butonul, al doilea execută.
+    // Confirmare pe loc: primul clic schimbă butonul, al doilea execută.
     const armed = new Map();
     function confirmIn(btn, label, run) {
       if (armed.has(btn)) { clearTimeout(armed.get(btn).t); btn.textContent = armed.get(btn).orig; btn.classList.remove('confirm'); armed.delete(btn); run(); return; }
@@ -299,46 +279,73 @@
       btn.textContent = label; btn.classList.add('confirm');
       armed.set(btn, { orig, t: setTimeout(() => { btn.textContent = orig; btn.classList.remove('confirm'); armed.delete(btn); }, 5000) });
     }
-    // Lucky winner: serverul alege pe cineva care a votat câștigătoarea; codul apare pe ecranul mare și pe telefonul lui.
-    $('lucky').onclick = () => {
-      const run = () => act('norocos', {}, 'stageMsg', $('lucky'));
-      if (res.state?.lucky) confirmIn($('lucky'), 'Alege din nou (codul vechi se anulează)', run); else run();
+
+    $('prep').onclick = async () => {
+      if (picked.length < MIN) { sayIn('prepMsg', `Ai ${picked.length} piese bifate. Votul cere cel puțin ${MIN}, ca publicul să aibă de unde alege.`, true); return; }
+      const run = async () => {
+        const order = all.filter((s) => picked.includes(s)); // în ordinea listei, nu a clicurilor
+        const r = await act('pregateste', { artist: artist.name, artistId: artist.id, partener: !!artist.partener, options: order }, 'prepMsg', $('prep'));
+        if (r && r.ok !== false) sayIn('prepMsg', `Gata: ${order.length} piese pentru ${artist.name}. Deschide votul la pasul 2 când pui codul QR pe ecran.`);
+      };
+      if (phaseOf(res.state) === 'inchis' && res.total) confirmIn($('prep'), 'Confirmă: listă nouă (clasamentul vechi se șterge)', run); else run();
     };
-    $('reset').onclick = () => !res.state ? say('Nu e nicio rundă de șters: demo-ul e deja curat.') : confirmIn($('reset'), 'Confirmă: șterge runda și voturile', async () => { const r = await act('reset', {}, 'msg', $('reset')); if (r && r.ok !== false) say('Demo-ul e resetat: nicio rundă, niciun vot.'); });
-    $('planB').onclick = async () => {
-      const gone = ARTISTS.find((a) => a.id === $('gone').value);
-      const opts = ARTISTS.filter((a) => a.id !== gone.id).map((a) => a.name);
-      const r = await act('pregateste', { kind: 'planB', artist: 'Planul B', title: `${gone.name} nu mai ajunge. Cine urcă?`, options: opts, seconds: secs() }, 'planMsg', $('planB'));
-      if (r && r.ok !== false) sayIn('planMsg', `Gata: publicul alege între ${opts.length} artiști. Pornești votul din „Pe scenă”.`);
-    };
+    $('start').onclick = () => act('porneste', {}, 'stageMsg', $('start'));
+    $('stop').onclick = () => confirmIn($('stop'), 'Confirmă: începe setul', async () => {
+      const r = await act('opreste', {}, 'stageMsg', $('stop'));
+      if (r && r.ok !== false && res.state?.partener && !res.state?.lucky) sayIn('stageMsg', 'Setul a început. Golden ticket-ul nu s-a tras: nimeni n-a votat de pe telefon (voturile simulate nu intră).');
+    });
+    $('sim').onclick = () => act('simuleaza', { n: 200 }, 'msg', $('sim'));
+    $('reset').onclick = () => !res.state ? say('Nu e nicio rundă de șters: demo-ul e deja curat.') : confirmIn($('reset'), 'Confirmă: șterge lista și voturile', async () => { const r = await act('reset', {}, 'msg', $('reset')); if (r && r.ok !== false) say('Demo-ul e resetat: nicio listă, niciun vot.'); });
+
+    function drawButtons() {
+      const ph = phaseOf(res.state);
+      $('prep').disabled = ph === 'vot' || picked.length < 1;
+      $('prep').title = ph === 'vot' ? 'Lista nu se schimbă cât e votul deschis.' : '';
+      $('start').disabled = ph !== 'pregatit';
+      $('stop').disabled = ph !== 'vot';
+      $('sim').disabled = ph !== 'vot';
+      $('artist').disabled = ph === 'vot';
+    }
 
     let liveHtml = '', lastPh = null;
     function drawLive() {
       const s = res.state, ph = phaseOf(s);
-      // Faza s-a schimbat (de aici sau din alt tab): mesajul vechi nu mai e adevărat.
       if (lastPh !== null && ph !== lastPh) sayIn('stageMsg', '');
       lastPh = ph;
-      const names = { gol: 'nimic pregătit', pregatit: 'pregătit', vot: 'vot deschis', inchis: 'vot închis', dezvaluit: 'dezvăluit' };
-      const left = ph === 'vot' ? Math.max(0, Math.ceil((s.endsAt - Date.now()) / 1000)) + ' s' : ph === 'pregatit' ? `${s.seconds || ENCORE.voteSeconds} s` : 'gata';
       const n = (x) => Number(x || 0).toLocaleString('ro-RO');
-      const html = ph === 'gol'
-        ? `<div class="empty-live"><b>Nicio rundă pregătită</b><span class="dim">Alege 2–3 piese la pasul 1 și apasă „Aprob variantele” sau pregătește Planul B. Apoi butoanele de aici se aprind pe rând.</span></div>`
-        : `<div><span class="dim">Stare</span><b>${names[ph] || ph}</b></div><div><span class="dim">Timp rămas</span><b class="num">${left}</b></div><div><span class="dim">Voturi</span><b class="num">${n(res.total)}</b></div>`
-          + Object.entries(res.counts || {}).map(([o, c]) => `<div><span class="dim">${esc(o)}</span><b class="num">${n(c)}</b></div>`).join('')
-          + (ph === 'vot' && !res.total ? '<div class="empty-live"><span class="dim">Votul e deschis, dar nimeni n-a votat încă de pe telefon. Arată publicului codul QR de pe ecranul de scenă.</span></div>' : '');
-      if (html !== liveHtml) { liveHtml = html; $('live').innerHTML = html; }
-      $('start').disabled = !(ph === 'pregatit' || ph === 'inchis' || ph === 'dezvaluit');
-      $('stop').disabled = ph !== 'vot';
-      $('reveal').disabled = ph !== 'inchis';
-      $('lights').disabled = !s;
-      $('sim').disabled = !s;
-      $('lucky').disabled = ph !== 'dezvaluit';
-      $('luckyOut').textContent = s?.lucky ? `Codul de pe scenă: ${s.lucky.code}` : (ph === 'dezvaluit' ? 'Dintre cei care au votat câștigătoarea, de pe telefon.' : 'După dezvăluire.');
+      const names = { gol: 'nimic salvat', pregatit: 'listă salvată', vot: 'vot deschis', inchis: 'setul a început' };
+      const rows = ranked(res.counts, s), pct = percents(rows, res.total);
+      let html = `<div><span class="dim">Stare</span><b>${names[ph] || ph}</b></div><div><span class="dim">Voturi</span><b class="num">${n(res.total)}</b></div>`
+        + (s ? `<div><span class="dim">DJ</span><b style="font-size:22px">${esc(s.artist || '')}</b></div>` : '');
+      let rank = '';
+      if (!s) rank = '<li class="rank-empty">Salvează lista la pasul 1; apoi deschide votul și clasamentul apare aici, live.</li>';
+      else if (ph === 'pregatit') rank = `<li class="rank-empty">${s.options.length} piese gata de vot. Pune ecranul de scenă cu codul QR și apasă „Deschide votul”.</li>`;
+      else if (!res.total) rank = '<li class="rank-empty">Votul e deschis, dar nimeni n-a votat încă. Arată publicului codul QR de pe ecranul de scenă.</li>';
+      else rank = rows.map(([o, c], i) => `<li style="--p:${pct[o]}%"><span class="pos">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="n"><b>${n(c)}</b> · ${pct[o]}%</span></li>`).join('');
+      const golden = s?.partener && ph === 'inchis'
+        ? (s.lucky
+          ? `<h3>★ Golden ticket</h3><div class="code" aria-label="Codul golden ticket">${esc(s.lucky.code)}</div><p>Codul e pe ecranul mare; câștigătorul îl are pe telefon, pe ecran verde. Verifică-l când omul vine la scenă.</p><div><button id="redraw">Trage din nou</button></div>`
+          : `<h3>★ Golden ticket</h3><p>Nu s-a tras: nimeni n-a votat de pe telefon. Voturile simulate nu intră la tragere.</p><div><button id="redraw">Încearcă tragerea</button></div>`)
+        : s?.partener && ph === 'vot' ? '<h3>★ Golden ticket</h3><p>Partener BP: când închizi votul, un votant de pe telefon e tras la întâmplare.</p>' : '';
+      const key = html + rank + golden;
+      if (key !== liveHtml) {
+        liveHtml = key;
+        $('live').innerHTML = html; $('rank').innerHTML = rank;
+        $('golden').innerHTML = golden; $('golden').hidden = !golden;
+        if ($('redraw')) $('redraw').onclick = () => s.lucky ? confirmIn($('redraw'), 'Confirmă: codul vechi se anulează', () => act('norocos', {}, 'stageMsg', $('redraw'))) : act('norocos', {}, 'stageMsg', $('redraw'));
+      }
+      drawButtons();
     }
-    async function refresh() { try { res = await link.results(); } catch { } drawLive(); }
+    let synced = false;
+    async function refresh() {
+      try { res = await link.results(); } catch { }
+      // Prima dată: panoul arată artistul și lista din runda în curs (alt tab sau după reîncărcare).
+      if (!synced) { synced = true; const s = res.state; if (s?.artistId && ARTISTS.some((a) => a.id === s.artistId)) { loadArtist(s.artistId, true); picked = s.options.filter((o) => all.includes(o)); for (const o of s.options) if (!all.includes(o)) { all.push(o); picked.push(o); } drawSongs(); } }
+      drawLive();
+    }
     link.on(refresh);
-    setInterval(drawLive, 500);
-    drawSongs(); refresh();
+    loadArtist(ARTISTS[0].id);
+    refresh();
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>
