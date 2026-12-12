@@ -739,6 +739,8 @@
       });
       keyed($('agCards'), items, '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut și scrie aici când găsește o coadă de peste 10 minute, o zonă plină sau o zonă plină lângă una goală.</div>',
         { enter: 'in', flip: true, onReplace: (el, nu) => focusNext(el) });
+      // Motivul refuzului: aceeași listă rotunjită ca viteza; fiecare card nou își primește lista o singură dată.
+      $('agCards').querySelectorAll('select[data-why]:not(.alege-sel)').forEach((x) => alegeRotund(x));
       swap($('agLog'), agent.journal.length ? agent.journal.slice(0, 15).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(TIP[j.tip] || j.tip)} · ${esc(j.text)}</li>`).join('')
         : '<li>Încă nimic. Aici apare fiecare propunere, aprobare, refuz și predicție verificată.</li>');
       renderKey();

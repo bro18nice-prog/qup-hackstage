@@ -341,3 +341,11 @@ html:has(body.delfi) { scrollbar-color: #3a3a42 #09090b; }
 .delfi .alege-l li[aria-selected="true"] { color: var(--n-ink); font-weight: 600; }
 .delfi .alege-l li[aria-selected="true"]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--n-acc); flex: none; }
 @media (prefers-reduced-motion: reduce) { .delfi .alege-l, .delfi .alege-l.deschis, .delfi .alege-b svg { transition: none; } }
+/* Motivul refuzului pe cardul propunerii: lista ocupă rândul de sub „Aprob | Refuz”. */
+.delfi .pcard .btns .alege { grid-column: 1 / -1; grid-row: 2; display: grid; }
+.delfi .pcard .btns .alege-b { width: 100%; min-width: 0; }
+.delfi .pcard .btns .alege-b span { overflow: hidden; text-overflow: ellipsis; }
+.delfi .pcard .alege-l { right: 0; }
+.delfi .pcard .alege-l li { white-space: normal; }
+/* Cât e deschisă o listă, cardul ei stă deasupra cardurilor de dedesubt (altfel alerta următoare o acoperă). */
+.delfi :is(.ad-card, .pcard, .pn-top, .cards):has(.alege-l.deschis) { position: relative; z-index: 50; }
