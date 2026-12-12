@@ -14,6 +14,8 @@ rem Pachetele pentru analiza video (o singura data, aprox. 40 MB).
 rem Sursa: primul video gasit in python\video sau in tests (mp4, mov, avi, mkv), altfel camera laptopului.
 set "SRC=0"
 for /f "usebackq delims=" %%F in (`powershell -NoProfile -Command "$f = Get-ChildItem -Path 'python\video','tests' -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(mp4|mov|avi|mkv|webm)$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($f) { $f.FullName }"`) do set "SRC=%%F"
+rem Un video aflat in alta parte (alt disc): calea lui, pe un rand, in python\video\sursa.txt
+if exist "python\video\sursa.txt" set /p SRC=<"python\video\sursa.txt"
 echo Sursa video: %SRC%
 rem Opreste o analiza pornita inainte, ca sa nu scrie doua deodata.
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*detect.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
