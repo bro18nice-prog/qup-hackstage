@@ -48,6 +48,7 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 - Video pentru demo-ul de detecție (`python/cameras.json`, 3 clipuri cu mulțimi): de pe **Pexels** (pexels.com), sub licența Pexels (folosire gratuită, fără atribuire obligatorie). Nu sunt filmați participanți la eveniment. Clipurile nu sunt în repo.
 - Vremea de la Beach, Please! 2026 (Costinești, 8–12 iulie): date reale de la Open-Meteo.com, licență **CC BY 4.0**, atribuire „Weather data by Open-Meteo.com”. Copie salvată în `web/data/vreme-bp-2026.json`, ca demo-ul să meargă fără rețea. Alertele de vreme vin din reguli scrise în `web/js/panou/vreme.js`, nu din AI.
 - Artiștii și piesele din demo sunt fictive.
+- Harta locului (NIBIRU, Costinești) din `web/data/harta-bp-2026.json` (folosită de `web/js/panou/harta.js`): date © OpenStreetMap contributors, licența ODbL (openstreetmap.org/copyright), extrase o dată pe 12.12.2026 prin Overpass API (overpass-api.de) și simplificate; desen SVG propriu, fără tile-uri. Poziția scenelor, a barului și a food court-ului e orientativă.
 
 ## Cod scris înainte de eveniment
 
