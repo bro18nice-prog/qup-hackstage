@@ -7,6 +7,7 @@
   <meta name="description" content="Raportul după concert pentru echipa artistului: publicul minut cu minut, piesă cu piesă, votul publicului dinainte de set, fanii noi pe orașe.">
   <meta name="theme-color" content="#f1f2f9">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/miscare.css">
   <style>
     /* Stilul Delfi (sticlă albă pe lavandă, bleumarin, un singur indigo) cu aerul Kairos:
        text de bază 17px, aproape fără linii, mișcare ease-out scurtă. Pagina are stilurile ei,
@@ -182,6 +183,15 @@
     .live { color: var(--acc); font-weight: 600; }
     .state-note { font-size: 16px; color: var(--ink-2); }
 
+    /* Mișcarea Delfi (css/miscare.css): lumina în indigo-ul paginii; la hover cardul își păstrează marginea fină. */
+    :root { --mx-glow: 64, 88, 224; }
+    @media (hover: hover) and (pointer: fine) {
+      .card.stral:hover { box-shadow: inset 0 0 0 1px var(--edge), 0 1px 2px rgba(23, 30, 72, .04), 0 16px 36px -14px rgba(var(--mx-glow), .32); }
+      .card.stral-acc:hover { box-shadow: inset 0 0 0 1px var(--edge), 0 1px 2px rgba(23, 30, 72, .04), 0 18px 40px -14px rgba(var(--mx-glow), .45); }
+    }
+    .stat .v [data-urca], .stat .v[data-urca] { font-variant-numeric: tabular-nums; }
+    .meter i.mx-bara { transition: transform .7s var(--mx-ease); }
+
     @media (max-width: 1100px) { .g2, .g2.eq { grid-template-columns: 1fr; } }
     @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px) {
@@ -218,36 +228,36 @@
       </div>
       <div class="ctl">
         <div class="field"><label for="artist">Artistul</label><select id="artist"></select></div>
-        <button id="csv" type="button">Descarcă raportul (CSV)</button>
+        <button id="csv" class="raza" type="button">Descarcă raportul (CSV)</button>
       </div>
     </header>
 
-    <section class="card empty" id="none" hidden></section>
+    <section class="card empty stral mx-apare" id="none" hidden></section>
 
-    <section class="card rep" aria-label="Cifrele concertului">
+    <section class="card rep stral stral-acc mx-apare" aria-label="Cifrele concertului">
       <div class="stats">
-        <div class="stat"><span class="l">Vârf de public</span><span class="v num" id="kPeak"><span class="sk"></span></span><span class="n" id="kPeakAt"></span></div>
-        <div class="stat"><span class="l" id="kStayL">Au rămas până la final</span><span class="v num" id="kStay"><span class="sk"></span></span><span class="n" id="kStayN"></span></div>
+        <div class="stat"><span class="l">Vârf de public</span><span class="v num" id="kPeak" data-urca><span class="sk"></span></span><span class="n" id="kPeakAt"></span></div>
+        <div class="stat"><span class="l" id="kStayL">Au rămas până la final</span><span class="v num" id="kStay" data-urca><span class="sk"></span></span><span class="n" id="kStayN"></span></div>
         <div class="stat"><span class="l">Energia medie a sălii</span><span class="v num" id="kEnergy"><span class="sk"></span></span><span class="n" id="kEnergyN"></span></div>
-        <div class="stat"><span class="l">Fani noi „Anunță-mă”</span><span class="v num" id="kFans"><span class="sk"></span></span><span class="n">au cerut singuri să afle când reveniți</span></div>
+        <div class="stat"><span class="l">Fani noi „Anunță-mă”</span><span class="v num" id="kFans" data-urca><span class="sk"></span></span><span class="n">au cerut singuri să afle când reveniți</span></div>
       </div>
     </section>
 
-    <section class="card rep">
+    <section class="card rep stral mx-apare">
       <div class="hd"><h2>Publicul în fața scenei, minut cu minut</h2><span class="aside" id="chartAside"></span></div>
       <div class="chart-box" id="chart"><span class="sk" style="height:240px"></span></div>
       <div class="legend" aria-hidden="true"><span><i></i>Oameni în fața scenei</span><span><i class="b"></i>Piesele, pe rând</span><span id="lgInc"><i class="r"></i>Problemă tehnică</span></div>
     </section>
 
     <section class="g2 rep">
-      <div class="card">
+      <div class="card stral mx-apare">
         <div class="hd"><h2>Piesă cu piesă</h2></div>
         <div>
           <div class="sl-h" aria-hidden="true"><span>#</span><span>Piesa</span><span>Energia</span><span>La final de piesă</span></div>
           <ol class="sl" id="songs"><li><span class="sk" style="height:48px;grid-column:1/-1"></span></li><li><span class="sk" style="height:48px;grid-column:1/-1"></span></li></ol>
         </div>
       </div>
-      <div class="card">
+      <div class="card stral mx-apare">
         <div class="hd"><h2>Votul publicului înainte de set</h2><span class="badge" id="encBadge">Simulat</span></div>
         <p class="win" id="encWin"><span class="sk" style="height:32px;width:60%"></span></p>
         <ol class="bl" id="enc"></ol>
@@ -257,18 +267,18 @@
     </section>
 
     <section class="g2 eq rep">
-      <div class="card">
+      <div class="card stral mx-apare">
         <div class="hd"><h2>Fanii noi, pe orașe</h2><span class="aside" id="fansTotal"></span></div>
         <ol class="bl cities" id="cities"></ol>
         <p class="note">Doar cei care au cerut „Anunță-mă când revine”. Lista rămâne a artistului.</p>
       </div>
-      <div class="card">
+      <div class="card stral mx-apare">
         <div class="hd"><h2>Pentru următorul concert</h2></div>
         <ul class="tips" id="next"></ul>
       </div>
     </section>
 
-    <section class="card rep">
+    <section class="card rep stral mx-apare">
       <div class="hd"><h2>Merch la tarabe în timpul setului</h2></div>
       <div class="stats" id="merch"></div>
     </section>
@@ -278,6 +288,7 @@
     import { createFestival, SETS } from './js/panou/data.js';
     import { toMinute } from './js/schedule.js';
     import { ZONES, INCIDENTS } from './js/config.js';
+    import { porneste, urca } from './js/miscare.js';
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -421,7 +432,7 @@
     }
     function hideTip() { const t = $('tip'); if (t) t.classList.remove('on'); for (const id of ['xh', 'xd']) $(id)?.setAttribute('visibility', 'hidden'); }
 
-    const barRow = (label, right, pct, hi) => `<li class="${hi ? 'hi' : ''}"><div class="top"><span>${esc(label)}</span><span class="r">${right}</span></div><div class="meter"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div></li>`;
+    const barRow = (label, right, pct, hi) => `<li class="${hi ? 'hi' : ''}"><div class="top"><span>${esc(label)}</span><span class="r">${right}</span></div><div class="meter"><i class="mx-bara" style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div></li>`;
 
     // vot: null până vine primul răspuns de la votul de pe telefoane (schelet), apoi { total, counts, state }.
     let vot = null, votWait = true;
@@ -432,6 +443,8 @@
       return Object.entries(counts).sort((a, b) => b[1] - a[1] || idx(a[0]) - idx(b[0]));
     };
     const TOP = 6;
+    // Votul se rescrie doar când s-a schimbat ceva, ca cifrele și barele care urcă să nu fie tăiate de sondajul la 3 s.
+    const setHtml = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
     function renderVote(R) {
       const s = vot?.state;
       const sim = () => [...R.simVotes].sort((a, b) => b[1] - a[1]);
@@ -442,8 +455,8 @@
       const total = list.reduce((a, b) => a + b[1], 0);
       $('encBadge').textContent = real ? 'Vot real' : 'Simulat';
       $('encBadge').classList.toggle('real', real);
-      $('encWin').innerHTML = list.length ? `Cea mai cerută: <span>„${esc(list[0][0])}”</span>` : 'Încă nu e niciun vot pentru acest artist.';
-      $('enc').innerHTML = list.slice(0, TOP).map(([n, v], i) => barRow(n, `<b>${total ? Math.round(v / total * 100) : 0}%</b> · ${fmt(v)}`, total ? v / total * 100 : 0, i === 0)).join('');
+      setHtml($('encWin'), list.length ? `Cea mai cerută: <span>„${esc(list[0][0])}”</span>` : 'Încă nu e niciun vot pentru acest artist.');
+      setHtml($('enc'), list.slice(0, TOP).map(([n, v], i) => barRow(n, `<b data-urca>${total ? Math.round(v / total * 100) : 0}%</b> · ${fmt(v)}`, total ? v / total * 100 : 0, i === 0)).join(''));
       const more = list.length > TOP ? ` Aici sunt primele ${TOP} din ${list.length} piese.` : '';
       $('encNote').textContent = real
         ? `${votes(vot.total)} de pe telefoane, până la începutul setului, pe ${list.length} piese puse de DJ.${more}`
@@ -460,7 +473,7 @@
       return list;
     }
 
-    let shown = null;
+    let shown = null, pornit = false;
     function render() {
       const R = report = build(sel.value);
       const { st } = R;
@@ -484,6 +497,9 @@
         return;
       }
       const live = st.state === 'acum';
+      // Cifrele, graficul, piesele, orașele și merch-ul nu depind de vot: se scriu doar când se schimbă artistul,
+      // ca sondajul votului (la 3 s) să nu oprească cifrele care urcă.
+      if (fresh) {
       $('sub').innerHTML = live
         ? `<span class="live">Concert în desfășurare</span> · ${st.at}–${clockOf(st.end)} · ${esc(stage)} · date până la ${esc(f.now().clock)}`
         : esc(`Raport după concert · ${st.at}–${clockOf(st.end)} · ${stage}`);
@@ -493,7 +509,7 @@
       $('kStay').textContent = (R.peak ? Math.round(end / R.peak * 100) : 0) + '%';
       $('kStayN').textContent = live ? `${fmt(end)} oameni acum, față de vârf` : `${fmt(end)} oameni la finalul setului`;
       $('kStayL').textContent = live ? 'Sunt încă în fața scenei' : 'Au rămas până la final';
-      $('kEnergy').innerHTML = `${st.energyAvg}<span style="font-size:.5em;color:var(--ink-2);letter-spacing:-.02em"> / 100</span>`;
+      $('kEnergy').innerHTML = `<span data-urca>${st.energyAvg}</span><span style="font-size:.5em;color:var(--ink-2);letter-spacing:-.02em"> / 100</span>`;
       $('kEnergyN').textContent = R.best ? `cel mai sus la „${R.best.name}”` : 'setlistul nu e trecut în configurație';
       $('kFans').textContent = fmt(st.fans);
       $('chartAside').textContent = `vârf ${fmt(R.peak)} la ${R.peakAt}`;
@@ -509,7 +525,7 @@
         const ch = r.k === 1 ? 'sala se umple' : `${sgn(r.change)} în piesă`;
         return `<li class="${r === R.best ? 'best' : ''}"><span class="k">${r.k}</span>
           <div class="nm"><b>${esc(r.name)}</b><span class="t">${r.at}</span>${tag}</div>
-          <div class="en" aria-label="Energia ${r.energy} din 100"><div class="meter"><i style="width:${(r.energy / maxE * 100).toFixed(0)}%"></i></div><span class="num">${r.energy}</span></div>
+          <div class="en" aria-label="Energia ${r.energy} din 100"><div class="meter"><i class="mx-bara" style="width:${(r.energy / maxE * 100).toFixed(0)}%"></i></div><span class="num">${r.energy}</span></div>
           <div class="pp"><b>${fmt(r.endPpl)}</b><span class="${r.change < -0.03 && r.k > 1 ? 'badTxt' : ''}">${ch}</span></div></li>`;
       }).join('');
 
@@ -517,7 +533,8 @@
       const maxC = Math.max(1, ...R.cities.map((c) => c[1]));
       $('fansTotal').textContent = `${fmt(totalFans)} în total`;
       const byFans = [...R.cities].sort((a, b) => (a[0] === 'Alte orașe') - (b[0] === 'Alte orașe') || b[1] - a[1]);
-      $('cities').innerHTML = byFans.map(([n, v], i) => barRow(n, `<b>${fmt(v)}</b>`, v / maxC * 100, i === 0 && v === maxC)).join('');
+      $('cities').innerHTML = byFans.map(([n, v], i) => barRow(n, `<b data-urca>${fmt(v)}</b>`, v / maxC * 100, i === 0 && v === maxC)).join('');
+      }
 
       const enc = renderVote(R);
       const tips = [];
@@ -531,17 +548,30 @@
       if (live) tips.unshift(['Raportul se completează până la final', `Setul ține până la ${clockOf(st.end)}. Sfaturile de mai jos sunt din piesele cântate până acum.`]);
       $('next').innerHTML = tips.slice(0, 4).map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('');
 
+      if (!fresh) return;
       const idx = R.offAvg ? R.perMin / R.offAvg - 1 : 0;
       $('merch').innerHTML = [
         ['Încasat la tarabe în set', fmt(R.inSet) + ' lei', ''],
         ['Pe minut, în set', fmt(R.perMin) + ' lei', ''],
         ['Pe minut, fără concert', fmt(R.offAvg) + ' lei', ''],
-        ['Diferența', `<span class="${idx < 0 ? 'badTxt' : 'goodTxt'}">${sgn(idx)}</span>`, idx < 0 ? 'lumea a stat la scenă, nu la tarabe' : 'setul a adus oameni la tarabe'],
-      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num">${v}</span>${n ? `<span class="n">${n}</span>` : ''}</div>`).join('');
+        ['Diferența', `<span data-urca class="${idx < 0 ? 'badTxt' : 'goodTxt'}">${sgn(idx)}</span>`, idx < 0 ? 'lumea a stat la scenă, nu la tarabe' : 'setul a adus oameni la tarabe'],
+      ].map(([l, v, n]) => `<div class="stat"><span class="l">${l}</span><span class="v sm num">${v.includes('data-urca') ? v : `<span data-urca>${v}</span>`}</span>${n ? `<span class="n">${n}</span>` : ''}</div>`).join('');
+      // Alt artist (după prima deschidere): cifrele urcă din nou și barele cresc din nou, în cardurile deja vizibile.
+      if (pornit) { document.querySelectorAll('.rep [data-urca]').forEach((el) => urca(el)); cresc(document); }
+    }
+
+    // Barele pornesc din nou de la zero (fără să schimbe lățimea: doar transform, ca în miscare.css).
+    function cresc(rad) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const bare = [...rad.querySelectorAll('.rep .mx-bara')];
+      bare.forEach((b) => { b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; });
+      void document.body.offsetWidth;
+      bare.forEach((b) => { b.style.transition = ''; b.style.transform = ''; });
     }
 
     sel.onchange = render;
     render();
+    porneste(); pornit = true; // apariții pe rând, cifrele urcă, lumina de pe carduri
 
     // Graficul se redesenează când se schimbă lățimea cardului (rotirea telefonului, fereastra).
     let lastW = $('chart').clientWidth, rq = 0;

@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/miscare.css">
   <style>
     /* Panoul de scenă: negru + verde BP, cu aerul Kairos (text de bază 17px, butoane de sticlă mată,
        aproape fără linii, ease-out scurt). Un singur buton verde aprins = pasul următor. */
@@ -128,6 +129,14 @@
       .songs { grid-template-columns: 1fr; }
       .live { grid-template-columns: 1fr 1fr; }
     }
+    /* Mișcarea Delfi (css/miscare.css): lumina în verdele BP; golden ticket-ul și butonul galben strălucesc în galben. */
+    :root { --mx-glow: 0, 255, 0; }
+    .golden, #stop { --mx-glow: 255, 212, 0; }
+    @media (hover: hover) and (pointer: fine) {
+      .ad-card.stral:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .06), 0 18px 40px -18px rgba(var(--mx-glow), .28); }
+      .golden.stral:hover { box-shadow: inset 0 0 0 1px rgba(255, 212, 0, .5), 0 16px 36px -16px rgba(var(--mx-glow), .35); }
+    }
+    .live b.mx-cifra { display: inline-block; }
     .golden.in { animation: gd-in 520ms var(--ease) both; }
     .golden.in .code { display: inline-block; animation: gd-code 480ms var(--ease) 160ms both; }
     @keyframes gd-in { from { opacity: 0; transform: translateY(12px); } }
@@ -142,17 +151,17 @@
       <div class="row"><span class="tag" id="mode"></span><a href="scena.html" target="_blank">Deschide ecranul de scenă ↗</a><a href="encore.html" target="_blank" id="phoneLink">Deschide telefonul ↗</a></div>
     </div>
 
-    <section class="ad-card" id="keyCard" hidden>
+    <section class="ad-card stral mx-apare" id="keyCard" hidden>
       <h2>Cheia de admin</h2>
       <div class="field">
         <label for="key">Cheia de admin (o dată pe laptop; o folosește și panoul lui Selly)</label>
-        <div class="row"><input id="key" type="password" autocomplete="off" aria-describedby="keyHint"><button id="saveKey" class="go">Salvează cheia</button></div>
+        <div class="row"><input id="key" type="password" autocomplete="off" aria-describedby="keyHint"><button id="saveKey" class="go raza">Salvează cheia</button></div>
         <p class="hint" id="keyHint">O iei din Supabase: select admin_key from qup_secret</p>
         <p class="say" id="keyMsg" role="status"></p>
       </div>
     </section>
 
-    <section class="ad-card">
+    <section class="ad-card stral mx-apare">
       <h2><span class="step">1</span>Piesele din care poate alege publicul</h2>
       <p class="hint">Pune 10–20 de piese pe care le poți cânta oricum în set. Publicul votează de pe telefon până începi; tu vezi clasamentul și decizi ordinea.</p>
       <div class="row end">
@@ -165,23 +174,23 @@
         <label for="newSong">Adaugă o piesă care nu e în listă</label>
         <div class="row"><input id="newSong" type="text" maxlength="80" autocomplete="off" placeholder="ex. Remix nou"><button id="addSong">Adaugă</button></div>
       </div>
-      <div class="row"><button id="prep" class="go">Salvează lista pentru vot</button></div>
+      <div class="row"><button id="prep" class="go raza">Salvează lista pentru vot</button></div>
       <p class="say" id="prepMsg" role="status"></p>
     </section>
 
-    <section class="ad-card">
+    <section class="ad-card stral stral-acc mx-apare">
       <h2><span class="step">2</span>Votul publicului</h2>
       <div class="flow">
-        <button id="start" class="go">Deschide votul</button>
-        <button id="stop">Încep setul · închide votul</button>
+        <button id="start" class="go raza">Deschide votul</button>
+        <button id="stop" class="raza">Încep setul · închide votul</button>
       </div>
-      <div class="live" id="live"></div>
+      <div class="live" id="live"><div><span class="dim">Stare</span><b id="lvState"></b></div><div><span class="dim">Voturi</span><b class="num mx-cifra" id="lvVotes">0</b></div><div id="lvDjBox" hidden><span class="dim">DJ</span><b style="font-size:22px" id="lvDj"></b></div></div>
       <ol class="rank" id="rank" aria-label="Clasamentul live"></ol>
-      <div class="golden" id="golden" hidden></div>
+      <div class="golden stral" id="golden" hidden></div>
       <p class="say" id="stageMsg" role="status"></p>
     </section>
 
-    <section class="ad-card">
+    <section class="ad-card stral mx-apare">
       <h2>Demo</h2>
       <div class="demo-row"><button id="sim">Simulează 200 de voturi</button><button id="reset" class="danger">Resetează demo-ul</button></div>
       <p class="say" id="msg" role="status"></p>
@@ -194,6 +203,7 @@
     import { createLink, phaseOf, ranked, percents, MAX_SONGS } from './js/encore/link.js';
     import { syncRank } from './js/encore/rank.js';
     import { api, FORCED_LOCAL } from './js/encore/backend.js';
+    import { porneste, seteaza } from './js/miscare.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const MIN = 10, MAX = MAX_SONGS;
@@ -256,7 +266,8 @@
         drawSongs();
         $('songs').querySelector(`[data-s="${CSS.escape(s)}"]`)?.focus();
       });
-      $('cnt').textContent = picked.length;
+      // Câte piese sunt bifate: urcă de la 0 la deschidere, apoi trece lin la fiecare bifă.
+      if ($('cnt')._v !== picked.length) { $('cnt')._v = picked.length; seteaza($('cnt'), picked.length); }
       $('cnt').classList.toggle('bad', picked.length < MIN || picked.length > MAX);
       drawButtons();
     }
@@ -329,8 +340,11 @@
       const n = (x) => Number(x || 0).toLocaleString('ro-RO');
       const names = { gol: 'nimic salvat', pregatit: 'listă salvată', vot: 'vot deschis', inchis: 'setul a început' };
       const rows = ranked(res.counts, s), pct = percents(rows, res.total);
-      let html = `<div><span class="dim">Stare</span><b>${names[ph] || ph}</b></div><div><span class="dim">Voturi</span><b class="num">${n(res.total)}</b></div>`
-        + (s ? `<div><span class="dim">DJ</span><b style="font-size:22px">${esc(s.artist || '')}</b></div>` : '');
+      // Cifrele live: elementele rămân pe loc; voturile trec lin de la valoarea veche la cea nouă (miscare.js).
+      $('lvState').textContent = names[ph] || ph;
+      $('lvDjBox').hidden = !s; $('lvDj').textContent = s ? s.artist || '' : '';
+      const tot = Number(res.total || 0);
+      if ($('lvVotes')._v !== tot) { $('lvVotes')._v = tot; seteaza($('lvVotes'), tot); }
       let rank = '', items = null;
       if (!s) rank = '<li class="rank-empty">Salvează lista la pasul 1; apoi deschide votul și clasamentul apare aici, live.</li>';
       else if (ph === 'pregatit') rank = `<li class="rank-empty">${s.options.length} piese gata de vot. Pune ecranul de scenă cu codul QR și apasă „Deschide votul”.</li>`;
@@ -345,10 +359,9 @@
       // Clasamentul: rândurile se păstrează; bara crește și piesele își schimbă locul lin (rank.js).
       if (items) { if ($('rank').querySelector('.rank-empty')) $('rank').replaceChildren(); syncRank($('rank'), items); }
       else if ($('rank').innerHTML !== rank) { $('rank').innerHTML = rank; $('rank')._rkSig = null; }
-      const key = html + golden;
+      const key = golden;
       if (key !== liveHtml) {
         liveHtml = key;
-        $('live').innerHTML = html;
         const gk = s?.lucky?.at || '';
         if (golden && gk && gk !== goldKey) { $('golden').classList.remove('in'); void $('golden').offsetWidth; $('golden').classList.add('in'); }
         goldKey = gk;
@@ -366,6 +379,7 @@
     }
     link.on(refresh);
     loadArtist(ARTISTS[0].id);
+    porneste(); // cardurile apar pe rând, lumina de pe carduri
     refresh();
   </script>
   <script type="module" src="js/nav.js"></script>
