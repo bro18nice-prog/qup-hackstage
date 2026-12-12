@@ -22,7 +22,7 @@
     .links a { display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; background: #fff; border: 1px solid rgba(23, 30, 72, .08); color: var(--e-ink); text-decoration: none; }
     .links a:hover { border-color: var(--e-acc); }
     .links a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
-    .links small { color: var(--text-2); font-size: 13px; }
+    .links small { color: var(--text-2); font-size: 14px; }
     .todo { margin: 0; padding-left: 24px; display: grid; gap: 8px; }
     .danger-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     button.reset { background: var(--e-bad); color: #fff; border-color: var(--e-bad); font-weight: 600; min-height: 44px; }
@@ -31,12 +31,12 @@
     .keyrow label { font-size: 14px; font-weight: 600; color: var(--e-ink); }
     .keyrow .in { display: flex; gap: 8px; flex-wrap: wrap; }
     .keyrow input { flex: 1; min-width: 220px; min-height: 44px; }
-    .keyrow .hint { font-size: 13px; color: var(--text-2); }
+    .keyrow .hint { font-size: 14px; color: var(--text-2); }
 
     /* Finisaj: titluri cu număr de pas, ierarhie clară, butoane de 44 px. */
     .dm { max-width: 920px; padding-top: 28px; gap: 20px; }
     .dm-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 0 4px 4px; }
-    .dm-top .kick { display: block; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--e-acc); margin-bottom: 4px; }
+    .dm-top .kick { display: block; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--e-acc); margin-bottom: 4px; }
     .dm-top h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; color: var(--e-ink); }
     .dm-top p { margin-top: 6px; font-size: 15px; color: var(--text-2); }
     .delfi .ad-card { padding: 24px; gap: 16px; }
@@ -59,6 +59,9 @@
     .todo li::marker { font-weight: 700; color: var(--text-2); }
     @keyframes pulse { 50% { opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .checks li.wait .ic { animation: none; } .links a { transition: none; } }
+    /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
+    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .lights-hint { font-size: 15px; }
   </style>
 </head>
 <body class="delfi">
@@ -160,11 +163,17 @@
     $('saveKey').onclick = () => { localStorage.setItem('qup-admin-key', $('key').value.trim()); $('key').value = ''; check(); };
     $('key').onkeydown = (e) => { if (e.key === 'Enter') $('saveKey').click(); };
     $('recheck').onclick = check;
+    // Plan B (fără server și fără Supabase): totul stă în acest browser, deci ștergem de aici.
+    function resetLocal() {
+      ['qup-encore-state', 'qup-encore-votes', 'qup-agent', 'qup-agent-decizie', 'qup-cozi', 'qup-energie'].forEach((k) => localStorage.removeItem(k));
+      try { const bc = new BroadcastChannel('qup-encore'); bc.postMessage('x'); bc.close(); } catch { }
+      return { ok: true };
+    }
     $('reset').onclick = async () => {
       if (!confirm('Ștergi runda, voturile, lucky winner-ul, agentul, cozile și energia? Nu se poate anula.')) return;
       $('reset').disabled = true; $('resetMsg').textContent = 'Resetez…';
       try {
-        const r = await api.resetDemo();
+        const r = api ? await api.resetDemo() : resetLocal();
         if (!r?.ok) throw new Error(r?.error || 'Nu a mers.');
         // Panoul lui Selly din acest browser o ia de la capăt; telefoanele de test uită votul vechi la următoarea rundă.
         localStorage.setItem('qup-reset', String(Date.now()));

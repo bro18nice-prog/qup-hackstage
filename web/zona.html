@@ -23,7 +23,7 @@
     .qr.closed { color: var(--e-dim); }
     .msg { border-radius: 16px; padding: clamp(12px, 1.6vw, 22px); font-size: clamp(20px, 2.4vw, 40px); font-weight: 700; border: 2px solid var(--e-acc); }
     .msg.alert { border-color: var(--e-bad); }
-    .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--e-dim); font-size: clamp(12px, 1.1vw, 18px); }
+    .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--e-dim); font-size: clamp(14px, 1.3vw, 20px); }
     .pick { display: flex; gap: 8px; flex-wrap: wrap; }
     .pick a { color: var(--e-ink); border: 1px solid var(--e-line); border-radius: 10px; padding: 10px 14px; text-decoration: none; }
     .pick a[aria-current="page"] { border-color: var(--e-acc); color: var(--e-acc); }
@@ -48,16 +48,19 @@
       .zs-title { font-size: clamp(32px, 11vw, 48px); min-width: 0; text-wrap: balance; }
       #ora { flex: none; font-size: 28px !important; line-height: 1; padding-top: 2px; }
       .best { border-width: 2px; border-radius: 18px; padding: 16px; gap: 8px; }
-      .best .l { font-size: 12px; }
+      .best .l { font-size: 14px; }
       .best .v { font-size: clamp(32px, 10.5vw, 48px); line-height: .95; }
       .rows { gap: 0; }
       .qr { gap: 12px; padding: 14px 0; font-size: clamp(22px, 7vw, 30px); }
       .qr .m { font-size: .62em; }
       .msg { font-size: 17px; padding: 14px 16px; border-radius: 14px; }
-      .foot { flex-direction: column; gap: 6px; font-size: 13px; }
+      .foot { flex-direction: column; gap: 6px; font-size: 14px; }
       .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
       .pick a { justify-content: center; border-radius: 12px; font-size: 15px; }
     }
+    /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
+    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .lights-hint { font-size: 15px; }
   </style>
 </head>
 <body data-public>

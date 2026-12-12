@@ -443,7 +443,7 @@ export function drawTimeline(ctx, canvas, hist) {
   ctx.clearRect(0, 0, w, h);
   const pl = 30, pb = 20, pt = 8, max = 4;
   const y = (v) => h - pb - (Math.min(v, max) / max) * (h - pb - pt);
-  ctx.font = '11px Inter, system-ui, sans-serif';
+  ctx.font = '14px Inter, system-ui, sans-serif';
   ctx.fillStyle = 'rgba(203,213,225,.6)';
   ctx.strokeStyle = 'rgba(148,163,184,.2)';
   ctx.lineWidth = 1;

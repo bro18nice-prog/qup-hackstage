@@ -11,7 +11,7 @@
     .frame { position: relative; border-radius: 12px; overflow: hidden; background: #050814; aspect-ratio: 16 / 9; display: grid; place-items: center; }
     .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .frame .tag { position: absolute; left: 12px; top: 12px; }
-    .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 12px; color: #fff; background: rgba(255, 84, 112, .85); padding: 4px 10px; border-radius: 999px; }
+    .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; color: #fff; background: rgba(255, 84, 112, .85); padding: 4px 10px; border-radius: 999px; }
     .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s infinite; }
     @keyframes blink { 50% { opacity: .2; } }
     .zone { padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -106,7 +106,7 @@
       const keys = Object.keys(data.zones || {});
       const max = Math.max(4, ...hist.flatMap((p) => keys.map((k) => p.zones[k] || 0)));
       const pl = 30, pb = 18, y = (v) => h - pb - (v / max) * (h - pb - 8);
-      ctx.font = '11px Inter, system-ui, sans-serif';
+      ctx.font = '14px Inter, system-ui, sans-serif';
       ctx.strokeStyle = 'rgba(148,163,184,.2)'; ctx.fillStyle = 'rgba(203,213,225,.6)';
       for (let i = 0; i <= 4; i++) { const v = Math.round(max * i / 4); ctx.beginPath(); ctx.moveTo(pl, y(v)); ctx.lineTo(w, y(v)); ctx.stroke(); ctx.fillText(String(v), 4, y(v) + 4); }
       if (hist.length < 2) return;
@@ -118,7 +118,9 @@
       });
     }
 
+    // Cât timp camera nu trimite (fișierul lipsește: 404), întrebăm mai rar, ca să nu umplem consola.
     async function poll() {
+      let ok = false;
       try {
         const res = await fetch(SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error();
@@ -149,15 +151,16 @@
           </div>`).join('');
         $('legend').innerHTML = Object.entries(data.zones || {}).map(([k, z], i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(z.name)}</span>`).join('');
         drawChart(data);
+        ok = true;
       } catch {
         $('help').hidden = false;
         $('rec').hidden = true;
         $('status').textContent = 'Camera nu trimite date';
       }
+      setTimeout(poll, ok ? 1000 : 5000);
     }
     size();
     poll();
-    setInterval(poll, 1000);
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>

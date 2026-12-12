@@ -57,6 +57,9 @@
     .st-title + .big321 { text-align: left; margin-top: 2vh; } /* codul norocos stă sub titlu, aliniat cu el */
 
     @media (prefers-reduced-motion: reduce) { .rv-row, .rv-row::before { transition: none; transform: none; } }
+    /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
+    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .lights-hint { font-size: 15px; }
   </style>
 </head>
 <body data-kiosk>
@@ -124,13 +127,13 @@
             <div class="st-clock num">${left > 5 ? left - 5 : left}</div>`;
           status = 'Energometrul măsoară aplauzele, nu oamenii.';
         } else if (s.applause) {
-          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Aplauzele<br>au decis</h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Aplauzele<br>au decis</h1><p class="st-count num"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
           status = 'Urmează dezvăluirea.';
         } else if (tie) {
-          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Egalitate!<br><span class="acc">Decid aplauzele</span></h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Egalitate!<br><span class="acc">Decid aplauzele</span></h1><p class="st-count num"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
           status = 'Duelul pornește din energometru.';
         } else {
-          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Votul<br>s-a închis</h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
+          html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Votul<br>s-a închis</h1><p class="st-count num"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
           status = 'Urmează dezvăluirea.';
         }
       } else if (ph === 'dezvaluit') {
@@ -168,7 +171,7 @@
       $('main').innerHTML = `<p class="st-kicker">${esc(s.artist || '')} · ${label}</p><div class="reveal" id="rv">${rows.slice().reverse().map(([o, n]) => {
         const pos = rows.findIndex((r) => r[0] === o) + 1;
         return `<div class="rv-row ${pos === 1 ? 'win' : ''}" style="--p:${pct[o]}%"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${pct[o]}%</span></div>`;
-      }).join('')}</div><p class="st-count num" style="margin-top:3vh"><b>${res.total}</b> voturi</p>`;
+      }).join('')}</div><p class="st-count num" style="margin-top:3vh"><b>${res.total}</b> ${res.total === 1 ? "vot" : res.total >= 20 ? "de voturi" : "voturi"}</p>`;
       const els = [...document.querySelectorAll('.rv-row')];
       els.forEach((el, i) => setTimeout(() => el.classList.add('show'), 300 + i * 1100));
       $('status').textContent = `Câștigă: ${rows[0]?.[0] || '-'}. Telefoanele se aprind.`;

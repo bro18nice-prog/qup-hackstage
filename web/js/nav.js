@@ -19,6 +19,7 @@ const SCREENS = [
     ['scena.html', 'Ecranul de scenă'],
     ['encore.html', 'Telefonul publicului'],
     ['energometru.html', 'Energometrul'],
+    ['echipa.html', 'Raportul echipei artistului'],
   ]],
   ['Vot piese', [
     ['vote.html', 'Vot pe telefon'],
@@ -35,14 +36,14 @@ const btn = document.createElement('button');
 btn.type = 'button';
 btn.textContent = '☰ Ecrane';
 btn.setAttribute('aria-expanded', 'false');
-btn.setAttribute('style', 'background:#141d36;color:#e8ecff;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)');
+btn.setAttribute('style', 'background:#141d36;color:#e8ecff;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)');
 const panel = document.createElement('nav');
 panel.hidden = true;
 panel.setAttribute('aria-label', 'Ecrane');
-panel.setAttribute('style', 'position:absolute;left:0;bottom:46px;width:250px;max-height:70vh;overflow:auto;background:#0f1629;border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)');
+panel.setAttribute('style', 'position:absolute;left:0;bottom:52px;width:270px;max-height:70vh;overflow:auto;background:#0f1629;border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)');
 panel.innerHTML = SCREENS.map(([group, items]) => `
-  <div style="font-size:11px;color:#8b95b8;text-transform:uppercase;letter-spacing:.06em;margin:8px 6px 4px">${group}</div>
-  ${items.map(([href, label]) => `<a href="${href}" style="display:block;padding:7px 10px;border-radius:8px;font-size:14px;text-decoration:none;color:${href === here ? '#a78bfa' : '#e8ecff'};background:${href === here ? 'rgba(167,139,250,.14)' : 'transparent'}">${label}</a>`).join('')}`).join('');
+  <div style="font-size:14px;color:#8b95b8;text-transform:uppercase;letter-spacing:.06em;margin:8px 6px 4px">${group}</div>
+  ${items.map(([href, label]) => `<a href="${href}" style="display:block;padding:9px 10px;border-radius:8px;font-size:15px;text-decoration:none;color:${href === here ? '#a78bfa' : '#e8ecff'};background:${href === here ? 'rgba(167,139,250,.14)' : 'transparent'}">${label}</a>`).join('')}`).join('');
 btn.addEventListener('click', () => {
   panel.hidden = !panel.hidden;
   btn.setAttribute('aria-expanded', String(!panel.hidden));
