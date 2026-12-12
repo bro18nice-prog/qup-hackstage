@@ -39,6 +39,9 @@ export function createSim(opts = {}) {
     speed: opts.speed ?? 2,
     // Minutul festivalului: o secundă reală la viteza 1 = un minut.
     minute: opts.startMinute ?? 20 * 60,
+    // Echilibrarea aprobată: { from, to, share, until }. Goală = simularea merge exact ca înainte
+    // (generatorul aleator nu e atins), deci seed 42 dă aceleași cifre fără aprobare.
+    flows: [],
   };
 
   const pointIn = (z) => {
@@ -56,8 +59,41 @@ export function createSim(opts = {}) {
     let total = 0;
     for (const k in w) total += w[k];
     let r = rng() * total;
-    for (const k in w) { r -= w[k]; if (r <= 0) return k; }
-    return 'main';
+    for (const k in w) { r -= w[k]; if (r <= 0) return redirect(k); }
+    return redirect('main');
+  };
+
+  // Cine ar alege zona plină o ocolește, cu probabilitatea share, spre zona cu loc liber.
+  const activeFlows = () => sim.flows.filter((fl) => sim.minute < fl.until);
+  const redirect = (k) => {
+    for (const fl of activeFlows()) if (k === fl.from && rng() < fl.share) return fl.to;
+    return k;
+  };
+
+  // Mutarea aprobată: îndemnul de pe ecrane prinde treptat (în ~4 minute), apoi o parte din cei
+  // din zona plină (sau în drum spre ea) pornesc spre cea goală. Nu toți deodată: rata e pe minut.
+  // sim.endFlow oprește mesajul când zonele s-au echilibrat.
+  // max = câți oameni simulați se mută cel mult (cât încape în zona goală), ca să n-o umple pe ea.
+  sim.addFlow = ({ from, to, share = 0.8, rate = 0.2, minutes = 15, max = Infinity }) => {
+    const fl = { from, to, share, rate, max, moved: 0, start: sim.minute, until: sim.minute + minutes };
+    sim.flows.push(fl);
+    return fl;
+  };
+  sim.endFlow = (fl) => { fl.until = Math.min(fl.until, sim.minute); };
+  const nudge = (k) => {
+    for (const fl of activeFlows()) {
+      const ramp = Math.min(1, (sim.minute - fl.start) / 4);
+      const p = fl.rate * ramp * k;
+      if (p <= 0) continue;
+      for (const a of sim.agents) {
+        if (fl.moved >= fl.max) break;
+        if (a.zone !== fl.from || rng() >= p) continue;
+        fl.moved++;
+        a.zone = fl.to;
+        [a.tx, a.ty] = pointIn(a.zone);
+        a.moving = true;
+      }
+    }
   };
 
   // Atracția fiecărei zone acum: programul, incidentele și punctele de interes.
@@ -118,6 +154,14 @@ export function createSim(opts = {}) {
     }
   };
 
+  // Oameni care apar direct într-o zonă (scenariul de demo „zonă plină”).
+  sim.addIn = (z, n) => {
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pointIn(z);
+      sim.agents.push({ x, y, tx: x, ty: y, zone: z, dwell: dwellFor(z), moving: false, speed: 22 + rng() * 25 });
+    }
+  };
+
   sim.addPoi = (poi) => {
     const p = { id: sim._nextPoi++, name: POI_TYPES[poi.type].label, ...poi };
     sim.pois.push(p);
@@ -163,6 +207,7 @@ export function createSim(opts = {}) {
 
   sim.step = (dt) => {
     const k = dt * sim.speed;
+    if (sim.flows.length) nudge(k);
     for (const a of sim.agents) {
       if (a.moving) {
         const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy), stepLen = a.speed * k;
@@ -200,5 +245,6 @@ export function cloneSim(src, seed) {
   c._modsKey = src._modsKey;
   c.pois = src.pois.map((p) => ({ ...p }));
   c._nextPoi = src._nextPoi;
+  c.flows = (src.flows || []).map((fl) => ({ ...fl }));
   return c;
 }

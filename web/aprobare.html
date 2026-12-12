@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f1f2f9">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#09090b">
+  <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="format-detection" content="telephone=no">
   <title>Aprobă · QUP</title>
   <link rel="stylesheet" href="css/encore.css">
@@ -15,12 +15,24 @@
   <!-- ă, ș, ț, î stau în fișierul latin-ext: fără el, textul românesc sare când vine fontul. -->
   <link rel="preload" href="fonts/Archivo-100-900-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/panou-delfi.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
     body { min-height: 100dvh; }
     .ap { max-width: 520px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
     .ap-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .ap-ora { font-weight: 600; font-size: 28px; letter-spacing: -.04em; }
+    .ap-ora { font-weight: 600; font-size: 28px; letter-spacing: -.04em; color: var(--n-ink); }
     .card { display: grid; gap: 12px; }
+    /* Echilibrarea zonelor: de unde, unde, cât de pline sunt, cu „loc liber” scris, nu doar verde. */
+    .pcard.zone .meta:first-child .badge:first-child { background: var(--n-warn-bg); color: var(--n-warn-ink, #fcd34d); box-shadow: none; }
+    .flux { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 12px; border-radius: 16px; background: var(--n-card, #18181b); }
+    .flux .fz { display: grid; gap: 2px; min-width: 0; font-size: 15px; color: var(--n-dim, #a1a1aa); }
+    .flux .fz > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flux .fz.to { justify-items: end; text-align: right; }
+    .flux .fz b { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .flux .fz em { font-style: normal; font-size: 14px; padding: 0 8px; border-radius: 999px; background: var(--n-good-bg); color: var(--n-good-ink, #86efac); }
+    .flux .far { font-size: 28px; color: var(--n-ink, #fafafa); }
+    .badTxt { color: var(--n-bad, #f87171); } .warnTxt { color: var(--n-warn, #fbbf24); } .goodTxt { color: var(--n-good, #4ade80); }
+    .parghii { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; line-height: 1.4; color: var(--n-dim, #a1a1aa); }
     .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--text-2); }
     .meta span { overflow-wrap: anywhere; }
     .pcard .ce { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -43,47 +55,61 @@
     /* Un cuvânt foarte lung (fără spații) nu mai lărgește pagina peste ecran: se rupe pe rânduri. */
     .ap > *, #cards > *, .pcard > *, .big > * { min-width: 0; }
     .pcard .small, #score, .log li, .reasons button { overflow-wrap: anywhere; }
-    .ap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); gap: 14px; }
-    .ap-top.pn-top { padding: 12px 16px 12px 20px; border-radius: 22px; min-height: 64px; }
+    .ap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); gap: 16px; }
+    .ap-top.pn-top { padding: 12px 16px 12px 20px; border-radius: 24px; min-height: 64px; }
     .ap-top .dim { font-size: 15px; }
     .ap-ora { font-variant-numeric: tabular-nums; }
     #score { line-height: 1.45; padding-inline: 4px; }
     #cards { gap: 12px !important; }
     /* Felul propunerii se vede din eticheta colorată, nu dintr-o bară curbată deasupra cardului. */
-    .delfi .pcard, .delfi .pcard.safe { border-top: 1px solid rgba(23, 30, 72, .08); padding: 18px 16px 16px; gap: 10px; }
-    .pcard .meta:first-child .badge:first-child { background: var(--acc-bg); color: var(--e-acc); }
-    .pcard.safe .meta:first-child .badge:first-child { background: var(--bad-bg); color: var(--e-bad); }
+    .delfi .pcard { padding: 16px; gap: 12px; }
+    .pcard .meta:first-child .badge:first-child { background: var(--n-card); color: var(--n-ink); box-shadow: inset 0 0 0 1px var(--n-line-2); }
+    .pcard.safe .meta:first-child .badge:first-child { background: var(--n-bad-bg); color: var(--n-bad-ink); box-shadow: none; }
     .pcard .meta:first-child { font-variant-numeric: tabular-nums; }
     .pcard .ce { font-size: clamp(20px, 6.2vw, 24px); line-height: 1.2; text-wrap: balance; }
     .pcard .ce + .small { line-height: 1.45; text-wrap: pretty; }
-    .pcard > .meta ~ .meta { gap: 4px 12px; font-size: 14px; padding-top: 10px; border-top: 1px solid var(--e-line); font-variant-numeric: tabular-nums; }
+    .pcard > .meta ~ .meta { gap: 4px 12px; font-size: 14px; padding-top: 12px; border-top: 1px solid var(--n-line); font-variant-numeric: tabular-nums; }
     .big { margin-top: 4px; }
     .big button, .reasons button { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .reasons { margin-top: 4px; }
-    .reasons .small { font-size: 14px; font-weight: 600; color: var(--e-ink); }
+    .reasons .small { font-size: 14px; font-weight: 600; color: var(--n-ink); }
     .reasons button { line-height: 1.3; padding-block: 10px; border-radius: 16px; }
-    .reasons [data-cancel] { background: transparent; border-color: transparent; color: var(--text-2); text-align: center; }
+    .reasons [data-cancel] { background: transparent; border-color: transparent; color: var(--n-dim); text-align: center; }
     .done { line-height: 1.5; }
     details { padding-inline: 4px; }
     details summary { padding-block: 12px; line-height: 20px; }
     .ap > p.small:last-child { font-size: 14px; line-height: 1.5; padding-inline: 4px; }
-    @media (prefers-reduced-motion: reduce) { .delfi button:active:not(:disabled) { transform: none; } }
+    /* Cardul nou urcă 8px și se aprinde; confirmarea deciziei stă 3 s, apoi se stinge. */
+    .pcard.in { animation: ap-in .36s cubic-bezier(.23, 1, .32, 1) both; }
+    @keyframes ap-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+    .ack { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 20px; font-size: 16px; font-weight: 600; line-height: 1.35; background: var(--n-card-2); color: var(--n-ink); overflow-wrap: anywhere; animation: ap-ack 3.2s linear both; }
+    .net { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--n-bad-bg); color: var(--n-bad-ink); font-size: 15px; font-weight: 600; line-height: 1.45; }
+    .ack.aprob { background: var(--n-good); color: #04170a; }
+    .ack.altul { background: var(--n-warn-bg); color: var(--n-warn-ink); }
+    .ack svg { width: 20px; height: 20px; flex: none; }
+    @keyframes ap-ack { 0% { opacity: 0; transform: translateY(-6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .delfi button:active:not(:disabled) { transform: none; }
+      .pcard.in { animation: none; }
+      @keyframes ap-ack { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+    }
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
     .delfi .ap .badge { font-size: 14px; }
     .lights-hint { font-size: 15px; }
   </style>
 </head>
-<body class="delfi" data-public>
+<body class="delfi noapte" data-public>
   <main class="ap">
     <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num" id="ora" aria-label="Ora la festival"></span></header>
     <p class="small" id="score" style="font-size:14px">Predicțiile agentului se verifică la 10 minute după aprobare.</p>
+    <p class="net" id="net" role="alert" hidden></p>
     <div id="cards" aria-live="polite" style="display:grid;gap:16px"><div class="ok done">Se încarcă propunerile…<br>&nbsp;</div></div>
     <details><summary style="cursor:pointer;font-size:14px">Ce s-a întâmplat</summary><ol class="log" id="log"></ol></details>
     <p class="small">Agentul doar propune. Nimic nu se face fără „Aprob”. Fără alcool, fără date despre oameni.</p>
   </main>
   <script type="module">
-    import { REFUZ_MOTIVE } from './js/panou/agent.js';
+    import { REFUZ_MOTIVE, TIP } from './js/panou/agent.js';
     import { api } from './js/encore/backend.js';
     // Cu serverul sau Supabase: telefonul juratului citește propunerile de acolo și trimite decizia acolo.
     const SRV = !!api;
@@ -91,53 +117,105 @@
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
     let snap = null, html = '', refusing = null, sent = {};
+    // seen[id] = când a apărut cardul pe acest telefon. Un deget pornit spre alt card nu aprobă din
+    // greșeală unul care tocmai a apărut: apăsările din primele 600 ms sunt ignorate.
+    const seen = {}, FRESH = 600, ACK = 3200;
+    // ultima decizie trimisă de pe acest telefon, arătată 3 s: „Ai aprobat …”.
+    let ack = null;
+    // Doi jurați pe aceeași propunere: o execută panoul pe prima decizie. Dacă a ta n-a fost prima,
+    // îți spunem când vine starea nouă (o singură dată pe propunere).
+    const told = {};
+    const DONE = { aprob: 'aprobat', refuz: 'refuzat' };
+    function conflicts() {
+      for (const [id, d] of Object.entries(sent)) {
+        const p = (snap?.proposals || []).find((x) => x.id === id);
+        if (!p || told[id] || p.status === 'asteapta') continue;
+        told[id] = true;
+        if (p.status !== DONE[d]) { ack = { decizie: 'altul', ce: p.ce, status: p.status, t: Date.now(), d: 6000 }; setTimeout(draw, 6020); }
+      }
+    }
     let bc = null; try { bc = new BroadcastChannel('qup-agent'); bc.onmessage = (e) => { if (e.data?.type === 'stare') { snap = e.data.snap; draw(); } }; } catch { }
     const load = () => { try { snap = JSON.parse(localStorage.getItem('qup-agent')) || snap; } catch { } draw(); };
     addEventListener('storage', (e) => { if (e.key === 'qup-agent') load(); });
-    const pull = async () => { try { const r = await api.agentGet(); if (r.snap) { snap = r.snap; draw(); } } catch { } };
+    // lastOk: ultima citire reușită de pe server. Peste 6 s fără ea, spunem că ce se vede poate fi vechi.
+    let lastOk = Date.now(), pulled = false;
+    const pull = async () => { try { const r = await api.agentGet(); lastOk = Date.now(); pulled = true; if (r.snap) snap = r.snap; if (err === NO_NET) err = ''; } catch { } draw(); };
     if (SRV) setInterval(pull, 1500);
     let err = '';
+    const NO_NET = 'Fără semnal: decizia n-a plecat. Apasă din nou.';
 
     // Decizia pleacă pe ambele căi (același browser); cu server, ar merge spre /api/agent/decizie.
     async function send(id, decizie, motiv = '') {
       const d = { id, decizie, motiv, la: Date.now() };
+      const p = (snap?.proposals || []).find((x) => x.id === id);
       sent[id] = decizie; err = '';
+      ack = { decizie, ce: p?.ce || '', motiv, t: Date.now() }; setTimeout(draw, ACK + 20);
       bc?.postMessage({ type: 'decizie', ...d });
       localStorage.setItem('qup-agent-decizie', JSON.stringify(d));
-      navigator.vibrate?.(30);
+      if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(30);
       refusing = null; draw();
       if (SRV) {
         try {
           const r = await api.decide(d);
-          if (!r.ok) { err = r.error || 'Nu a mers.'; delete sent[id]; }
-        } catch { err = 'Fără semnal. Apasă din nou.'; delete sent[id]; }
+          // Serverul a primit deja decizia altui jurat: cardul rămâne ascuns și spunem ce s-a decis.
+          if (!r.ok && r.decis) { told[id] = true; ack = { decizie: 'altul', ce: ack?.ce || '', status: DONE[r.decis], t: Date.now(), d: 6000 }; setTimeout(draw, 6020); }
+          else if (!r.ok) { err = r.error || 'Nu a mers.'; delete sent[id]; }
+        } catch { err = NO_NET; delete sent[id]; }
+        if (err) ack = null;
         html = ''; draw();
       }
     }
 
     function draw() {
-      if (!snap) { $('cards').innerHTML = '<div class="ok done">Deschide panoul (panou.html) ca agentul să pornească.</div>'; return; }
+      const off = SRV && Date.now() - lastOk > 6000;
+      const net = [err, off && snap ? 'Fără legătură cu serverul. Reîncerc singur; propunerile de mai jos pot fi vechi.' : ''].filter(Boolean);
+      const netHtml = net.map(esc).join('<br>');
+      if ($('net').innerHTML !== netHtml) { $('net').innerHTML = netHtml; $('net').hidden = !net.length; }
+      if (!snap) {
+        $('cards').innerHTML = off ? '<div class="ok done">Nu ajung la server. Verifică semnalul (date mobile sau Wi-Fi); reîncerc singur.</div>'
+          : SRV && !pulled ? '<div class="ok done">Se încarcă propunerile…</div>'
+          : '<div class="ok done">Agentul n-a pornit încă. Propunerile apar aici după ce organizatorul deschide panoul.</div>';
+        html = ''; return;
+      }
       $('ora').textContent = snap.ora || '';
-      $('score').innerHTML = (err ? `<b class="badTxt">${esc(err)}</b> · ` : '') + (snap.score?.verificate ? `Agentul a nimerit <b class="acc">${snap.score.nimerite} din ${snap.score.verificate}</b> predicții · SIMULAT` : 'Predicțiile agentului se verifică la 10 minute după aprobare.');
-      const pend = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]);
-      const h = pend.length ? pend.map((p) => `<article class="pcard card ${p.bani ? '' : 'safe'}">
-          <div class="meta"><span class="badge">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">SIMULAT</span></div>
+      const waitN = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]).length;
+      $('score').innerHTML = (waitN > 1 ? `<b>${waitN} propuneri așteaptă</b> · ` : '') + (snap.score?.verificate ? `Agentul a nimerit <b class="acc">${snap.score.nimerite} din ${snap.score.verificate}</b> predicții · SIMULAT` : 'Predicțiile agentului se verifică la 10 minute după aprobare.');
+      // Cele mai vechi primele: una nouă apare dedesubt și nu mută cardul de sub deget.
+      // Siguranța întâi, apoi echilibrarea zonelor, apoi banii; în fiecare grup, cea mai veche sus.
+      const RANG = { alerta_zona: 0, echilibreaza: 1 };
+      const pend = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]).reverse()
+        .sort((x, y) => (RANG[x.tip] ?? 2) - (RANG[y.tip] ?? 2));
+      const t = Date.now();
+      const fresh = (id) => t - (seen[id] ??= t) < FRESH;
+      conflicts();
+      const ackHtml = ack && t - ack.t < (ack.d || ACK) ? `<div class="ack ${ack.decizie}" role="status" style="animation-delay:-${t - ack.t}ms;animation-duration:${ack.d || ACK}ms">${ack.decizie === 'altul'
+        ? `<span>${ack.status === 'expirat' ? 'Propunerea expirase înainte să ajungă decizia ta' : `Altcineva a decis primul: ${ack.status === 'aprobat' ? 'aprobat' : ack.status === 'refuzat' ? 'refuzat' : esc(ack.status)}`}. ${esc(ack.ce)}.</span>`
+        : ack.decizie === 'aprob'
+        ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ai aprobat: ${esc(ack.ce)}. Panoul o execută acum.</span>`
+        : `<span>Ai refuzat${ack.motiv ? ` (${esc(ack.motiv)})` : ''}: ${esc(ack.ce)}.</span>`}</div>` : '';
+      const h = ackHtml + (pend.length ? pend.map((p) => `<article class="pcard card ${p.tip === 'echilibreaza' ? 'zone' : p.bani ? '' : 'safe'}${fresh(p.id) ? ' in' : ''}" ${fresh(p.id) ? `style="animation-delay:-${t - seen[p.id]}ms"` : ''}>
+          <div class="meta"><span class="badge">${p.tip === 'echilibreaza' ? (p.bani ? 'ZONE · BANI' : 'ZONE') : p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">${p.real ? 'REAL' : 'SIMULAT'}</span></div>
           <div class="ce">${esc(p.ce)}</div>
           ${p.deCe ? `<div class="small" style="font-size:15px">${esc(p.deCe)}</div>` : ''}
+          ${p.flux ? `<div class="flux" aria-label="Fluxul propus"><span class="fz"><span>${esc(p.flux.fromN)}</span><b class="${p.flux.fromPct >= 100 ? 'badTxt' : 'warnTxt'}">${p.flux.fromPct}%</b></span><span class="far" aria-hidden="true">${esc(p.flux.sageata || '→')}</span><span class="fz to"><span>${esc(p.flux.toN)}</span><b class="goodTxt">${p.flux.toPct}%</b><em>loc liber</em></span></div>
+          <ul class="parghii">${(p.parghii || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           ${p.lei || p.risc || p.predictie ? `<div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : p.risc ? `<span>${esc(p.risc)}</span>` : ''}${p.predictie ? `<span>Predicție: ${esc(p.predictie)}</span>` : ''}</div>` : ''}
           ${refusing === p.id
             ? `<div class="reasons"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel>Înapoi</button></div>`
-            : `<div class="big"><button class="go" data-ok="${p.id}">Aprob</button><button data-no="${p.id}">Refuz…</button></div>`}
+            : `<div class="big"><button class="go n-btn raza" data-ok="${p.id}">${p.tip === 'echilibreaza' ? 'Echilibrează' : 'Aprob'}</button><button data-no="${p.id}">Refuz…</button></div>`}
         </article>`).join('')
-        : '<div class="ok done">Nimic de aprobat acum.<br>Te anunțăm aici când agentul propune ceva.</div>';
+        : '<div class="ok done">Nimic de aprobat acum.<br>Te anunțăm aici când agentul propune ceva.</div>');
+      // Cât un card intră, îl redesenăm o dată, la final, ca să nu rămână clasa de intrare.
+      if (pend.some((p) => fresh(p.id))) setTimeout(draw, FRESH + 20);
       if (h !== html) {
         html = h; $('cards').innerHTML = h;
-        $('cards').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => send(b.dataset.ok, 'aprob'));
-        $('cards').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => { refusing = b.dataset.no; draw(); $('cards').querySelector('[data-why]')?.focus(); });
+        const ok = (id) => Date.now() - (seen[id] || 0) >= FRESH;
+        $('cards').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => { if (ok(b.dataset.ok)) send(b.dataset.ok, 'aprob'); });
+        $('cards').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => { if (!ok(b.dataset.no)) return; refusing = b.dataset.no; draw(); $('cards').querySelector('[data-why]')?.focus(); });
         $('cards').querySelectorAll('[data-why]').forEach((b) => b.onclick = () => send(b.dataset.id, 'refuz', b.dataset.why));
         $('cards').querySelector('[data-cancel]')?.addEventListener('click', () => { const id = refusing; refusing = null; draw(); $('cards').querySelector(`[data-no="${id}"]`)?.focus(); });
       }
-      $('log').innerHTML = (snap.journal || []).slice(0, 12).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(j.tip.replace('agent_', '').replace('_', ' '))} · ${esc(j.text)}</li>`).join('') || '<li>Încă nimic.</li>';
+      $('log').innerHTML = (snap.journal || []).slice(0, 12).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(TIP[j.tip] || j.tip)} · ${esc(j.text)}</li>`).join('') || '<li>Încă nimic.</li>';
     }
     load(); if (SRV) pull();
   </script>

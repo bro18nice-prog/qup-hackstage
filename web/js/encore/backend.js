@@ -6,8 +6,16 @@
 import { ENCORE } from './settings.js';
 import { SETTINGS } from '../config.js';
 
-const SRV = ENCORE.serverUrl ? ENCORE.serverUrl.replace(/\/$/, '') : '';
-const SB = !SRV && SETTINGS.supabaseUrl && SETTINGS.supabaseAnonKey ? { url: SETTINGS.supabaseUrl.replace(/\/$/, ''), key: SETTINGS.supabaseAnonKey } : null;
+// Planul B (fără internet, fără server): `?mod=local` pe orice pagină trece acest browser pe modul taburi
+// și ține minte alegerea; `?mod=auto` revine la alegerea singură. Panoul DJ-ului arată modul.
+const hasLS = typeof localStorage !== 'undefined';
+if (hasLS && typeof location !== 'undefined') {
+  const m = new URLSearchParams(location.search).get('mod');
+  if (m === 'local') localStorage.setItem('qup-mod', 'local'); else if (m === 'auto') localStorage.removeItem('qup-mod');
+}
+export const FORCED_LOCAL = hasLS && localStorage.getItem('qup-mod') === 'local';
+const SRV = !FORCED_LOCAL && ENCORE.serverUrl ? ENCORE.serverUrl.replace(/\/$/, '') : '';
+const SB = !FORCED_LOCAL && !SRV && SETTINGS.supabaseUrl && SETTINGS.supabaseAnonKey ? { url: SETTINGS.supabaseUrl.replace(/\/$/, ''), key: SETTINGS.supabaseAnonKey } : null;
 export const MODE = SRV ? 'server' : SB ? 'supabase' : 'local';
 
 // Cheia de admin (runda, agentul, cozile): pe laptop, salvată o dată în panoul artistului.

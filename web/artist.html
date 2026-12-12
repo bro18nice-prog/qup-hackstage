@@ -4,22 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panoul DJ-ului · QUP</title>
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#09090b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/miscare.css">
   <style>
-    /* Panoul de scenă: negru + verde BP, cu aerul Kairos (text de bază 17px, butoane de sticlă mată,
-       aproape fără linii, ease-out scurt). Un singur buton verde aprins = pasul următor. */
-    :root { --glass: rgba(255, 255, 255, .07); --glass-hi: rgba(255, 255, 255, .13);
-      --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22);
-      --ease: cubic-bezier(.23, 1, .32, 1); --ink-2: #b4b4ac; color-scheme: dark; }
-    body { font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased;
-      background: radial-gradient(1000px 520px at 85% -10%, rgba(0, 255, 0, .06), transparent 60%) no-repeat, #000; background-attachment: fixed; }
-    ::selection { background: var(--e-acc); color: var(--e-acc-ink); }
-    * { scrollbar-width: thin; scrollbar-color: #3a3a35 transparent; }
+    /* Panoul DJ-ului pe tema Noapte (css/tema-noapte.css, legată după această foaie): negru adânc, carduri gri închis,
+       rozul doar pe butonul pasului următor, pe numărul de voturi și pe primul loc din clasament.
+       Butonul „Încep setul” rămâne galben (stare). Text de bază 17px, ease-out scurt. */
+    :root { --ease: cubic-bezier(.23, 1, .32, 1); color-scheme: dark; }
+    body.noapte { --ink-2: var(--n-dim); --lift: inset 0 0 0 1px var(--n-line), inset 0 1px 0 rgba(255, 255, 255, .04);
+      --field: inset 0 0 0 1px var(--n-line-2); }
+    html { background: #09090b; } /* = --n-bg; html e deasupra lui body, nu vede variabilele temei */
+    body { font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    * { scrollbar-width: thin; scrollbar-color: #33333b transparent; }
 
-    .ad { max-width: 1280px; padding: 24px 24px 104px; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+    .ad { max-width: 1280px; padding: 24px 24px 104px; gap: 24px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 1100px) {
       .ad { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
       .ad-top, #keyCard { grid-column: 1 / -1; }
@@ -27,100 +28,96 @@
     .ad-top { gap: 12px 24px; }
     .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
     .brand .cond { font-size: 40px; }
-    .brand span:last-child { font-size: 20px; color: var(--e-ink); font-weight: 600; }
-    .ad-top .row { gap: 8px 20px; font-size: 16px; }
+    .brand span:last-child { font-size: 20px; color: var(--n-ink); font-weight: 600; }
+    .ad-top .row { gap: 8px 24px; font-size: 16px; }
     .ad-top a { color: var(--ink-2); text-decoration: none; padding: 12px 0; min-height: 44px; display: inline-flex; align-items: center;
       background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 8px) / 0 1px; transition: color .2s var(--ease), background-size .25s var(--ease); }
-    @media (hover: hover) { .ad-top a:hover { color: var(--e-ink); background-size: 100% 1px; } }
-    .ad-top a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; border-radius: 6px; }
-    .tag { font-size: 15px; padding: 8px 16px; border: 0; box-shadow: var(--glass-edge); background: var(--glass); color: var(--ink-2); }
-    .tag.real { color: var(--e-acc); box-shadow: inset 0 0 0 1px rgba(0, 255, 0, .45); background: rgba(0, 255, 0, .06); }
+    @media (hover: hover) and (pointer: fine) { .ad-top a:hover { color: var(--n-ink); background-size: 100% 1px; } }
+    .ad-top a:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; border-radius: 6px; }
+    .tag { font-size: 15px; padding: 8px 16px; border: 0; box-shadow: var(--field); background: var(--n-card); color: var(--ink-2); }
+    /* modul local (plan B) e o stare de atenție, nu acțiune: galben, nu roz */
+    .tag.real { color: var(--n-warn); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .4); background: var(--n-warn-bg); }
 
-    /* Carduri: suprafață ridicată, fără contur greu */
-    .ad-card { padding: 28px; gap: 20px; border: 0; border-radius: 28px; background: #0e0e0d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .06); min-width: 0; }
-    .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; text-transform: none; color: var(--e-ink); line-height: 1.25; }
-    .step { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 16px; font-weight: 800; letter-spacing: 0; }
-    .step.off { background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge); }
-    .ad-card p.dim, .hint { font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+    /* Carduri: gri închis pe negru, margine fină și o lumină sus */
+    .ad-card { padding: 32px; gap: 24px; border: 0; border-radius: 28px; background: var(--n-card); box-shadow: var(--lift), 0 18px 40px -24px rgba(0, 0, 0, .8); min-width: 0; }
+    .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; text-transform: none; color: var(--n-ink); line-height: 1.25; }
+    .step { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--n-card-2); color: var(--n-ink); box-shadow: var(--field); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+    .ad-card p.dim, .hint { font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 70ch; }
 
     /* Câmpuri: etichetă vizibilă deasupra, aceeași înălțime cu butoanele */
     .field { display: grid; gap: 8px; min-width: 0; }
     .field > label { font-size: 15px; color: var(--ink-2); }
-    select, input[type=text], input[type=password] { min-height: 52px; padding: 12px 16px; font: inherit; color: var(--e-ink); background: #161615; border: 0; border-radius: 14px;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: box-shadow .2s var(--ease); max-width: 100%; }
-    @media (hover: hover) { select:hover, input:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } }
-    select:focus-visible, input:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+    select, input[type=text], input[type=password] { min-height: 52px; padding: 12px 16px; font: inherit; color: var(--n-ink); background: var(--n-card-2); border: 0; border-radius: 16px;
+      box-shadow: var(--field); transition: box-shadow .2s var(--ease); max-width: 100%; }
+    input::placeholder { color: var(--n-faint); }
+    @media (hover: hover) and (pointer: fine) { select:hover:not(:disabled), input:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); } }
+    select:focus-visible, input:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
     #artist { min-width: 220px; width: 100%; text-overflow: ellipsis; }
     .row.end > .field { flex: 1 1 260px; max-width: 100%; }
     #key { flex: 1; min-width: min(260px, 100%); }
     .row.end { align-items: flex-end; gap: 12px; }
 
-    /* Butoane: sticlă mată; verdele plin doar pentru pasul următor; dezactivat = contur punctat */
-    button { min-height: 52px; padding: 12px 24px; border: 0; border-radius: 999px; font-weight: 600; background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge);
+    /* Butoane: gri cu margine fină; rozul plin doar pe pasul următor (.go); dezactivat = contur punctat */
+    button { min-height: 52px; padding: 12px 24px; border: 0; border-radius: 999px; font-weight: 600; background: var(--n-card-2); color: var(--n-ink); box-shadow: var(--field);
       transition: background-color .2s var(--ease), box-shadow .2s var(--ease), color .2s var(--ease), transform .15s var(--ease); }
-    @media (hover: hover) { button:hover:not(:disabled) { background: var(--glass-hi); } }
+    @media (hover: hover) and (pointer: fine) { button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px rgba(255, 79, 163, .5); } }
     button:active:not(:disabled) { transform: scale(.97); }
-    button.go { background: var(--e-acc); color: var(--e-acc-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); font-weight: 600; }
-    @media (hover: hover) { button.go:hover:not(:disabled) { background: #5cff5c; } }
-    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: #74746c; box-shadow: inset 0 0 0 1px transparent; outline: 1px dashed #3c3c36; outline-offset: -1px; font-weight: 600; }
-    button.danger { color: #ff6b61; box-shadow: inset 0 0 0 1px rgba(255, 59, 48, .45); background: transparent; }
-    @media (hover: hover) { button.danger:hover:not(:disabled) { background: rgba(255, 59, 48, .12); } }
+    button.go { background: var(--n-acc); color: var(--n-acc-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 24px -10px rgba(255, 79, 163, .6); }
+    @media (hover: hover) and (pointer: fine) { button.go:hover:not(:disabled) { background: var(--n-acc-2); } }
+    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: var(--n-faint); box-shadow: none; outline: 1px dashed rgba(255, 255, 255, .18); outline-offset: -1px; cursor: default; }
+    button.danger { color: var(--n-bad); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .45); background: transparent; }
+    @media (hover: hover) and (pointer: fine) { button.danger:hover:not(:disabled) { background: var(--n-bad-bg); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); } }
 
-    /* Lista de piese: toate piesele DJ-ului; cele bifate intră la vot. */
+    /* Lista de piese: toate piesele DJ-ului; cele bifate intră la vot (bifa roz, textul alb). */
     .songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-    .song-btn { min-height: 56px; border-radius: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-align: left; padding: 12px 18px; }
-    .song-btn[aria-pressed="true"] { background: rgba(0, 255, 0, .09); color: var(--e-acc); box-shadow: inset 0 0 0 2px var(--e-acc); font-weight: 600; }
-    .song-btn[aria-pressed="true"]::before { content: "✓ "; }
+    .song-btn { min-height: 56px; border-radius: 16px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-align: left; padding: 12px 16px;
+      background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--n-line-2); }
+    .song-btn[aria-pressed="true"] { background: var(--n-card-2); color: var(--n-ink); box-shadow: inset 0 0 0 1px rgba(255, 79, 163, .55); font-weight: 600; }
+    .song-btn[aria-pressed="true"]::before { content: "✓ "; color: var(--n-acc); }
     .song-btn .extra { font-size: 14px; color: var(--ink-2); font-weight: 400; }
     .count-row { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; font-size: 16px; color: var(--ink-2); }
-    .count-row b { color: var(--e-ink); font-size: 20px; }
-    .count-row b.bad { color: var(--e-warn); }
-    .count-row button { min-height: 44px; padding: 8px 18px; font-size: 15px; }
+    .count-row b { color: var(--n-ink); font-size: 20px; }
+    .count-row b.bad { color: var(--n-warn); }
+    .count-row button { min-height: 44px; padding: 8px 16px; font-size: 15px; }
     #newSong { flex: 1 1 240px; min-width: 0; }
-    .partner { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; }
-    .partner.yes { color: #1a1500; background: #ffd400; }
-    .partner.no { color: var(--ink-2); box-shadow: var(--glass-edge); background: var(--glass); }
 
     /* Votul: două butoane mari, unul aprins pe rând */
     .flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
     .flow button { width: 100%; min-height: 96px; border-radius: 28px; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; line-height: 1; letter-spacing: .01em; padding: 16px; font-size: 30px; }
-    #stop:not(:disabled) { background: var(--e-warn); color: #1a1500; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
-    @media (hover: hover) { #stop:not(:disabled):hover { background: #ffe14d; } }
+    #stop:not(:disabled) { background: var(--n-warn); color: #1a1200; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+    @media (hover: hover) and (pointer: fine) { #stop:not(:disabled):hover { background: #fcd34d; } }
 
-    .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
-    .live div { background: #070707; border-radius: 18px; padding: 16px; display: grid; gap: 4px; min-width: 0; }
+    .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr)); gap: 12px; }
+    .live div { background: var(--n-bg); border: 0; border-radius: 16px; padding: 16px; display: grid; gap: 4px; min-width: 0; box-shadow: inset 0 0 0 1px var(--n-line); }
     .live div .dim { font-size: 15px; color: var(--ink-2); }
-    .live b { font-size: 32px; line-height: 1.05; overflow-wrap: anywhere; }
-    .live div:first-child b { color: var(--e-acc); }
+    .live b { font-size: 32px; line-height: 1.05; overflow-wrap: anywhere; color: var(--n-ink); }
+    body.noapte .live b.n-cifra { color: var(--n-acc); }
 
-    /* Clasamentul live: bară cu procentul fiecărei piese */
+    /* Clasamentul live: bara gri pentru fiecare piesă, roz doar pe primul loc */
     .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .rank li { position: relative; isolation: isolate; display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: #070707; font-size: 17px; }
-    .rank li::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: 14px; background: rgba(255, 255, 255, .07); transition: width .4s var(--ease); }
-    .rank li:first-child::before { background: rgba(0, 255, 0, .16); }
-    .rank li:first-child .pos { color: var(--e-acc); }
+    .rank li { padding: 12px 16px; border-radius: 16px; background: var(--n-bg); font-size: 17px; }
+    .rank .rk-c { grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 12px; }
+    body.noapte .rank .rk > .bar { background: rgba(255, 255, 255, .08); }
+    body.noapte .rank .rk.first > .bar { background: color-mix(in srgb, var(--n-acc) 22%, transparent); }
+    .rank li.first .pos { color: var(--n-acc); }
     .rank .pos { color: var(--ink-2); font-variant-numeric: tabular-nums; }
     .rank .nm { overflow-wrap: anywhere; font-weight: 600; }
     .rank .n { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
-    .rank .n b { color: var(--e-ink); }
+    .rank .n b { color: var(--n-ink); }
     .rank li.rank-empty { display: block; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
 
-    .golden { display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: rgba(255, 212, 0, .07); box-shadow: inset 0 0 0 1px rgba(255, 212, 0, .35); }
-    .golden h3 { margin: 0; font-size: 18px; color: #ffe680; }
-    .golden .code { font-family: var(--e-cond); font-weight: 800; font-size: 56px; line-height: 1; color: #ffd400; font-variant-numeric: tabular-nums; }
-    .golden p { font-size: 16px; color: var(--ink-2); }
 
     .demo-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     .demo-row .danger { margin-left: auto; }
-    .say { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-radius: 16px; background: #161615; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: 16px; line-height: 1.45; }
+    .say { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--n-card-2); box-shadow: inset 0 0 0 1px var(--n-line); font-size: 16px; line-height: 1.45; }
     .say:empty { display: none; }
-    .say.warn { background: rgba(255, 214, 10, .08); box-shadow: inset 0 0 0 1px rgba(255, 214, 10, .35); color: #fff3b8; }
-    button.confirm:not(:disabled) { background: var(--e-warn) !important; color: #1a1500 !important; box-shadow: none !important; }
-    :focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+    .say.warn { background: var(--n-warn-bg); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .35); color: var(--n-ink); }
+    body.noapte button.confirm:not(:disabled) { background: var(--n-warn); color: #1a1200; box-shadow: none; }
+    :focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
 
     @media (max-width: 640px) {
       .ad { padding: 16px 16px 104px; gap: 16px; }
-      .ad-card { padding: 20px; border-radius: 24px; }
+      .ad-card { padding: 24px 20px; border-radius: 24px; }
       .brand .cond { font-size: 34px; }
       .flow { grid-template-columns: 1fr; }
       .flow button { min-height: 76px; font-size: clamp(22px, 7vw, 28px); }
@@ -129,32 +126,39 @@
       .songs { grid-template-columns: 1fr; }
       .live { grid-template-columns: 1fr 1fr; }
     }
+    /* Mișcarea Delfi (css/miscare.css): strălucirea e roz din temă; butonul galben strălucește în galben. */
+    #stop { --mx-glow: 251, 191, 36; }
+    @media (hover: hover) and (pointer: fine) {
+      .ad-card.stral:hover { box-shadow: inset 0 0 0 1px var(--n-line-2), inset 0 1px 0 rgba(255, 255, 255, .05), 0 18px 40px -20px rgba(var(--mx-glow), .22); }
+    }
+    .live b.mx-cifra { display: inline-block; }
+    .live b.dj { font-size: 22px; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } }
   </style>
+  <link rel="stylesheet" href="css/tema-noapte.css">
 </head>
-<body>
+<body class="noapte">
   <main class="ad">
     <div class="ad-top">
       <div class="brand"><span class="cond acc">QUP</span><span class="dim">Panoul DJ-ului · votul de dinainte de set</span></div>
-      <div class="row"><span class="tag" id="mode"></span><a href="scena.html" target="_blank">Deschide ecranul de scenă ↗</a><a href="encore.html" target="_blank">Deschide telefonul ↗</a></div>
+      <div class="row"><span class="tag" id="mode"></span><a href="scena.html" target="_blank">Deschide ecranul de scenă ↗</a><a href="encore.html" target="_blank" id="phoneLink">Deschide telefonul ↗</a></div>
     </div>
 
-    <section class="ad-card" id="keyCard" hidden>
+    <section class="ad-card stral mx-apare" id="keyCard" hidden>
       <h2>Cheia de admin</h2>
       <div class="field">
         <label for="key">Cheia de admin (o dată pe laptop; o folosește și panoul lui Selly)</label>
-        <div class="row"><input id="key" type="password" autocomplete="off" aria-describedby="keyHint"><button id="saveKey" class="go">Salvează cheia</button></div>
+        <div class="row"><input id="key" type="password" autocomplete="off" aria-describedby="keyHint"><button id="saveKey" class="go raza">Salvează cheia</button></div>
         <p class="hint" id="keyHint">O iei din Supabase: select admin_key from qup_secret</p>
         <p class="say" id="keyMsg" role="status"></p>
       </div>
     </section>
 
-    <section class="ad-card">
+    <section class="ad-card stral mx-apare">
       <h2><span class="step">1</span>Piesele din care poate alege publicul</h2>
       <p class="hint">Pune 10–20 de piese pe care le poți cânta oricum în set. Publicul votează de pe telefon până începi; tu vezi clasamentul și decizi ordinea.</p>
       <div class="row end">
         <div class="field"><label for="artist">DJ / artist</label><select id="artist"></select></div>
-        <span class="partner" id="partner"></span>
       </div>
       <div class="count-row"><span><b id="cnt">0</b> din 20 alese (minim 10)</span><button id="all">Bifează tot</button><button id="none">Debifează tot</button></div>
       <div class="songs" id="songs"></div>
@@ -162,23 +166,22 @@
         <label for="newSong">Adaugă o piesă care nu e în listă</label>
         <div class="row"><input id="newSong" type="text" maxlength="80" autocomplete="off" placeholder="ex. Remix nou"><button id="addSong">Adaugă</button></div>
       </div>
-      <div class="row"><button id="prep" class="go">Salvează lista pentru vot</button></div>
+      <div class="row"><button id="prep" class="go raza">Salvează lista pentru vot</button></div>
       <p class="say" id="prepMsg" role="status"></p>
     </section>
 
-    <section class="ad-card">
+    <section class="ad-card stral stral-acc mx-apare">
       <h2><span class="step">2</span>Votul publicului</h2>
       <div class="flow">
-        <button id="start" class="go">Deschide votul</button>
-        <button id="stop">Încep setul · închide votul</button>
+        <button id="start" class="go raza">Deschide votul</button>
+        <button id="stop" class="raza">Încep setul · închide votul</button>
       </div>
-      <div class="live" id="live"></div>
+      <div class="live" id="live"><div><span class="dim">Stare</span><b id="lvState"></b></div><div><span class="dim">Voturi</span><b class="num mx-cifra n-cifra" id="lvVotes">0</b></div><div id="lvDjBox" hidden><span class="dim">DJ</span><b class="dj" id="lvDj"></b></div></div>
       <ol class="rank" id="rank" aria-label="Clasamentul live"></ol>
-      <div class="golden" id="golden" hidden></div>
       <p class="say" id="stageMsg" role="status"></p>
     </section>
 
-    <section class="ad-card">
+    <section class="ad-card stral mx-apare">
       <h2>Demo</h2>
       <div class="demo-row"><button id="sim">Simulează 200 de voturi</button><button id="reset" class="danger">Resetează demo-ul</button></div>
       <p class="say" id="msg" role="status"></p>
@@ -189,15 +192,28 @@
     import './js/panou/stres.js'; // doar cu ?stres=1: artiști cu nume lungi și 15 piese (date de test, în memorie)
     import { ARTISTS } from './js/config.js';
     import { createLink, phaseOf, ranked, percents, MAX_SONGS } from './js/encore/link.js';
+    import { syncRank } from './js/encore/rank.js';
+    import { api, FORCED_LOCAL } from './js/encore/backend.js';
+    import { porneste, seteaza } from './js/miscare.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const MIN = 10, MAX = MAX_SONGS;
     const link = createLink({ live: true });
     let res = { state: null, counts: {}, total: 0 };
 
-    $('mode').textContent = { local: 'mod local (taburi)', server: 'server', supabase: 'Supabase' }[link.mode];
+    $('mode').textContent = { local: FORCED_LOCAL ? 'mod local (taburi) · ?mod=auto revine' : 'mod local (taburi)', server: 'server', supabase: 'Supabase' }[link.mode];
+    // „Deschide telefonul” în același browser: cu codul QR proaspăt (altfel telefonul ar cere scanarea).
+    if (api) $('phoneLink').onclick = async (e) => {
+      e.preventDefault();
+      const w = window.open('about:blank', '_blank');
+      let url = new URL('encore.html?z=sala', location.href);
+      try { const r = await api.qr('sala'); url.searchParams.set('c', r.cod); } catch { }
+      if (w) w.location = url.href; else location.href = url.href;
+    };
     if (link.mode === 'local') $('mode').classList.add('real');
-    $('keyCard').hidden = link.mode === 'local';
+    // Pe laptopul cu serverul, comenzile merg fără cheie; cardul apare doar pe Supabase (sau dacă serverul cere cheia).
+    $('keyCard').hidden = link.mode !== 'supabase';
+    if (link.mode === 'server') $('keyHint').textContent = 'Cheia apare în terminal când pornești serverul (npm run server).';
     $('key').value = localStorage.getItem('qup-admin-key') || '';
     $('saveKey').onclick = () => {
       const k = $('key').value.trim();
@@ -210,7 +226,6 @@
     const ERR = [
       [/cheia de admin/i, () => { $('keyCard').hidden = false; return 'Serverul n-a primit o cheie de admin valabilă de pe acest laptop, așa că votul a rămas cum era. Lipește cheia în cardul „Cheia de admin” de sus, apoi apasă din nou.'; }],
       [/nicio rundă pregătită/i, () => 'Nu e nicio listă salvată. Alege 10–20 de piese la pasul 1 și apasă „Salvează lista pentru vot”.'],
-      [/n-a votat/i, () => 'Nimeni n-a votat de pe telefon, deci n-am din cine trage golden ticket-ul. Voturile simulate nu intră la tragere.'],
     ];
     const explain = (e) => { const t = String(e || ''); const hit = ERR.find(([re]) => re.test(t)); return hit ? hit[1]() : t ? `${t} Votul a rămas cum era.` : 'Comanda n-a ajuns la capăt și votul a rămas cum era. Încearcă din nou peste câteva secunde.'; };
 
@@ -229,8 +244,6 @@
     $('artist').onchange = () => { sayIn('prepMsg', ''); loadArtist($('artist').value); };
 
     function drawSongs() {
-      $('partner').className = 'partner ' + (artist.partener ? 'yes' : 'no');
-      $('partner').textContent = artist.partener ? '★ Partener BP · cu golden ticket' : 'Fără golden ticket (nu e partener)';
       const extra = new Set(extras(artist.id));
       $('songs').innerHTML = all.map((s) => `<button class="song-btn" data-s="${esc(s)}" aria-pressed="${picked.includes(s)}">${esc(s)}${extra.has(s) ? ' <span class="extra">(adăugată)</span>' : ''}</button>`).join('');
       $('songs').querySelectorAll('button').forEach((b) => b.onclick = () => {
@@ -241,7 +254,8 @@
         drawSongs();
         $('songs').querySelector(`[data-s="${CSS.escape(s)}"]`)?.focus();
       });
-      $('cnt').textContent = picked.length;
+      // Câte piese sunt bifate: urcă de la 0 la deschidere, apoi trece lin la fiecare bifă.
+      if ($('cnt')._v !== picked.length) { $('cnt')._v = picked.length; seteaza($('cnt'), picked.length); }
       $('cnt').classList.toggle('bad', picked.length < MIN || picked.length > MAX);
       drawButtons();
     }
@@ -284,15 +298,14 @@
       if (picked.length < MIN) { sayIn('prepMsg', `Ai ${picked.length} piese bifate. Votul cere cel puțin ${MIN}, ca publicul să aibă de unde alege.`, true); return; }
       const run = async () => {
         const order = all.filter((s) => picked.includes(s)); // în ordinea listei, nu a clicurilor
-        const r = await act('pregateste', { artist: artist.name, artistId: artist.id, partener: !!artist.partener, options: order }, 'prepMsg', $('prep'));
+        const r = await act('pregateste', { artist: artist.name, artistId: artist.id, options: order }, 'prepMsg', $('prep'));
         if (r && r.ok !== false) sayIn('prepMsg', `Gata: ${order.length} piese pentru ${artist.name}. Deschide votul la pasul 2 când pui codul QR pe ecran.`);
       };
       if (phaseOf(res.state) === 'inchis' && res.total) confirmIn($('prep'), 'Confirmă: listă nouă (clasamentul vechi se șterge)', run); else run();
     };
     $('start').onclick = () => act('porneste', {}, 'stageMsg', $('start'));
     $('stop').onclick = () => confirmIn($('stop'), 'Confirmă: începe setul', async () => {
-      const r = await act('opreste', {}, 'stageMsg', $('stop'));
-      if (r && r.ok !== false && res.state?.partener && !res.state?.lucky) sayIn('stageMsg', 'Setul a început. Golden ticket-ul nu s-a tras: nimeni n-a votat de pe telefon (voturile simulate nu intră).');
+      await act('opreste', {}, 'stageMsg', $('stop'));
     });
     $('sim').onclick = () => act('simuleaza', { n: 200 }, 'msg', $('sim'));
     $('reset').onclick = () => !res.state ? say('Nu e nicio rundă de șters: demo-ul e deja curat.') : confirmIn($('reset'), 'Confirmă: șterge lista și voturile', async () => { const r = await act('reset', {}, 'msg', $('reset')); if (r && r.ok !== false) say('Demo-ul e resetat: nicio listă, niciun vot.'); });
@@ -307,7 +320,7 @@
       $('artist').disabled = ph === 'vot';
     }
 
-    let liveHtml = '', lastPh = null;
+    let lastPh = null;
     function drawLive() {
       const s = res.state, ph = phaseOf(s);
       if (lastPh !== null && ph !== lastPh) sayIn('stageMsg', '');
@@ -315,25 +328,20 @@
       const n = (x) => Number(x || 0).toLocaleString('ro-RO');
       const names = { gol: 'nimic salvat', pregatit: 'listă salvată', vot: 'vot deschis', inchis: 'setul a început' };
       const rows = ranked(res.counts, s), pct = percents(rows, res.total);
-      let html = `<div><span class="dim">Stare</span><b>${names[ph] || ph}</b></div><div><span class="dim">Voturi</span><b class="num">${n(res.total)}</b></div>`
-        + (s ? `<div><span class="dim">DJ</span><b style="font-size:22px">${esc(s.artist || '')}</b></div>` : '');
-      let rank = '';
+      // Cifrele live: elementele rămân pe loc; voturile trec lin de la valoarea veche la cea nouă (miscare.js).
+      $('lvState').textContent = names[ph] || ph;
+      $('lvDjBox').hidden = !s; $('lvDj').textContent = s ? s.artist || '' : '';
+      const tot = Number(res.total || 0);
+      if ($('lvVotes')._v !== tot) { $('lvVotes')._v = tot; seteaza($('lvVotes'), tot); }
+      let rank = '', items = null;
       if (!s) rank = '<li class="rank-empty">Salvează lista la pasul 1; apoi deschide votul și clasamentul apare aici, live.</li>';
       else if (ph === 'pregatit') rank = `<li class="rank-empty">${s.options.length} piese gata de vot. Pune ecranul de scenă cu codul QR și apasă „Deschide votul”.</li>`;
+      else if (!res.total && ph === 'inchis') rank = '<li class="rank-empty">Setul a început fără niciun vot. Cânți în ordinea ta; pentru un vot nou, salvează din nou lista la pasul 1.</li>';
       else if (!res.total) rank = '<li class="rank-empty">Votul e deschis, dar nimeni n-a votat încă. Arată publicului codul QR de pe ecranul de scenă.</li>';
-      else rank = rows.map(([o, c], i) => `<li style="--p:${pct[o]}%"><span class="pos">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="n"><b>${n(c)}</b> · ${pct[o]}%</span></li>`).join('');
-      const golden = s?.partener && ph === 'inchis'
-        ? (s.lucky
-          ? `<h3>★ Golden ticket</h3><div class="code" aria-label="Codul golden ticket">${esc(s.lucky.code)}</div><p>Codul e pe ecranul mare; câștigătorul îl are pe telefon, pe ecran verde. Verifică-l când omul vine la scenă.</p><div><button id="redraw">Trage din nou</button></div>`
-          : `<h3>★ Golden ticket</h3><p>Nu s-a tras: nimeni n-a votat de pe telefon. Voturile simulate nu intră la tragere.</p><div><button id="redraw">Încearcă tragerea</button></div>`)
-        : s?.partener && ph === 'vot' ? '<h3>★ Golden ticket</h3><p>Partener BP: când închizi votul, un votant de pe telefon e tras la întâmplare.</p>' : '';
-      const key = html + rank + golden;
-      if (key !== liveHtml) {
-        liveHtml = key;
-        $('live').innerHTML = html; $('rank').innerHTML = rank;
-        $('golden').innerHTML = golden; $('golden').hidden = !golden;
-        if ($('redraw')) $('redraw').onclick = () => s.lucky ? confirmIn($('redraw'), 'Confirmă: codul vechi se anulează', () => act('norocos', {}, 'stageMsg', $('redraw'))) : act('norocos', {}, 'stageMsg', $('redraw'));
-      }
+      else items = rows.map(([o, c], i) => ({ key: o, pct: c / (rows[0][1] || 1) * 100, cls: i === 0 && c > 0 ? 'first' : '', html: `<span class="pos">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="n"><b>${n(c)}</b> · ${pct[o]}%</span>` }));
+      // Clasamentul: rândurile se păstrează; bara crește și piesele își schimbă locul lin (rank.js).
+      if (items) { if ($('rank').querySelector('.rank-empty')) $('rank').replaceChildren(); syncRank($('rank'), items); }
+      else if ($('rank').innerHTML !== rank) { $('rank').innerHTML = rank; $('rank')._rkSig = null; }
       drawButtons();
     }
     let synced = false;
@@ -345,6 +353,7 @@
     }
     link.on(refresh);
     loadArtist(ARTISTS[0].id);
+    porneste(); // cardurile apar pe rând, lumina de pe carduri
     refresh();
   </script>
   <script type="module" src="js/nav.js"></script>

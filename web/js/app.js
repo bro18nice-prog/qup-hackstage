@@ -56,12 +56,17 @@ function applySchedule() {
   sim.approachCount(crowdTarget(sim.minute));
 }
 
+let lastIncident = null;
+const clockOf = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 function updateProgram() {
   const next = nextAct(sim.minute);
   $('next').textContent = auto ? (next ? `Urmează la ${next.at}: ${next.label}` : 'Ultimul act al serii') : 'Control manual';
   const inc = auto ? activeIncidents(sim.minute) : [];
-  $('incident').hidden = !inc.length;
-  $('incidentText').textContent = inc.map((i) => i.label).join(' · ');
+  // După ce un incident se termină, rândul îl păstrează (gri), ca prezentatorul să-l poată arăta în continuare.
+  if (inc.length) lastIncident = inc[inc.length - 1];
+  $('incident').classList.toggle('quiet', !inc.length);
+  $('incidentText').textContent = inc.length ? inc.map((i) => i.label).join(' · ')
+    : lastIncident ? `Ultimul incident de test: ${lastIncident.label} (${lastIncident.at}–${clockOf(lastIncident.end)})` : 'Niciun incident de test acum.';
   $('crowd').value = sim.agents.length;
   $('crowdVal').textContent = fmt(sim.agents.length * 50);
 }
@@ -90,7 +95,7 @@ function updatePanel(snap, f) {
     const z = snap.zones[c.z];
     $('camv' + i).textContent = `${fmt(z.people)} · ${z.density.toFixed(2).replace('.', ',')}/m²`;
     const bar = $('camb' + i);
-    bar.style.width = Math.min(100, z.density / 4 * 100) + '%';
+    bar.style.transform = `scaleX(${Math.min(1, z.density / 4)})`;
     bar.style.background = heat(z.density);
   });
 
@@ -125,16 +130,17 @@ function withContext(f) {
 }
 
 // Concluziile.
+const AI_ON = new URLSearchParams(location.search).get('ai') === '1';
 let insightsBusy = false;
 let lastInsightAt = 0;
 
 function renderInsights(result, f) {
   const items = result.items;
   if (items[0]) {
-    addLog(f.clock, `Concluzie ${result.source === 'rules' ? 'reguli' : 'AI'}: ${items[0].titlu}`, 'ai');
+    addLog(f.clock, `Concluzie: ${items[0].titlu}`, 'ai');
     if (result.source !== 'rules' && items[0].prioritate === 'mare') toast(`AI: ${items[0].titlu}`, 'ai');
   }
-  $('insSource').textContent = result.source === 'claude' ? `Claude · ${result.model || ''}` : result.source === 'llm' ? `LLM local · ${result.model || SETTINGS.ollamaModel}` : 'Reguli (AI indisponibil)';
+  $('insSource').textContent = result.source === 'claude' ? `Claude · ${result.model || ''}` : result.source === 'llm' ? `LLM local · ${result.model || SETTINGS.ollamaModel}` : 'Reguli pe cifrele camerelor';
   $('insSource').className = 'pill ' + (result.source === 'rules' ? '' : 'live');
   $('insTime').textContent = 'Generat la ' + f.clock;
   $('insDropped').textContent = result.dropped?.length ? `${result.dropped.length} concluzii respinse: conțineau cifre care nu există în date.` : '';
@@ -157,8 +163,10 @@ async function runInsights(manual = false) {
   $('runInsights').textContent = 'Analizez…';
   try {
     // Ordinea: Claude (prin serverul ai/), apoi Ollama local, apoi regulile.
+    // Modelele se încearcă doar cu index.html?ai=1: la pitch nu rulează niciun server de model,
+    // iar cererile refuzate ar umple consola la fiecare 45 s.
     let r = null;
-    for (const attempt of [claudeInsights, llmInsights]) {
+    for (const attempt of AI_ON ? [claudeInsights, llmInsights] : []) {
       try { r = await attempt(f, SETTINGS); if (r.items.length) break; } catch (e) { console.warn('AI indisponibil:', e.message); r = null; }
     }
     renderInsights(r && r.items.length ? r : { ...(r || {}), source: 'rules', items: ruleInsights(f) }, f);
@@ -299,6 +307,7 @@ map.addEventListener('click', (e) => {
   $('placeHint').textContent = 'Alege un tip, apoi dă click pe hartă.';
   renderImpact(added, result);
   renderPois();
+  showImpact();
   const clock = lastSnap ? lastSnap.clock : '';
   addLog(clock, `Măsură: ${added.name} adăugat${result.changed[0] ? ` · ${result.changed[0].name} ${pct(result.changed[0])}` : ''}`, 'ok');
   toast(`${added.name} adăugat · efectul e calculat pe următoarele ${WHATIF_MINUTES} min`, 'act');
@@ -320,8 +329,30 @@ function renderImpact(poi, r) {
   const over = `<div class="imp-row"><span>Minute peste prag (toate zonele)</span><span>${r.overBefore} → <strong>${r.overAfter}</strong></span><span class="${r.overAfter < r.overBefore ? 'up' : r.overAfter > r.overBefore ? 'down' : ''}">${r.overAfter - r.overBefore > 0 ? '+' : ''}${r.overAfter - r.overBefore}</span></div>`;
   $('impact').innerHTML = `
     <div class="imp-head"><strong>${esc(poi.name)}</strong> <span class="muted">· următoarele ${r.minutes} min, cu măsura față de fără ea (media a 10 rulări)</span></div>
-    <div class="imp-big">~${fmt(r.poiPeople)} <span>persoane în medie la ${esc(poi.name)}</span></div>
+    <div class="imp-big"><span class="imp-num" data-to="${Math.round(r.poiPeople)}">~${fmt(r.poiPeople)}</span> <span>persoane în medie la ${esc(poi.name)}</span></div>
     ${rows}${focus}${queues}${spread}${over}`;
+}
+
+// După o măsură: efectul intră în ecran (la 1280×800 cardul e sub hartă), rândurile apar pe rând,
+// iar cifra mare urcă până la valoarea ei. Cu „mișcare redusă” totul apare direct.
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+let countRaf = 0;
+function showImpact() {
+  const card = $('impact').closest('.card');
+  const r = card.getBoundingClientRect();
+  if (r.bottom > innerHeight || r.top < 0) card.scrollIntoView({ block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  card.classList.remove('fresh'); void card.offsetWidth; card.classList.add('fresh');
+  const big = $('impact').querySelector('.imp-num');
+  cancelAnimationFrame(countRaf);
+  if (!big || REDUCED.matches) return;
+  const to = +big.dataset.to, t0 = performance.now(), dur = 600;
+  big.style.minWidth = big.getBoundingClientRect().width + 'px'; // lățimea finală: textul de lângă nu se mișcă
+  const tick = (now) => {
+    const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+    big.textContent = '~' + fmt(to * e);
+    if (k < 1) countRaf = requestAnimationFrame(tick);
+  };
+  countRaf = requestAnimationFrame(tick);
 }
 
 function renderPois() {

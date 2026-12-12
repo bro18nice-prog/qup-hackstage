@@ -74,18 +74,17 @@ export const CAMERAS = [
 
 // Artiști / DJ și piese fictive (regulamentul cere permisiune pentru nume și muzică reale).
 // songs = 10–20 piese din care DJ-ul oricum poate cânta; publicul votează din ele înainte de set.
-// partener = artist partener BP: doar la el apare golden ticket-ul (un votant tras la întâmplare).
 export const ARTISTS = [
-  { id: 'a', name: 'Artist A', stage: 'main', partener: true, songs: [
+  { id: 'a', name: 'Artist A', stage: 'main', songs: [
     'Neon peste oraș', 'Nopți de iulie', 'Linia de orizont', 'Ritmul din piept', 'Valuri de lumină',
     'Ultimul tren', 'Cer de cobalt', 'Inima pe repeat', 'Strada fără nume', 'Dans până dimineața',
     'Ecou în beton', 'Frecvența ta', 'Febra de vineri', 'Aripi de sticlă', 'Bas în ploaie',
     'Răsărit pe acoperiș'] },
-  { id: 'b', name: 'Artist B', stage: 's2', partener: false, songs: [
+  { id: 'b', name: 'Artist B', stage: 's2', songs: [
     'Puls digital', 'Cartierul doarme', 'Lumini pe autostradă', 'Vibrații adânci', 'Oglinzi',
     'Noaptea e tânără', 'Drum spre mare', 'Semnal pierdut', 'Gravitație zero', 'Sub stroboscop',
     'Zori de aur', 'Pași pe ring'] },
-  { id: 'c', name: 'Artist C', stage: 'main', partener: true, songs: [
+  { id: 'c', name: 'Artist C', stage: 'main', songs: [
     'Prima scânteie', 'Cetatea de lumini', 'Fum și laser', 'Ora de vârf', 'Orbită',
     'Ceasul fără ace', 'Tobe în noapte', 'Ploaie de vară', 'Clubul de pe colț', 'Altitudine'] },
 ];

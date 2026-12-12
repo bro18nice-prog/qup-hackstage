@@ -9,8 +9,10 @@
     /* Loc sub ultimul card pentru butonul „Ecrane” din colț. */
     main { padding-bottom: 96px; }
     .hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-    .tile { display: block; text-decoration: none; color: var(--text); background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; transition: border-color .15s, transform .15s; }
-    .tile:hover { border-color: var(--violet); transform: translateY(-2px); }
+    .tile { display: block; text-decoration: none; color: var(--text); background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; transition: border-color .15s cubic-bezier(.23, 1, .32, 1), transform .15s cubic-bezier(.23, 1, .32, 1); }
+    @media (hover: hover) { .tile:hover { border-color: var(--violet); transform: translateY(-2px); } }
+    .tile:active { transform: scale(.98); }
+    @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover, .tile:active { transform: none; } }
     .tile h4 { font-size: 16px; margin-bottom: 6px; }
     .tile p { font-size: 14px; color: var(--muted); line-height: 1.5; }
     .tile .k { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--green); margin-bottom: 8px; }
@@ -30,11 +32,11 @@
   </header>
   <main>
     <section class="hub">
-      <a class="tile main" href="slides.html"><div class="k">Pitch</div><h4>Slide-uri</h4><p>4 minute. Tasta F pentru tot ecranul, săgeți pentru navigare.</p></a>
-      <a class="tile main" href="index.html"><div class="k">Demo 1 · produsul principal</div><h4>Camere: simulare și măsuri</h4><p>Harta, camerele care numără, alertele, concluziile AI, „+ Bar nou / + Umbrele”.</p></a>
+      <a class="tile main" href="slides.html"><div class="k">Pitch</div><h4>Slide-uri</h4><p>4 minute. F pentru tot ecranul, săgeți pentru navigare, T pentru cronometru.</p></a>
+      <a class="tile main" href="index.html"><div class="k">Demo 1 · produsul principal</div><h4>Camere: simulare și măsuri</h4><p>Harta, camerele care numără, alertele, concluziile din cifre, „+ Bar nou / + Umbrele”.</p></a>
       <a class="tile main" href="video.html"><div class="k">Demo 2</div><h4>Camere: video real</h4><p>Imagine estompată, doar puncte și numere.</p></a>
       <a class="tile" href="panou.html"><div class="k">Demo 3</div><h4>Panoul organizatorului</h4><p>Cozi, bani, agentul care propune, omul care aprobă.</p></a>
-      <a class="tile" href="scena.html"><div class="k">Demo 4</div><h4>Vot pentru DJ</h4><p>Publicul votează piesele DJ-ului înainte de set; golden ticket la partenerii BP. Telefonul: <span style="color:var(--violet)">encore.html</span>, DJ-ul: <span style="color:var(--violet)">artist.html</span>.</p></a>
+      <a class="tile" href="scena.html"><div class="k">Demo 4</div><h4>Vot pentru DJ</h4><p>Publicul votează piesele DJ-ului înainte de set; DJ-ul vede clasamentul. Telefonul: <span style="color:var(--violet)">encore.html</span>, DJ-ul: <span style="color:var(--violet)">artist.html</span>.</p></a>
     </section>
     <div class="grp">Alte ecrane</div>
     <section class="hub">
@@ -52,7 +54,7 @@
         <li><b>0:40 Camerele (60 s).</b> Simularea, „Sari la 23:07”: problema de sunet, publicul pleacă spre bar, sistemul o vede din cifre. Apoi „+ Bar nou” sau „+ Umbrele” și efectul.</li>
         <li><b>1:40 Video real (20 s).</b> Imagine estompată, doar puncte și numere.</li>
         <li><b>2:00 Panoul lui Selly (40 s).</b> Agentul propune, juratul aprobă de pe telefon.</li>
-        <li><b>2:40 Votul pentru DJ (35 s).</b> Înainte de set, publicul votează piesele DJ-ului; golden ticket la partenerii BP.</li>
+        <li><b>2:40 Votul pentru DJ (35 s).</b> Înainte de set, publicul votează piesele DJ-ului; DJ-ul vede clasamentul pe panoul lui.</li>
         <li><b>3:15 Intimitatea, prețul, pilotul (45 s).</b></li>
       </ol>
     </section>

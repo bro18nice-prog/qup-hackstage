@@ -3,60 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f1f2f9">
+  <meta name="theme-color" content="#09090b">
   <title>Înainte de pitch · QUP</title>
   <link rel="stylesheet" href="css/encore.css">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/panou-delfi.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
     .dm { max-width: 880px; margin: 0 auto; padding: 24px 16px 96px; display: grid; gap: 16px; }
     .checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .checks li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; background: #fff; border: 1px solid rgba(23, 30, 72, .08); border-radius: 16px; }
-    .checks .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--card-2); color: var(--text-2); }
-    .checks li.ok .ic { background: var(--good-bg); color: var(--good); }
-    .checks li.warn .ic { background: var(--warn-bg); color: var(--e-warn); }
-    .checks li.bad .ic { background: var(--bad-bg); color: var(--e-bad); }
+    .checks li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; background: var(--n-card-2); border: 1px solid var(--n-line); border-radius: 16px; }
+    .checks .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 14px; background: var(--n-card); color: var(--n-dim); }
+    /* .ok e și clasa stării goale din panou-delfi (chenar punctat, text gri): aici rândul bifat rămâne un rând normal. */
+    .checks li.ok { border: 1px solid var(--n-line); background: var(--n-card-2); color: var(--n-ink); }
+    .checks li.ok .ic { background: var(--n-good-bg); color: var(--n-good); }
+    .checks li.warn .ic { background: var(--n-warn-bg); color: var(--n-warn); }
+    .checks li.bad .ic { background: var(--n-bad-bg); color: var(--n-bad); }
     .checks b { display: block; }
-    .checks .det { font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+    .checks .det { font-size: 14px; color: var(--n-dim); overflow-wrap: anywhere; }
     .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-    .links a { display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; background: #fff; border: 1px solid rgba(23, 30, 72, .08); color: var(--e-ink); text-decoration: none; }
-    .links a:hover { border-color: var(--e-acc); }
-    .links a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
-    .links small { color: var(--text-2); font-size: 14px; }
+    .links a { display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; background: var(--n-card-2); border: 1px solid var(--n-line); color: var(--n-ink); text-decoration: none; }
+    @media (hover: hover) and (pointer: fine) { .links a:hover { border-color: rgba(255, 79, 163, .5); } }
+    .links a:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
+    .links small { color: var(--n-dim); font-size: 14px; }
     .todo { margin: 0; padding-left: 24px; display: grid; gap: 8px; }
     .danger-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-    button.reset { background: var(--e-bad); color: #fff; border-color: var(--e-bad); font-weight: 600; min-height: 44px; }
+    button.reset { background: var(--n-bad); color: #1a0505; border-color: var(--n-bad); font-weight: 600; min-height: 44px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .keyrow { display: grid; gap: 6px; padding: 16px; border-radius: 20px; background: var(--bad-bg); }
-    .keyrow label { font-size: 14px; font-weight: 600; color: var(--e-ink); }
+    .keyrow { display: grid; gap: 8px; padding: 16px; border-radius: 20px; background: var(--n-bad-bg); }
+    .keyrow label { font-size: 14px; font-weight: 600; color: var(--n-ink); }
     .keyrow .in { display: flex; gap: 8px; flex-wrap: wrap; }
     .keyrow input { flex: 1; min-width: 220px; min-height: 44px; }
-    .keyrow .hint { font-size: 14px; color: var(--text-2); }
+    .keyrow .hint { font-size: 14px; color: var(--n-dim); }
 
     /* Finisaj: titluri cu număr de pas, ierarhie clară, butoane de 44 px. */
-    .dm { max-width: 920px; padding-top: 28px; gap: 20px; }
+    .dm { max-width: 920px; padding-top: 32px; gap: 24px; }
     .dm-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 0 4px 4px; }
-    .dm-top .kick { display: block; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--e-acc); margin-bottom: 4px; }
-    .dm-top h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; color: var(--e-ink); }
-    .dm-top p { margin-top: 6px; font-size: 15px; color: var(--text-2); }
+    .dm-top h1 { font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; color: var(--n-ink); }
+    .dm-top p { margin-top: 8px; font-size: 15px; color: var(--n-dim); }
     .delfi .ad-card { padding: 24px; gap: 16px; }
-    .delfi .ad-card h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 650; color: var(--e-ink); }
-    .step { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--navy); color: #fff; font-size: 14px; font-weight: 700; }
-    .lead { font-size: 15px; line-height: 1.5; color: var(--text-2); max-width: 68ch; }
+    .delfi .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; color: var(--n-ink); }
+    .step { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--n-card-2); color: var(--n-ink); box-shadow: inset 0 0 0 1px var(--n-line-2); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .lead { font-size: 15px; line-height: 1.5; color: var(--n-dim); max-width: 68ch; }
     .delfi button { min-height: 44px; padding: 8px 20px; }
-    .delfi button:disabled { opacity: 1; background: transparent; color: #8a90a8; border: 1px dashed var(--line-2); box-shadow: none; cursor: not-allowed; }
+    .delfi button:disabled { opacity: 1; background: transparent; color: var(--n-faint); border: 1px dashed var(--n-line-2); box-shadow: none; cursor: not-allowed; }
     button.reset { padding: 10px 24px; }
-    button.reset:hover:not(:disabled) { background: #b02f25; border-color: #b02f25; }
+    @media (hover: hover) and (pointer: fine) { button.reset:hover:not(:disabled) { background: var(--n-bad-ink); border-color: var(--n-bad-ink); } }
     #resetMsg { font-size: 15px; font-weight: 600; }
     .checks li { padding: 14px 16px; }
     .checks li.wait .ic { animation: pulse 1.2s ease-in-out infinite; }
-    .checks li.bad { border-color: rgba(201, 55, 44, .35); }
+    .checks li.bad { border-color: rgba(248, 113, 113, .35); }
     .checks b { font-weight: 600; font-size: 16px; }
-    .links a { padding: 14px 16px; transition: border-color .15s ease, box-shadow .15s ease; }
-    .links a:hover { box-shadow: 0 4px 14px -6px rgba(36, 48, 120, .3); }
-    .links b::after { content: " ↗"; color: var(--text-2); font-weight: 400; }
+    .links a { padding: 16px; transition: border-color .15s ease; }
+    .links b::after { content: " ↗"; color: var(--n-dim); font-weight: 400; }
     .todo { font-size: 15px; line-height: 1.5; }
-    .todo li::marker { font-weight: 700; color: var(--text-2); }
+    .todo li::marker { font-weight: 600; color: var(--n-dim); font-variant-numeric: tabular-nums; }
     @keyframes pulse { 50% { opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .checks li.wait .ic { animation: none; } .links a { transition: none; } }
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
@@ -64,10 +65,10 @@
     .lights-hint { font-size: 15px; }
   </style>
 </head>
-<body class="delfi">
+<body class="delfi noapte">
   <main class="dm">
     <header class="dm-top">
-      <div><span class="kick">QUP · demo</span><h1>Înainte de pitch</h1><p>Verifică legătura, curăță datele, deschide ecranele.</p></div>
+      <div><h1>Înainte de pitch</h1><p>Verifică legătura, curăță datele, deschide ecranele.</p></div>
       <button id="recheck">Verifică din nou</button>
     </header>
 
@@ -83,16 +84,18 @@
 
     <section class="ad-card">
       <h2><span class="step">2</span>Curăță demo-ul</h2>
-      <p class="lead">Șterge votul pentru DJ (lista de piese și voturile), golden ticket-ul, propunerile și deciziile agentului, cozile și energia. Panoul lui Selly deschis în acest browser o ia de la capăt (seed 42).</p>
+      <p class="lead">Șterge votul pentru DJ (lista de piese și voturile), propunerile și deciziile agentului, cozile și energia. Panoul lui Selly deschis în acest browser o ia de la capăt (seed 42).</p>
       <div class="danger-row"><button class="reset" id="reset">Resetează tot demo-ul</button><span id="resetMsg" role="status"></span></div>
     </section>
 
     <section class="ad-card">
       <h2><span class="step">3</span>Deschide ecranele</h2>
       <nav class="links" aria-label="Ecranele demo-ului">
-        <a href="slides.html" target="qup-slides"><b>Slide-urile</b><small>pe proiector · F = ecran complet</small></a>
+        <a href="slides.html" target="qup-slides"><b>Slide-urile</b><small>pe proiector · F = ecran complet · T = cronometru</small></a>
+        <a href="index.html?t=23:07" target="qup-demo"><b>Demo 1 · Camerele</b><small>simularea, direct la 23:07</small></a>
+        <a href="video.html" target="qup-demo"><b>Demo 2 · Video real</b><small>doar pe laptop, cu analiza pornită</small></a>
         <a href="scena.html?z=sala" target="qup-scena"><b>Clasamentul pe ecran</b><small>codul QR pentru vot și clasamentul live</small></a>
-        <a href="artist.html" target="qup-artist"><b>Panoul DJ-ului</b><small>lista de piese, votul, golden ticket</small></a>
+        <a href="artist.html" target="qup-artist"><b>Panoul DJ-ului</b><small>lista de piese, votul, clasamentul</small></a>
         <a href="encore.html" target="qup-vot"><b>Votul publicului</b><small>ce vede publicul pe telefon</small></a>
         <a href="echipa.html" target="qup-echipa"><b>Echipa artistului</b><small>raportul după concert</small></a>
         <a href="panou.html" target="qup-panou"><b>Panoul lui Selly</b><small>agentul și cozile</small></a>
@@ -110,9 +113,9 @@
         <li>Cheia de admin e salvată (bifa verde de sus), pe laptopul de pe care rulează panoul DJ-ului și panoul lui Selly.</li>
         <li>Resetează tot demo-ul, apoi deschide panoul lui Selly (pornește agentul).</li>
         <li>În panoul DJ-ului: pune 10–20 de piese și deschide votul înainte de demo, ca jurații să găsească votul deschis când scanează.</li>
-        <li>Pe slide-ul 4 e codul QR pentru aprobare; slide-ul 3 trimite la clasamentul pe ecran.</li>
-        <li>Golden ticket-ul apare doar la artiștii parteneri BP: pentru demo, alege în panoul DJ-ului un artist partener.</li>
-        <li>Puțini jurați? În panoul DJ-ului se pot simula voturi; golden ticket-ul se trage doar dintre voturile reale de pe telefoane.</li>
+        <li>Analiza video: pe laptop pornește scurtătura „Crowd Analytics - Analiza video” și deschide <b>localhost:5173/video.html</b>; online pagina nu are imagine.</li>
+        <li>Slide-ul 3 deschide simularea (direct la 23:07), slide-ul 4 analiza video, slide-ul 5 are codul QR pentru aprobare, slide-ul 6 deschide clasamentul pe ecran. Toate se deschid în același tab de demo.</li>
+        <li>Puțini jurați? În panoul DJ-ului se pot simula voturi.</li>
       </ol>
     </section>
   </main>
@@ -121,12 +124,16 @@
     import { MODE, api, adminKey, rpc } from './js/encore/backend.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const IC = { ok: '✓', warn: '!', bad: '×', wait: '…' };
+    // Iconițele de stare desenate (nu caractere): bifă, semn de exclamare, x, trei puncte.
+    const sv = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const IC = { ok: sv('<path d="M3.5 8.5 6.5 11.5 12.5 4.5"/>'), warn: sv('<path d="M8 3.5v5.5"/><circle cx="8" cy="12.4" r=".6"/>'), bad: sv('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'), wait: sv('<circle cx="4" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12" cy="8" r=".6"/>') };
     const row = (st, title, det) => `<li class="${st}"><span class="ic" aria-hidden="true">${IC[st]}</span><span><b>${esc(title)}</b><span class="det">${det}</span></span><span class="sr">${{ ok: 'merge', warn: 'atenție', bad: 'nu merge', wait: 'verific' }[st]}</span></li>`;
     const NAMES = { supabase: 'Supabase (merge pe date mobile)', server: 'serverul de pe laptop (doar în aceeași rețea)', local: 'doar acest browser (fără rețea)' };
 
     async function check() {
-      $('checks').innerHTML = row('wait', 'Verific…', '');
+      // Cele 5 rânduri apar de la început (în așteptare), ca lista să nu crească sub ochi și să nu împingă butoanele.
+      const WAIT = ['Unde stau datele', 'Legătura', 'Cheia de admin', 'Votul pentru DJ', 'Agentul'];
+      $('checks').innerHTML = WAIT.map((t) => row('wait', t, 'verific…')).join('');
       const out = [];
       out.push(row(MODE === 'supabase' ? 'ok' : 'warn', 'Unde stau datele', esc(NAMES[MODE])));
       if (!api) { $('checks').innerHTML = out.join('') + row('warn', 'Fără server și fără Supabase', 'Votul merge doar între taburile acestui browser.'); $('keyRow').hidden = true; return; }
@@ -153,8 +160,7 @@
         const r = await link.createLink().results();
         const ph = link.phaseOf(r.state);
         const NAMES_PH = { gol: 'niciun vot', pregatit: 'lista e gata, votul nu e deschis', vot: 'vot deschis', inchis: 'vot închis', dezvaluit: 'setul a început' };
-        const gt = r.state?.golden || r.state?.lucky;
-        out.push(row(ph === 'gol' ? 'ok' : 'warn', 'Votul pentru DJ', `${NAMES_PH[ph] || esc(ph)}${r.total ? ` · ${r.total} voturi` : ''}${gt?.code ? ` · golden ticket ${esc(gt.code)}` : ''}${ph === 'gol' ? '' : ' · resetează înainte de pitch'}`));
+        out.push(row(ph === 'gol' ? 'ok' : 'warn', 'Votul pentru DJ', `${NAMES_PH[ph] || esc(ph)}${r.total ? ` · ${r.total} voturi` : ''}${ph === 'gol' ? '' : ' · resetează înainte de pitch'}`));
       } catch { out.push(row('bad', 'Votul pentru DJ', 'nu pot citi starea')); }
       try {
         const a = (await api.agentGet()).snap;
@@ -168,14 +174,14 @@
     $('key').onkeydown = (e) => { if (e.key === 'Enter') $('saveKey').click(); };
     $('recheck').onclick = check;
     // Fără server și fără Supabase: totul stă în acest browser, deci ștergem de aici.
-    // Toate cheile „qup-…” (votul, golden ticket, agentul, cozile, energia), în afară de cheia de admin.
+    // Toate cheile „qup-…” (votul, agentul, cozile, energia), în afară de cheia de admin.
     function resetLocal() {
       Object.keys(localStorage).filter((k) => k.startsWith('qup-') && k !== 'qup-admin-key').forEach((k) => localStorage.removeItem(k));
       try { const bc = new BroadcastChannel('qup-encore'); bc.postMessage('x'); bc.close(); } catch { }
       return { ok: true };
     }
     $('reset').onclick = async () => {
-      if (!confirm('Ștergi votul pentru DJ, golden ticket-ul, agentul, cozile și energia? Nu se poate anula.')) return;
+      if (!confirm('Ștergi votul pentru DJ, agentul, cozile și energia? Nu se poate anula.')) return;
       $('reset').disabled = true; $('resetMsg').textContent = 'Resetez…';
       try {
         const r = api ? await api.resetDemo() : resetLocal();

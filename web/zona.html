@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#09090b">
   <title>Cozi acum · QUP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/miscare.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
     body { min-height: 100dvh; }
     .zs { max-width: 1400px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) clamp(16px, 3vw, 48px) 28px; display: grid; gap: clamp(14px, 2vw, 28px); }
@@ -23,6 +25,18 @@
     .qr.closed { color: var(--e-dim); }
     .msg { border-radius: 16px; padding: clamp(12px, 1.6vw, 22px); font-size: clamp(20px, 2.4vw, 40px); font-weight: 700; border: 2px solid var(--e-acc); }
     .msg.alert { border-color: var(--e-bad); }
+    /* Săgeata de echilibrare: mare, citită de departe; procentele se mișcă pe măsură ce lumea pleacă. */
+    .msg.dir { animation: zs-in .45s var(--mx-ease, ease) both; }
+    @keyframes zs-in { from { opacity: 0; transform: translateY(10px); } }
+    .msg.dir { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(14px, 2vw, 32px); }
+    .msg.dir .ar { font-family: var(--e-cond); font-weight: 800; font-size: clamp(72px, 11vw, 200px); line-height: .8; color: var(--n-acc, #ff4fa3); animation: zs-arr 1.6s var(--mx-ease, ease) infinite; }
+    @keyframes zs-arr { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(10px); } }
+    .msg.dir .dtx { display: grid; gap: 10px; min-width: 0; }
+    .msg.dir .dtx > b { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(30px, 4.4vw, 80px); line-height: .95; overflow-wrap: anywhere; }
+    .msg.dir .cmp { display: flex; flex-wrap: wrap; gap: 8px clamp(16px, 2.4vw, 40px); font-size: clamp(17px, 1.8vw, 30px); font-weight: 600; color: var(--n-dim, #a1a1aa); }
+    .msg.dir .cmp b { color: var(--n-ink, #fafafa); font-variant-numeric: tabular-nums; }
+    .msg.dir .cmp b.n-cifra { color: var(--n-acc, #ff4fa3); }
+    @media (prefers-reduced-motion: reduce) { .msg.dir, .msg.dir .ar { animation: none; } }
     .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--e-dim); font-size: clamp(14px, 1.3vw, 20px); }
     .pick { display: flex; gap: 8px; flex-wrap: wrap; }
     .pick a { color: var(--e-ink); border: 1px solid var(--e-line); border-radius: 10px; padding: 10px 14px; text-decoration: none; }
@@ -61,27 +75,67 @@
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
     .lights-hint { font-size: 15px; }
+
+    /* Mișcarea Delfi (css/miscare.css): lumina e roz din tema Noapte; mesajele de alertă și cozile lungi în culoarea lor. */
+    .msg.alert { --mx-glow: 248, 113, 113; }
+    .qr { border-radius: 10px; }
+    .qr.slow { --mx-glow: 251, 191, 36; }
+    .qr .w { font-variant-numeric: tabular-nums; }
+    /* Minutele care se schimbă clipesc o dată în culoarea rândului, ca să se vadă ce s-a mișcat. */
+    .qr .w.schimbat { animation: zs-pas 600ms var(--mx-ease) 1; }
+    @keyframes zs-pas { 0% { opacity: .35; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .qr .w.schimbat { animation: none; } }
+    /* Tema Noapte (css/tema-noapte.css): 60% negru, 30% gri închis (cardul de sus, lista), 10% roz (minutele, zona aleasă). */
+    .zs-title { color: var(--n-ink); }
+    #ora { color: var(--n-dim); }
+    .best { background: var(--n-card); border: 1px solid var(--n-line-2); box-shadow: var(--n-shadow); gap: 8px; }
+    .best .l { color: var(--n-dim); font-weight: 600; letter-spacing: .06em; }
+    .best .v { color: var(--n-ink); }
+    .best .v .n-cifra { white-space: nowrap; }
+    .best .dim { color: var(--n-dim); }
+    /* Lista e o suprafață: card gri închis cu linii fine între rânduri. */
+    .rows { background: var(--n-card); border: 1px solid var(--n-line); border-radius: 20px; padding: 8px clamp(16px, 2vw, 32px); box-shadow: var(--n-shadow); }
+    .rows:empty { display: none; }
+    .qr { border-bottom-color: var(--n-line); }
+    .qr:last-child { border-bottom: 0; }
+    .qr .w { color: var(--n-acc); }
+    .qr .m { color: var(--n-dim); }
+    .qr.slow .w { color: var(--n-warn); }
+    .qr.closed, .qr.closed .w { color: var(--n-faint); }
+    .msg { background: var(--n-card); border: 1px solid var(--n-line-2); color: var(--n-ink); font-weight: 600; }
+    .msg.alert { background: var(--n-bad-bg); border-color: var(--n-bad); }
+    .foot { color: var(--n-dim); }
+    .pick a { color: var(--n-ink); background: var(--n-card); border-color: var(--n-line-2); border-radius: 12px; padding: 12px 16px; font-weight: 600; transition: border-color .18s var(--mx-ease), background-color .18s var(--mx-ease), transform .14s var(--mx-ease); }
+    .pick a:active { transform: scale(.97); }
+    .pick a[aria-current="page"] { border-color: var(--n-acc); color: var(--n-acc); background: var(--n-acc-bg); }
+    @media (hover: hover) and (pointer: fine) { .pick a:hover { border-color: rgba(255, 79, 163, .5); } }
+    @media (max-width: 767.98px) { .rows { border-radius: 16px; padding: 4px 16px; } }
+    @media (prefers-reduced-motion: reduce) { .pick a { transition: none; } .pick a:active { transform: none; } }
   </style>
 </head>
-<body data-public>
+<body class="noapte" data-public>
   <main class="zs">
-    <div class="zs-top"><h1 class="zs-title" id="title">Cozi acum</h1><span class="cond num" style="font-size:clamp(28px,3vw,56px)" id="ora"></span></div>
+    <div class="zs-top mx-apare"><h1 class="zs-title" id="title">Cozi acum</h1><span class="cond num" style="font-size:clamp(28px,3vw,56px)" id="ora"></span></div>
     <div id="msgs" style="display:grid;gap:12px" aria-live="polite"></div>
-    <div class="best" id="best" hidden></div>
-    <div class="rows" id="rows"></div>
-    <div class="foot"><span id="state">Aștept datele…</span><span>Minutele sunt estimate. Fără camere pe fețe: doar numărăm.</span></div>
+    <div class="best stral stral-acc mx-apare" id="best" hidden></div>
+    <div class="rows mx-apare" id="rows"></div>
+    <div class="foot mx-apare"><span id="state">Aștept datele…</span><span>Minutele sunt estimate. Fără camere pe fețe: doar numărăm.</span></div>
     <nav class="pick" id="pick" aria-label="Alege zona"></nav>
   </main>
   <script type="module">
     import { ZONES } from './js/config.js';
     import { api } from './js/encore/backend.js';
+    import { porneste, seteaza } from './js/miscare.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const KIND = { bar: 'Bar central', food: 'Food court', st: 'Tarabe' };
     const z = new URLSearchParams(location.search).get('z') || 'toate';
-    $('title').textContent = z === 'toate' ? 'Cozi acum' : `${KIND[z] || ZONES[z]?.n || z} · cozi acum`;
+    // Scenele n-au cozi: ecranul lor arată doar mesajele (săgeata de echilibrare, alertele).
+    // Și zonele camerelor reale din sală (?z=cam:intrare), venite de la python/detect.py prin panou.
+    const STAGE = ZONES[z]?.kind === 'stage' || z.startsWith('cam:');
+    $('title').textContent = z === 'toate' ? 'Cozi acum' : STAGE ? (ZONES[z]?.n || 'Zona din sală') : `${KIND[z] || ZONES[z]?.n || z} · cozi acum`;
     document.title = $('title').textContent + ' · QUP';
-    $('pick').innerHTML = ['toate', 'bar', 'food', 'st'].map((k) => `<a href="?z=${k}"${k === z ? ' aria-current="page"' : ''}>${k === 'toate' ? 'Toate' : KIND[k]}</a>`).join('');
+    $('pick').innerHTML = ['toate', 'bar', 'food', 'st', 'main', 's2'].map((k) => `<a href="?z=${k}"${k === z ? ' aria-current="page"' : ''}>${k === 'toate' ? 'Toate' : KIND[k] || ZONES[k].n}</a>`).join('');
 
     let snap = null, html = '';
     try { new BroadcastChannel('qup-cozi').onmessage = (e) => { snap = e.data; draw(); }; } catch { }
@@ -96,31 +150,62 @@
     }
 
     const wt = (w) => w < 1 ? 'fără coadă' : `~${w} min`;
+    // Echilibrarea aprobată: săgeata mare spre zona cu loc liber și cele două procente, de acum.
+    const pcts = new Map(); let msgShape = '';
+    const pctOf = (k) => snap.zone?.[k]?.pct;
+    function dirMsg(e) {
+      const nm = (k) => ZONES[k]?.n || snap.zone?.[k]?.n || k;
+      const to = nm(e.spre), here = nm(e.zona);
+      const [, rest = e.text] = e.text.match(/^\S+\s+(.*)$/) || [];
+      const a = pctOf(e.zona), b = pctOf(e.spre);
+      return `<div class="msg dir stral stral-acc"><span class="ar" aria-hidden="true">${esc(e.sageata || '→')}</span><div class="dtx"><b>${esc(rest)}</b>${a != null && b != null ? `<span class="cmp"><span>${esc(here)} <b class="num" data-pz="${esc(e.zona)}" data-v="${a}">${a}%</b></span><span>${esc(to)} <b class="num n-cifra" data-pz="${esc(e.spre)}" data-v="${b}">${b}%</b></span></span>` : ''}</div></div>`;
+    }
     const walk = (m) => Math.max(1, Math.round(m / 70)); // ~70 m pe minut prin mulțime
     function draw() {
       if (!snap) { $('state').textContent = 'Aștept datele de la panou…'; return; }
       const age = Math.round((Date.now() - snap.t) / 1000);
       $('state').textContent = age > 15 ? `Datele nu s-au mai actualizat de ${age} s. Cifrele pot fi vechi.` : `Actualizat acum · ${snap.sursa}`;
       $('ora').textContent = snap.ora;
-      const list = snap.pos.filter((p) => z === 'toate' || p.zone === z);
+      if (z.startsWith('cam:') && snap.zone?.[z]) { $('title').textContent = snap.zone[z].n; document.title = snap.zone[z].n + ' · QUP'; }
+      const list = STAGE ? [] : snap.pos.filter((p) => z === 'toate' || p.zone === z);
       const open = list.filter((p) => p.open).sort((a, b) => (a.wait + a.m / 70) - (b.wait + b.m / 70));
       const best = open[0];
       const msgs = (snap.ecrane || []).filter((e) => z === 'toate' || e.zona === z);
       const h = [
-        msgs.map((e) => `<div class="msg${/plin|culoar/i.test(e.text) ? ' alert' : ''}">${esc(e.text)}</div>`).join(''),
-        best ? `<span class="l">Cel mai repede ajungi la</span><span class="v">${esc(best.n)} · ${wt(best.wait)}</span><span class="dim" style="font-size:clamp(16px,1.6vw,26px)">${best.m} m · ~${walk(best.m)} min de mers</span>` : '',
+        msgs.map((e) => e.spre ? dirMsg(e) : `<div class="msg stral${/plin|culoar/i.test(e.text) ? ' alert' : ''}">${esc(e.text)}</div>`).join('')
+          || (STAGE ? `<div class="msg">Loc destul aici. Dacă zona se umple, ecranul arată săgeata spre cel mai apropiat loc liber.</div>` : ''),
+        best ? `<span class="l">Cel mai repede ajungi la</span><span class="v">${esc(best.n)} · <span class="n-cifra">${wt(best.wait)}</span></span><span class="dim" style="font-size:clamp(16px,1.6vw,26px)">${best.m} m · ~${walk(best.m)} min de mers</span>` : '',
         list.sort((a, b) => a.m - b.m).map((p) => !p.open
           ? `<div class="qr closed"><span>${esc(p.n)}</span><span>închis</span><span></span></div>`
-          : `<div class="qr${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join(''),
+          : `<div class="qr stral${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num" data-n="${esc(p.n)}" data-w="${p.wait}">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join(''),
       ];
-      const key = h.join('|');
+      // Procentele zonelor trec lin de la valoarea veche la cea nouă: se vede cum se golește zona plină.
+      // Mesajele se redesenează doar când se schimbă ele, nu la fiecare procent.
+      const shape = h[0].replace(/ data-v="[^"]*">[^<]*</g, '><');
+      if (shape !== msgShape) { msgShape = shape; $('msgs').innerHTML = h[0]; }
+      $('msgs').querySelectorAll('[data-pz]').forEach((el) => {
+        const k = el.dataset.pz, v = +(h[0].match(new RegExp(`data-pz="${k}" data-v="(\\d+)"`)) || [])[1];
+        const old = pcts.get(k); pcts.set(k, v);
+        if (old == null) { el.textContent = v + '%'; return; }
+        if (old !== v) { seteaza(el, old, { dinZero: false, dupa: '%' }); seteaza(el, v, { dupa: '%' }); }
+      });
+      const key = h.slice(1).join('|') + (STAGE ? 'S' : '');
       if (key === html) return;
       html = key;
-      $('msgs').innerHTML = h[0];
-      $('best').hidden = !best; $('best').innerHTML = h[1];
+      $('best').hidden = !best || STAGE; $('best').innerHTML = h[1];
       $('rows').innerHTML = h[2];
+      // Minutele trec lin de la valoarea veche la cea nouă (doar când rămân „~N min” de ambele părți).
+      $('rows').querySelectorAll('.w[data-n]').forEach((el) => {
+        const w = +el.dataset.w, v = vechi.get(el.dataset.n);
+        vechi.set(el.dataset.n, w);
+        if (v == null || v === w) return;
+        el.classList.add('schimbat');
+        if (v >= 1 && w >= 1) { seteaza(el, v, { dinZero: false, inainte: '~', dupa: ' min' }); seteaza(el, w, { inainte: '~', dupa: ' min' }); }
+      });
     }
+    const vechi = new Map();
     load();
+    porneste();
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>

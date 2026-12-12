@@ -21,10 +21,8 @@
     /* Finisaj pentru telefon: doar aspect, peste css/encore.css. */
     html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
     /* Ca o aplicație: fără flash la atingere, fără meniul „copiază” la apăsare lungă pe butoane. */
-    button, label, .lucky { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    button, label { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
     .ph { min-height: 100vh; min-height: 100dvh; }
-    /* Cât stă ecranul verde, pagina din spate nu se mai derulează. */
-    html:has(.lucky:not([hidden])) { overflow: hidden; }
     button { transition: transform 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, opacity 120ms ease-out; }
     button:active:not(:disabled) { transform: scale(.98); }
     .ph { gap: 22px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -39,7 +37,6 @@
     .ph-title { font-size: clamp(36px, 11vw, 56px); line-height: .98; text-wrap: balance; }
     .ph-sub { max-width: 36ch; text-wrap: pretty; }
     .ph-sub b { font-weight: 700; }
-    .gold-hint { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(255, 212, 0, .1); box-shadow: inset 0 0 0 1px rgba(255, 212, 0, .4); color: #ffe680; font-size: 15px; line-height: 1.35; }
 
     /* Lista DJ-ului: 10–20 piese, fiecare un buton ușor de nimerit; cea aleasă rămâne aprinsă. */
     .opts { gap: 10px; }
@@ -51,11 +48,11 @@
 
     /* Clasamentul (live după vot, final după start) */
     .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .rank li { position: relative; isolation: isolate; display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: var(--e-card); font-size: 16px; }
-    .rank li::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: 12px; background: rgba(255, 255, 255, .08); }
-    .rank li:first-child::before { background: rgba(0, 255, 0, .18); }
-    .rank li:first-child .pos { color: var(--e-acc); }
+    .rank li { padding: 10px 12px; border-radius: 12px; background: var(--e-card); font-size: 16px; min-height: 44px; display: grid; align-items: center; }
+    .rank .rk-c { grid-template-columns: 1.8em minmax(0, 1fr) 3.2em; gap: 10px; }
+    .rank li.first .pos { color: var(--e-acc); }
     .rank li.me { box-shadow: inset 0 0 0 2px var(--e-acc); }
+    .rank .pc { text-align: right; }
     .rank .pos { color: var(--e-dim); font-variant-numeric: tabular-nums; }
     .rank .nm { overflow-wrap: anywhere; font-weight: 600; }
     .rank .pc { font-variant-numeric: tabular-nums; color: var(--e-dim); }
@@ -69,16 +66,17 @@
     .ph-status:not(:empty) { color: var(--e-warn); line-height: 1.4; }
     .ph-foot { padding-top: 14px; border-top: 1px solid var(--e-line); }
 
-    /* Golden ticket: ecranul verde, codul în chenar negru ca să se vadă de departe. */
-    .lucky { position: fixed; inset: 0; z-index: 50; background: #00ff00; color: #000; display: grid; place-content: center; justify-items: center; gap: 14px; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); text-align: center; overscroll-behavior: contain; }
-    .lucky p, .lucky h1 { margin: 0; }
-    .lucky-k { font-size: 22px; letter-spacing: .08em; }
-    .lucky-t { font-size: clamp(44px, 14vw, 68px); line-height: .9; }
-    .lucky-s { font-size: 17px; font-weight: 600; line-height: 1.35; max-width: 28ch; }
-    .lucky-code { max-width: 100%; overflow-wrap: anywhere; background: #000; color: #00ff00; border-radius: 20px; padding: 16px 24px 12px; margin-block: 6px; font-size: clamp(84px, 28vw, 128px); line-height: 1; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
-    .lucky-ok { width: 100%; max-width: 320px; min-height: 56px; background: #000; color: #00ff00; border-color: #000; font-weight: 700; font-size: 18px; }
-    .lucky-ok:focus-visible { outline-color: #000; }
-    @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
+    /* Ecranul „scanează codul”: un semn clar, nu butoane care par stricate. */
+    .scan { display: grid; gap: 12px; padding: 18px 16px; border-radius: 16px; background: var(--e-card); box-shadow: inset 0 0 0 1px var(--e-line); }
+    .scan ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: 16px; line-height: 1.4; }
+    .scan b { color: var(--e-ink); }
+    #view.enter > * { animation: ph-in 260ms cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes ph-in { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes ph-fade { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; } button:active:not(:disabled) { transform: none; }
+      #view.enter > * { animation: ph-fade 150ms ease-out both; }
+    }
     /* Fără scris mic: nimic sub 14px. */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
   </style>
@@ -90,16 +88,10 @@
     <p class="ph-status" id="status" role="status"></p>
     <p class="ph-foot">Votul e anonim: păstrăm doar piesa aleasă și un cod aleator al telefonului, ca să numărăm un vot pe telefon. Fără cont, fără nume.</p>
   </main>
-  <div id="luckyBox" class="lucky" role="alertdialog" aria-live="assertive" hidden>
-    <p class="cond lucky-k">★ Golden ticket</p>
-    <h1 class="cond lucky-t">Ai câștigat!</h1>
-    <p class="lucky-s">Arată acest cod echipei de lângă scenă:</p>
-    <div class="cond num lucky-code" id="luckyCode"></div>
-    <button id="luckyOk" class="lucky-ok">Am înțeles</button>
-  </div>
 
   <script type="module">
     import { createLink, createOutbox, phaseOf, ranked, percents, deviceId } from './js/encore/link.js';
+    import { syncRank } from './js/encore/rank.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // ?tel=2: alt „telefon” în același browser (test cu mai multe taburi); ține și votul separat.
@@ -107,6 +99,8 @@
     const MINE = 'qup-dj-mine' + (TEL ? '-' + TEL : '');
     const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '{}'); } catch { return {}; } };
 
+    // Vibrația merge doar după ce omul a atins pagina (altfel browserul o blochează cu eroare în consolă).
+    const buzz = (p) => { if (navigator.vibrate && (navigator.userActivation?.hasBeenActive ?? true)) navigator.vibrate(p); };
     const link = createLink();
     let res = { state: null, counts: {}, total: 0 }, state = null, ticket = null, voteError = '';
     const rejectedIds = new Set();
@@ -146,7 +140,7 @@
       if (rejectedIds.has(v.voteId)) { render(); return; }
       m[state.id] = { option, voteId: v.voteId };
       localStorage.setItem(MINE, JSON.stringify(m));
-      if (navigator.vibrate) navigator.vibrate(30);
+      buzz(30);
       lastHtml = ''; render();
     }
 
@@ -155,35 +149,49 @@
     const fan = () => { try { return JSON.parse(localStorage.getItem(FAN) || '{}'); } catch { return {}; } };
     const setFan = (f) => localStorage.setItem(FAN, JSON.stringify(f));
 
-    // Clasamentul: primele `max` piese (+ piesa ta, dacă e mai jos).
-    function rankHtml(max, myOpt) {
+    // Clasamentul: primele `max` piese (+ piesa ta, dacă e mai jos). Rândurile se păstrează și alunecă (rank.js).
+    let rankMax = 0;
+    const rankBox = () => '<ol class="rank" id="rk" aria-label="Clasamentul"></ol><p class="rank-more" id="rkMore"></p>';
+    function drawRank(myOpt) {
+      const box = $('rk'); if (!box) return;
       const rows = ranked(res.counts, state).filter(([, c]) => c > 0), pct = percents(rows, res.total);
-      const show = rows.filter(([o], i) => i < max || o === myOpt);
-      return `<ol class="rank">${show.map(([o]) => { const i = rows.findIndex((r) => r[0] === o); return `<li class="${o === myOpt ? 'me' : ''}" style="--p:${pct[o]}%"><span class="pos num">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="pc num">${pct[o]}%</span></li>`; }).join('')}</ol>`
-        + (rows.length > show.length ? `<p class="rank-more">+ încă ${rows.length - show.length} piese cu mai puține voturi</p>` : '');
+      const show = rows.filter(([o], i) => i < rankMax || o === myOpt);
+      const top = rows[0]?.[1] || 1; // bara: față de prima piesă
+      syncRank(box, show.map(([o, n]) => { const i = rows.findIndex((r) => r[0] === o); return { key: o, pct: n / top * 100, cls: (i === 0 ? 'first ' : '') + (o === myOpt ? 'me' : ''),
+        html: `<span class="pos num">${i + 1}.</span><span class="nm">${esc(o)}</span><span class="pc num">${pct[o]}%</span>` }; }));
+      const more = rows.length - show.length, t = more > 0 ? `+ încă ${more} ${more === 1 ? 'piesă' : 'piese'} cu mai puține voturi` : '';
+      if ($('rkMore').textContent !== t) $('rkMore').textContent = t;
+    }
+    // Votul cere codul QR de pe ecranul scenei (în sală). Fără el: ecran clar, fără butoane care nu merg.
+    const HAS_CODE = new URLSearchParams(location.search).has('c');
+    const needScan = () => link.mode !== 'local' && !ticket?.bilet && (!HAS_CODE || ticket?.ok === false);
+    function scanHtml() {
+      const expired = HAS_CODE;
+      return `<h1 class="cond ph-title">${expired ? 'Scanează din nou' : 'Scanează codul QR'}</h1>
+        <p class="ph-sub">${expired ? 'Codul de pe acest link a expirat: se schimbă la 30 de secunde, ca să voteze doar cine e în sală.' : 'Votul merge doar cu codul de pe ecranul de lângă scenă, ca să voteze doar cine e în sală.'}</p>
+        <div class="scan"><ol><li>Deschide <b>camera</b> telefonului.</li><li>Îndreaptă-o spre <b>codul QR</b> de pe ecranul mare.</li><li>Atinge linkul care apare. Votezi pe loc, fără aplicație.</li></ol></div>`;
     }
 
-    let lastHtml = '', luckyMine = null;
+    let lastHtml = '', lastScreen = '';
     function render() {
       updateNet();
       const ph = phaseOf(state);
       const my = state ? mine()[state.id] : null;
-      const gold = !!state?.partener;
       let html = '';
-      if (!state || ph === 'gol' || ph === 'pregatit') {
+      if (ph !== 'inchis' && !my && needScan()) {
+        html = `${state?.artist ? `<p class="kick">${esc(state.artist)}</p>` : ''}${scanHtml()}`;
+      } else if (!state || ph === 'gol' || ph === 'pregatit') {
         html = `${state?.artist ? `<p class="kick">${esc(state.artist)}</p>` : ''}<h1 class="cond ph-title">Rămâi aproape</h1><p class="ph-sub">Înainte de set, DJ-ul pune pe telefonul tău piesele din care poate cânta. Tu votezi ce vrei să auzi. Lista apare aici când se deschide votul.</p>`;
       } else if (ph === 'vot') {
         html = `<p class="kick">${esc(state.artist || 'DJ')} · votul e deschis până începe setul</p><h1 class="cond ph-title">${my ? 'Ai votat!' : 'Ce vrei să auzi?'}</h1>
-          ${gold && !my ? '<p class="gold-hint">★ Votează de pe telefon și intri la tragerea golden ticket-ului.</p>' : ''}
-          ${my ? `<p class="ph-sub">Ai ales <b class="acc">${esc(my.option)}</b>. Clasamentul se mișcă live până începe setul.${gold ? ' La start se trage golden ticket-ul: ține pagina deschisă.' : ''}</p>${res.total ? rankHtml(5, my.option) : ''}`
+          ${my ? `<p class="ph-sub">Ai ales <b class="acc">${esc(my.option)}</b>. Clasamentul se mișcă live până începe setul.</p>${rankBox()}`
             : `<p class="ph-sub">Alege o piesă din lista DJ-ului. Un vot pe telefon.</p>
           <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="false"><span>${esc(o)}</span></button>`).join('')}</div>
           ${voteError ? `<p class="ph-sub" role="alert" style="color:var(--e-bad)">${esc(voteError)} Încearcă din nou.</p>` : ''}`}`;
       } else if (ph === 'inchis') {
         const win = ranked(res.counts, state)[0]?.[0];
         html = `<p class="kick">${esc(state.artist || 'DJ')} · setul a început</p><h1 class="cond ph-title">Clasamentul final</h1>
-          ${res.total ? `<p class="ph-sub">Pe primul loc: <b class="acc">${esc(win)}</b>. ${my ? (my.option === win ? 'Ai votat-o și tu!' : `Tu ai ales ${esc(my.option)}.`) : ''}</p>${rankHtml(10, my?.option)}` : '<p class="ph-sub">Nu a votat nimeni de data asta.</p>'}
-          ${gold ? (state.lucky ? `<p class="gold-hint">${luckyMine ? `★ Golden ticket-ul e al tău! Codul: <b class="num">${esc(luckyMine)}</b>` : `★ Golden ticket tras: codul <b class="num">${esc(state.lucky.code)}</b>. De data asta nu e al tău.`}</p>` : '') : ''}
+          ${res.total ? `<p class="ph-sub">Pe primul loc: <b class="acc">${esc(win)}</b>. ${my ? (my.option === win ? 'Ai votat-o și tu!' : `Tu ai ales ${esc(my.option)}.`) : ''}</p>${rankBox()}` : '<p class="ph-sub">Nu a votat nimeni de data asta. DJ-ul alege singur ordinea.</p>'}
           <div class="ad-card">
             <label><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
             <label style="${fan().age ? '' : 'opacity:.45'}"><input type="checkbox" id="news" ${fan().news ? 'checked' : ''} ${fan().age ? '' : 'disabled'}> Vreau să aflu când revine ${esc(state.artist || 'DJ-ul')}</label>
@@ -194,32 +202,21 @@
       if (html !== lastHtml) {
         lastHtml = html;
         $('view').innerHTML = html;
+        // Intrarea (fade + 8px) doar când se schimbă ecranul, nu la fiecare bifă sau vot nou.
+        const scr = `${ph}|${!!my}|${state?.id}|${needScan()}`;
+        if (scr !== lastScreen) { lastScreen = scr; $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter'); }
+        else $('view').classList.remove('enter');
         $('view').querySelectorAll('.opt[data-o]').forEach((b) => b.onclick = () => { b.setAttribute('aria-pressed', 'true'); cast(b.dataset.o); });
         if ($('age')) $('age').onchange = () => { setFan({ age: $('age').checked, news: $('age').checked && fan().news }); lastHtml = ''; render(); };
         if ($('news')) $('news').onchange = () => setFan({ ...fan(), news: $('news').checked, artist: state.artist });
       }
+      rankMax = ph === 'inchis' ? 10 : 5;
+      drawRank(my?.option);
     }
-
-    // Golden ticket (doar la partener): când se trage, telefonul întreabă „eu sunt?”. Doar cel ales primește codul.
-    let luckyKey = null;
-    async function checkLucky() {
-      const L = state?.partener ? state.lucky : null;
-      if (!L) { if (luckyKey !== null) { luckyKey = null; luckyMine = null; $('luckyBox').hidden = true; lastHtml = ''; render(); } return; }
-      if (L.at === luckyKey) return;
-      luckyKey = L.at; luckyMine = null;
-      try { const r = await link.luckyMe(deviceId()); if (r?.ok) luckyMine = r.code; } catch { luckyKey = null; return; }
-      if (luckyMine) {
-        $('luckyCode').textContent = luckyMine; $('luckyBox').hidden = false;
-        navigator.vibrate?.([200, 100, 200, 100, 400]); $('luckyOk').focus();
-      } else $('luckyBox').hidden = true; // s-a tras din nou, pe altcineva
-      lastHtml = ''; render();
-    }
-    $('luckyOk').onclick = () => { $('luckyBox').hidden = true; };
 
     async function refresh() {
       try { res = await link.results(); state = res.state; } catch { /* fără semnal: rămâne starea veche */ }
       render();
-      checkLucky();
     }
     link.on(refresh);
     window.addEventListener('online', refresh);
