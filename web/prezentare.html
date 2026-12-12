@@ -6,10 +6,26 @@
 <title>QUP · festivalul vede ce face publicul</title>
 <meta name="description" content="QUP, echipa de la HackStage 2026: camere care doar numără, un panou pentru organizator în care omul aprobă, votul publicului pentru setul DJ-ului și raportul pentru artist.">
 <meta name="theme-color" content="#09090b">
-<link rel="icon" href="favicon.ico">
+<link rel="canonical" href="https://qup-hackstage-web.vercel.app/prezentare.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:site_name" content="QUP">
+<meta property="og:title" content="QUP · festivalul vede ce face publicul">
+<meta property="og:description" content="Camere care doar numără, un panou în care omul aprobă și votul publicului pentru setul DJ-ului. Echipa QUP, HackStage 2026.">
+<meta property="og:url" content="https://qup-hackstage-web.vercel.app/prezentare.html">
+<meta property="og:image" content="https://qup-hackstage-web.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="QUP: Festivalul vede ce face publicul. Un card cu 17.050 de oameni în festival și butonul Aprob.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Archivo-100-900-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("js")</script>
+<!-- Vercel Web Analytics: fără cookie-uri, doar totaluri; se încarcă doar online -->
+<script>if(/\.vercel\.app$/.test(location.hostname)){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};const s=document.createElement("script");s.defer=true;s.src="/_vercel/insights/script.js";document.head.appendChild(s)}</script>
 <style>
 /* QUP, site-ul de prezentare. Șablonul e cel al site-ului Delfi (antet-pastilă, erou cu ecran viu din produs,
    bandă, cifre, secțiuni, preț, întrebări), pe culorile QUP din tema „Noapte”: negru adânc, carduri gri închis,
@@ -18,9 +34,13 @@
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/Archivo-100-900-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/Archivo-100-900-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
-  --pinza:#09090b; --card:#131316; --card-2:#1b1b20; --card-3:#232329;
+  --pinza:#09090b; --card:#131316; --card-2:rgba(255,255,255,.05); --card-3:rgba(255,255,255,.09);
+  /* sticla: carduri translucide peste petele roz/violet din fundal */
+  --sticla:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+  --sticla-margine:rgba(255,255,255,.11); --sticla-blur:blur(22px) saturate(1.5);
+  --sticla-umbra:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(255,255,255,.02),0 24px 48px -24px rgba(0,0,0,.85);
   --linie:rgba(255,255,255,.08); --linie-2:rgba(255,255,255,.14);
-  --text:#f4f4f6; --text-2:#b4b4bd; --text-3:#8a8a95;
+  --text:#f4f4f6; --text-2:#c4c4cc; --text-3:#a3a3ae;
   --roz:#ff4fa3; --roz-2:#ff7dbd; --pe-roz:#160410; --roz-bg:rgba(255,79,163,.12);
   --bine:#4ade80; --bine-bg:rgba(74,222,128,.12); --bine-ink:#86efac;
   --atentie:#fbbf24; --atentie-bg:rgba(251,191,36,.12);
@@ -35,6 +55,11 @@
 }
 *{box-sizing:border-box}
 html{scroll-padding-top:96px;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body::before{content:"";position:fixed;inset:-10%;z-index:-10;pointer-events:none;background:
+  radial-gradient(38% 32% at 12% 22%,rgba(255,79,163,.20),transparent 70%),
+  radial-gradient(34% 30% at 88% 38%,rgba(140,70,255,.18),transparent 70%),
+  radial-gradient(40% 34% at 30% 82%,rgba(255,79,163,.14),transparent 70%),
+  radial-gradient(30% 28% at 80% 92%,rgba(90,120,255,.12),transparent 70%)}
 body{margin:0;background:var(--pinza);color:var(--text);font:400 1.0625rem/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 ::selection{background:var(--roz);color:var(--pe-roz)}
 a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
@@ -59,7 +84,7 @@ b,strong{font-weight:600}
 .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn .sag{transition:transform .25s var(--ease)}
 .btn-roz{background:var(--roz);color:var(--pe-roz)}
-.btn-alb{background:transparent;color:var(--text);border-color:var(--linie-2)}
+.btn-alb{background:rgba(255,255,255,.05);color:var(--text);border-color:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .btn-mic{min-height:40px;padding:0 16px;font-size:.9375rem}
 @media (hover:hover) and (pointer:fine){
   .btn-roz:hover{background:var(--roz-2);box-shadow:0 0 0 1px rgba(255,79,163,.4),0 12px 36px -8px rgba(255,79,163,.55);transform:translateY(-1px)}
@@ -70,8 +95,8 @@ b,strong{font-weight:600}
 /* Antetul: o pastilă care plutește peste erou */
 .nav{position:fixed;inset:12px 0 auto;z-index:50;pointer-events:none}
 .nav-pastila{pointer-events:auto;display:flex;align-items:center;gap:16px;padding:8px 8px 8px 16px;border-radius:999px;
-  background:rgba(19,19,22,.72);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
-  border:1px solid var(--linie);box-shadow:var(--umbra)}
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03)),rgba(14,13,17,.55);backdrop-filter:var(--sticla-blur);-webkit-backdrop-filter:var(--sticla-blur);
+  border:1px solid var(--sticla-margine);box-shadow:var(--sticla-umbra)}
 .marca{display:inline-flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.02em;font-size:1.125rem;text-decoration:none;min-height:40px}
 .marca-semn{width:28px;height:28px;border-radius:9px;background:var(--roz);display:grid;place-items:center;flex:none}
 .marca-semn svg{width:18px;height:18px}
@@ -84,7 +109,7 @@ b,strong{font-weight:600}
 .meniu summary{list-style:none;width:44px;height:44px;border-radius:999px;display:grid;place-items:center;cursor:pointer;border:1px solid var(--linie-2)}
 .meniu summary::-webkit-details-marker{display:none}
 .meniu summary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.meniu-lista{position:absolute;right:0;top:calc(100% + 12px);min-width:220px;padding:8px;border-radius:20px;background:var(--card);
+.meniu-lista{position:absolute;right:0;top:calc(100% + 12px);min-width:220px;padding:8px;border-radius:20px;background:rgba(24,22,28,.78);-webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur);
   border:1px solid var(--linie-2);box-shadow:var(--umbra);display:grid}
 .meniu-lista a{padding:12px 16px;border-radius:12px;text-decoration:none;min-height:44px}
 .meniu-lista a:hover{background:var(--card-2)}
@@ -128,11 +153,11 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 @keyframes intra{from{opacity:0;transform:translateY(16px)}}
 
 /* Ecranul din erou: panoul lui Shelly, viu */
-.ecran{background:rgba(19,19,22,.86);border:1px solid var(--linie-2);border-radius:var(--r);padding:16px;box-shadow:0 40px 80px -40px rgba(255,79,163,.35),var(--umbra);position:relative}
+.ecran{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid var(--sticla-margine);border-radius:var(--r);padding:16px;box-shadow:0 40px 80px -40px rgba(255,79,163,.35),var(--umbra);position:relative}
 .ecran-bara{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 .ecran-bara .titlu{font-weight:600;font-size:.9375rem}
 .ecran-bara .ora{font-variant-numeric:tabular-nums;color:var(--text-2);font-size:.9375rem}
-.mini-pastile{display:flex;gap:4px;margin-left:auto;background:var(--pinza);border:1px solid var(--linie);border-radius:999px;padding:4px}
+.mini-pastile{display:flex;gap:4px;margin-left:auto;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:4px}
 .mini-pastile button{border:0;background:none;color:var(--text-2);font:500 .875rem var(--sans);border-radius:999px;padding:6px 14px;min-height:32px;cursor:pointer;transition:background-color .2s var(--ease),color .2s var(--ease)}
 .mini-pastile button[aria-selected=true]{background:var(--roz);color:var(--pe-roz);font-weight:600}
 @media (hover:hover) and (pointer:fine){.mini-pastile button:not([aria-selected=true]):hover{color:var(--text);background:var(--card-2)}}
@@ -140,7 +165,7 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .ep.on{display:block;animation:apare .35s var(--ease)}
 @keyframes apare{from{opacity:0;transform:translateY(6px)}}
 .mini-cifre{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
-.mc{background:var(--card-2);border-radius:var(--r-3);padding:12px 14px}
+.mc{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:var(--r-3);padding:12px 14px}
 .mc p{font-size:.8125rem;color:var(--text-2)}
 .mc b{display:block;font-size:clamp(1.4rem,2.4vw,1.9rem);letter-spacing:-.04em;line-height:1.15;color:var(--roz);font-variant-numeric:tabular-nums}
 .mc small{font-size:.8125rem;color:var(--text-3)}
@@ -149,11 +174,11 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .pastila.real::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--bine)}
 .pastila.zona{background:var(--atentie-bg);color:#fcd34d}
 .pastila.sig{background:var(--rau-bg);color:#fca5a5}
-.propunere{background:var(--card-2);border:1px solid var(--linie);border-radius:var(--r-2);padding:16px}
+.propunere{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);border-radius:var(--r-2);padding:16px}
 .propunere .cap{display:flex;align-items:center;gap:8px;font-size:.8125rem;color:var(--text-3);margin-bottom:8px}
 .propunere h3{font-size:1.0625rem;letter-spacing:-.02em;line-height:1.3;font-weight:600}
 .propunere p{font-size:.875rem;color:var(--text-2);margin-top:6px}
-.mutare{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px;border-radius:var(--r-3);background:var(--pinza)}
+.mutare{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px;border-radius:var(--r-3);background:rgba(0,0,0,.28)}
 .mutare b{font-size:1.5rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
 .mutare small{font-size:.75rem;color:var(--text-3)}
 .mutare .z1 b{color:var(--atentie)}.mutare .z2{text-align:right}.mutare .z2 b{color:var(--bine)}
@@ -164,7 +189,7 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .decizii .da{background:var(--roz);color:var(--pe-roz);border-color:transparent;transition:transform .2s var(--ease),box-shadow .3s}
 .decizii .da.apasat{transform:scale(.95);box-shadow:0 0 0 6px rgba(255,79,163,.2)}
 .toast{position:absolute;left:50%;bottom:-18px;translate:-50% 0;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:999px;
-  background:var(--card-3);border:1px solid var(--linie-2);box-shadow:0 20px 40px -16px rgba(0,0,0,.9);white-space:nowrap;font-size:.875rem;
+  background:rgba(30,28,36,.72);-webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur);border:1px solid var(--sticla-margine);box-shadow:0 20px 40px -16px rgba(0,0,0,.9);white-space:nowrap;font-size:.875rem;
   opacity:0;transform:translateY(8px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
 .toast.on{opacity:1;transform:none}
 .toast .t-ic{width:28px;height:28px;border-radius:50%;background:var(--bine-bg);display:grid;place-items:center}
@@ -184,14 +209,17 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .nota{font-size:.8125rem;color:var(--text-3);margin-top:12px}
 
 /* Banda de sub erou */
-.banda{border-block:1px solid var(--linie);overflow:hidden;padding:16px 0;background:var(--card)}
+.banda{border-block:1px solid var(--sticla-margine);overflow:hidden;padding:16px 0;background:rgba(255,255,255,.035);-webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur)}
 .banda-sir{display:flex;gap:12px;width:max-content;animation:banda 40s linear infinite}
-.cip{padding:8px 16px;border-radius:999px;border:1px solid var(--linie-2);color:var(--text-2);font-size:.9375rem;white-space:nowrap}
+.cip{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text-2);font-size:.9375rem;white-space:nowrap}
 .cip::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--roz);margin-right:10px;vertical-align:middle}
 @keyframes banda{to{transform:translateX(-50%)}}
 
 /* Carduri și secțiuni */
-.card{background:var(--card);border:1px solid var(--linie);border-radius:var(--r);box-shadow:var(--umbra);position:relative;overflow:hidden}
+.card{background:var(--sticla);border:1px solid var(--sticla-margine);border-radius:var(--r);box-shadow:var(--sticla-umbra);position:relative;overflow:hidden;
+  -webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur)}
+/* reflexul de sus al sticlei */
+.card::before{content:"";position:absolute;inset:0 0 auto;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)}
 .card.lumina::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
   background:radial-gradient(360px circle at var(--lx,50%) var(--ly,50%),rgba(255,79,163,.10),transparent 60%)}
 @media (hover:hover) and (pointer:fine){.card.lumina:hover::after{opacity:1}}
@@ -205,11 +233,11 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .cifra p{color:var(--text-2)}
 .cifra .mare{font-size:clamp(3.25rem,6vw,5rem);line-height:.95;letter-spacing:-.05em;font-weight:600;color:var(--roz);font-variant-numeric:tabular-nums}
 .cifra .mare small{display:block;margin-top:8px;font-size:1rem;letter-spacing:0;line-height:1.4;color:var(--text-2);font-weight:400}
-.cifra.inversat{background:var(--roz);border-color:transparent;color:var(--pe-roz)}
+.cifra.inversat{background:linear-gradient(160deg,rgba(255,125,189,.96),rgba(255,79,163,.9));border-color:rgba(255,255,255,.35);color:var(--pe-roz)}
 .cifra.inversat p{color:rgba(22,4,16,.78)}
 .cifra.inversat .mare{color:var(--pe-roz);font-size:clamp(1.8rem,3vw,2.5rem);line-height:1.08;letter-spacing:-.035em}
 .sursa{font-size:.8125rem;color:var(--text-3);margin-top:auto}
-.cifra.inversat .sursa{color:rgba(22,4,16,.65)}
+.cifra.inversat .sursa{color:rgba(22,4,16,.82)}
 
 .pasi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .pas{padding:clamp(24px,3vw,32px);display:flex;flex-direction:column;gap:12px}
@@ -217,7 +245,7 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .pas .ic svg{width:24px;height:24px;fill:none;stroke:var(--roz);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pas h3{font-size:clamp(1.3rem,2vw,1.6rem);letter-spacing:-.03em;line-height:1.15;font-weight:600}
 .pas p{color:var(--text-2)}
-.pas .sageata{position:absolute;top:44px;right:-14px;z-index:2;width:28px;height:28px;border-radius:50%;background:var(--card-3);display:grid;place-items:center;border:1px solid var(--linie-2)}
+.pas .sageata{display:none;display:grid;place-items:center;border:1px solid var(--linie-2)}
 
 /* Bloc: text + captură din produs */
 .bloc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:stretch}
@@ -231,9 +259,9 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .lista li b{color:var(--text)}
 .lista svg{width:20px;height:20px;margin-top:3px;fill:none;stroke:var(--roz);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bloc-text .btn{align-self:flex-start;margin-top:auto}
-.captura{padding:12px;display:flex;flex-direction:column;gap:12px;background:var(--card)}
+.captura{padding:12px;display:flex;flex-direction:column;gap:12px}
 .captura img{border-radius:var(--r-2);width:100%;height:100%;object-fit:contain;object-position:center top;border:1px solid var(--linie);background:var(--pinza)}
-.captura .file{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--pinza);border:1px solid var(--linie);align-self:flex-start;flex-wrap:wrap}
+.captura .file{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);align-self:flex-start;flex-wrap:wrap}
 .captura .file button{border:0;background:none;color:var(--text-2);font:500 .875rem var(--sans);padding:8px 14px;border-radius:999px;min-height:36px;cursor:pointer;transition:background-color .2s var(--ease),color .2s var(--ease)}
 .captura .file button[aria-selected=true]{background:var(--roz);color:var(--pe-roz);font-weight:600}
 .captura .cadru{position:relative;flex:1;min-height:280px;aspect-ratio:16/10}
@@ -244,7 +272,7 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 
 /* Telefonul de vot */
 .telefon-loc{display:grid;place-items:center;padding:clamp(24px,4vw,48px);background:
-  radial-gradient(60% 60% at 50% 40%,rgba(255,79,163,.16),transparent 70%),var(--card)}
+  radial-gradient(60% 60% at 50% 40%,rgba(255,79,163,.16),transparent 70%),var(--sticla)}
 .telefon{width:min(300px,100%);border-radius:40px;padding:12px;background:#050506;border:1px solid var(--linie-2);box-shadow:0 40px 80px -30px rgba(255,79,163,.35)}
 .telefon-ecran{border-radius:30px;background:var(--pinza);padding:24px 16px 20px;min-height:520px;display:flex;flex-direction:column;gap:12px}
 .telefon .crestat{width:84px;height:22px;border-radius:999px;background:#050506;margin:-12px auto 8px}
@@ -265,7 +293,7 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .ecr .du{margin-top:auto;display:flex;align-items:center;gap:6px;color:var(--roz);font-weight:500;font-size:.9375rem}
 .ecr .du svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--ease)}
 @media (hover:hover) and (pointer:fine){.ecr:hover{transform:translateY(-4px);border-color:rgba(255,79,163,.35)}.ecr:hover .du svg{transform:translateX(3px)}}
-.ecr.mare{grid-column:span 2;background:linear-gradient(160deg,rgba(255,79,163,.14),transparent 60%),var(--card)}
+.ecr.mare,.ecr.lat2{grid-column:span 2;background:linear-gradient(160deg,rgba(255,79,163,.16),transparent 60%),var(--sticla)}
 
 /* Intimitate */
 .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -284,7 +312,7 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .plan ul{display:grid;gap:10px;color:var(--text-2);font-size:.9375rem}
 .plan li{display:grid;grid-template-columns:20px 1fr;gap:10px}
 .plan li svg{width:18px;height:18px;margin-top:3px;fill:none;stroke:var(--roz);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.plan.ales{border-color:rgba(255,79,163,.5);background:linear-gradient(180deg,rgba(255,79,163,.12),transparent 50%),var(--card)}
+.plan.ales{border-color:rgba(255,79,163,.5);background:linear-gradient(180deg,rgba(255,79,163,.16),transparent 55%),var(--sticla)}
 .plan.ales .suma{color:var(--roz)}
 .plan .eticheta{align-self:flex-start;background:var(--roz);color:var(--pe-roz);font-size:.8125rem;font-weight:600;padding:4px 12px;border-radius:999px}
 .calcul{margin-top:16px;padding:clamp(20px,3vw,28px);display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px}
@@ -303,7 +331,7 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 
 /* Finalul */
 .final{margin-top:var(--sectiune);padding:clamp(40px,6vw,80px) clamp(24px,5vw,64px);text-align:center;display:grid;justify-items:center;gap:20px;
-  background:radial-gradient(70% 90% at 50% 120%,rgba(255,79,163,.35),transparent 70%),var(--card)}
+  background:radial-gradient(70% 90% at 50% 120%,rgba(255,79,163,.35),transparent 70%),var(--sticla)}
 .final h2{max-width:14em}
 .final p{color:var(--text-2);max-width:34em}
 .final .ctas{justify-content:center;margin-top:8px}
@@ -324,7 +352,7 @@ footer a:hover{color:var(--text)}
   :root{--r:22px}
   .cifre,.pasi,.preturi,.faq{grid-template-columns:1fr}
   .ecrane,.sig{grid-template-columns:1fr}
-  .ecr.mare{grid-column:auto}
+  .ecr.mare,.ecr.lat2{grid-column:auto}
   .mini-cifre{grid-template-columns:1fr 1fr}
   .mini-cifre .mc:nth-child(3){display:none}
   .mini-pastile button{padding:6px 10px}
@@ -500,13 +528,11 @@ footer a:hover{color:var(--text)}
           <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12v8H3zM15 11l6-3v8l-6-3"/></svg></span>
           <h3>Camerele numără</h3>
           <p>Oameni pe zone, cozi la baruri, cine vine și cine pleacă. Imaginea e estompată, nimic nu se salvează, nimeni nu e identificat.</p>
-          <span class="sageata" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </div>
         <div class="card pas lumina">
           <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="3"/></svg></span>
           <h3>QUP propune</h3>
           <p>O zonă plină lângă una goală? Un meet &amp; greet în zona goală sau reduceri la barul liber. Fiecare propunere vine cu efectul estimat.</p>
-          <span class="sageata" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </div>
         <div class="card pas lumina">
           <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10 12.5l1.6 1.6L14.5 11"/></svg></span>
@@ -572,7 +598,7 @@ footer a:hover{color:var(--text)}
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Energia sălii:</b> cameră și microfon, o singură cifră. Marcată <span class="pastila real">REAL</span> în panou.</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Istoricul deciziilor:</b> ce s-a propus, cine a aprobat, ce s-a întâmplat după.</span></li>
           </ul>
-          <a class="btn btn-roz" href="panou.html">Deschide panoul
+          <a class="btn btn-alb" href="panou.html">Deschide panoul
             <svg class="sag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
       </div>
@@ -595,7 +621,7 @@ footer a:hover{color:var(--text)}
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Dacă pică netul,</b> pică un ecran, nu concertul: există plan B testat.</span></li>
           </ul>
           <div class="ctas" style="margin-top:auto">
-            <a class="btn btn-roz" href="encore.html">Votează de pe telefon
+            <a class="btn btn-alb" href="encore.html">Votează de pe telefon
               <svg class="sag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
             <a class="btn btn-alb" href="artist.html">Panoul DJ-ului</a>
           </div>
@@ -658,8 +684,8 @@ footer a:hover{color:var(--text)}
         <a class="card ecr lumina" href="scena.html"><span class="cine">Proiector</span><h3>Ecranul scenei</h3><p>Clasamentul live și dezvăluirea.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
         <a class="card ecr lumina" href="artist.html"><span class="cine">DJ</span><h3>Panoul DJ-ului</h3><p>Pune piesele, deschide votul, vede clasamentul.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
         <a class="card ecr lumina" href="echipa.html"><span class="cine">Echipa artistului</span><h3>Raportul de după</h3><p>Public, piese, fani noi, export CSV.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="zona.html"><span class="cine">Ecran de zonă</span><h3>Cozi acum</h3><p>Unde e coada cea mai scurtă.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="energometru.html"><span class="cine">Sala</span><h3>Energometrul</h3><p>Cameră și microfon, o singură cifră.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="card ecr lat2 lumina" href="zona.html"><span class="cine">Ecran de zonă</span><h3>Cozi acum</h3><p>Unde e coada cea mai scurtă.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="card ecr lat2 lumina" href="energometru.html"><span class="cine">Sala</span><h3>Energometrul</h3><p>Cameră și microfon, o singură cifră.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
       </div>
     </div>
   </section>
@@ -754,7 +780,9 @@ footer a:hover{color:var(--text)}
       <a href="start.html">Toate ecranele</a>
       <a href="film.html">Filmul</a>
       <a href="slides.html">Slide-urile</a>
-      <a href="https://github.com/bro18nice-prog/qup-hackstage">Codul pe GitHub</a>
+      <a href="confidentialitate.html">Confidențialitate</a>
+      <a href="termeni.html">Termeni</a>
+
     </nav>
   </div>
 </footer>

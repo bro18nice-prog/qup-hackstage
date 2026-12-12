@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Confidențialitate · QUP</title>
+<meta name="description" content="Ce date folosește QUP: camere care doar numără, vot fără cont, statistici fără cookie-uri.">
+<meta name="theme-color" content="#09090b">
+<link rel="canonical" href="https://qup-hackstage-web.vercel.app/confidentialitate.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/pagini-simple.css">
+</head>
+<body>
+<div class="wrap">
+<header class="sus"><a class="marca" href="prezentare.html" aria-label="QUP, înapoi la prezentare"><span class="marca-semn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="#160410" stroke-width="2.6"/><path d="M15.5 15.5 20 20" stroke="#160410" stroke-width="2.6" stroke-linecap="round"/></svg></span>QUP</a><a class="btn btn-roz" href="start.html">Deschide demo-ul</a></header>
+<main class="sticla">
+<h1>Confidențialitate</h1>
+<p class="data">Actualizat pe 12 decembrie 2026. QUP e un proiect făcut la HackStage 2026 de echipa QUP; pagina spune ce face demo-ul de azi.</p>
+
+<h2>Pe scurt</h2>
+<ul>
+<li><strong>Nu folosim cookie-uri.</strong> Nici pentru reclame, nici pentru urmărire.</li>
+<li><strong>Nu cerem cont, nume, email sau telefon</strong> ca să votezi.</li>
+<li><strong>Camerele nu recunosc pe nimeni:</strong> imaginea e estompată, ies doar puncte și numere pe zone, nimic nu se salvează.</li>
+</ul>
+
+<h2>Votul de pe telefon</h2>
+<p>Când votezi, telefonul tău primește un cod aleator (păstrat în browser, în <em>localStorage</em>) ca să nu poți vota de două ori în aceeași rundă. Votul (piesa aleasă, codul aleator și ora) se păstrează în baza noastră de date Supabase, cât durează concursul. Codul nu spune cine ești.</p>
+
+<h2>Camerele și energometrul</h2>
+<p>Analiza video numără oameni pe zone. Nu păstrăm imagini și nu identificăm persoane. Energometrul folosește camera și microfonul laptopului de demo doar ca să calculeze o cifră; nimic nu se înregistrează. Browserul îți cere voie înainte.</p>
+
+<h2>Fanii noi</h2>
+<p>În raportul pentru artist, un fan intră doar dacă are cel puțin 16 ani și bifează singur că vrea să fie anunțat. În demo-ul de azi, acești fani sunt simulați.</p>
+
+<h2>Statisticile site-ului</h2>
+<p>Numărăm vizitele cu Vercel Web Analytics, care nu folosește cookie-uri și nu urmărește oamenii de la un site la altul: vedem doar totaluri (câte vizite, ce pagini, din ce țară). De asta nu avem banner de cookie-uri: nu avem ce să-ți cerem.</p>
+
+<h2>Servicii folosite</h2>
+<ul>
+<li>Vercel: găzduiește paginile.</li>
+<li>Supabase: păstrează voturile și aprobările.</li>
+<li>Open-Meteo și OpenStreetMap: vremea și harta din panou (nu le trimitem date despre tine).</li>
+</ul>
+
+<h2>Întrebări</h2>
+<p>Întreabă-ne direct la HackStage, la echipa QUP.</p>
+</main>
+<nav class="jos" aria-label="Legături"><a href="prezentare.html">Prezentarea</a><a href="confidentialitate.html">Confidențialitate</a><a href="termeni.html">Termeni</a></nav>
+</div>
+</body>
+</html>
