@@ -276,7 +276,7 @@ let placing = null, cursor = null, highlightPoi = null, poiCounts = [];
 POIS_DEFAULT.forEach((p) => sim.addPoi(p));
 
 $('poiTools').innerHTML = Object.entries(POI_TYPES).map(([k, t]) =>
-  `<button data-poi="${k}" aria-pressed="false"><i class="dot" style="background:${t.color}"></i>+ ${esc(t.label)}</button>`).join('');
+  `<button class="n-btn-2" data-poi="${k}" aria-pressed="false"><i class="dot" style="background:${t.color}"></i>+ ${esc(t.label)}</button>`).join('');
 document.querySelectorAll('[data-poi]').forEach((b) => b.addEventListener('click', () => {
   placing = placing === b.dataset.poi ? null : b.dataset.poi;
   document.querySelectorAll('[data-poi]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.poi === placing)));
