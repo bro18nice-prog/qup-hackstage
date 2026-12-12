@@ -222,3 +222,10 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 .delfi .fx-msg.ok { background: var(--n-good-bg); color: var(--n-good-ink, #86efac); }
 .delfi .fx-msg.no { background: var(--n-warn-bg); color: var(--n-warn-ink, #fcd34d); }
 @media (prefers-reduced-motion: reduce) { .delfi .fx-msg { animation: none; } }
+
+/* Rândurile cu cheie din „Echilibrul zonelor”: învelișurile nu contează în grilă (display: contents),
+   ca bara și „Pornește ceva aici” să rămână copiii direcți ai grupului, ca înainte. */
+.delfi .zrows, .delfi .zrow, .delfi .zbar, .delfi .zact { display: contents; }
+/* Fluxul nou intră ca propunerea: urcă 8 px și se aprinde. */
+.delfi .flux.fx-in { animation: pc-in .36s var(--out, cubic-bezier(.23, 1, .32, 1)) calc(var(--k, 0) * 60ms) both; }
+@media (prefers-reduced-motion: reduce) { .delfi .flux.fx-in { animation: none; } }

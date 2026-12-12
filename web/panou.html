@@ -125,7 +125,7 @@
     body.delfi .pcard select { min-width: 0; width: 100%; padding: 8px 16px !important; }
     /* Propunerea care apare: urcă 8px și se aprinde (360 ms). Decizia: cardul se face verde sau gri,
        stă 1,8 s ca să se vadă de la proiector, apoi se stinge și trece în jurnal. */
-    body.delfi .pcard.in { animation: pc-in .36s var(--out) both; }
+    body.delfi .pcard.in { animation: pc-in .36s var(--out) calc(var(--k, 0) * 60ms) both; }
     @keyframes pc-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
     body.delfi .pcard.out { animation: pc-out 2.4s linear both; }
     @keyframes pc-out { 0%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.97); } }
@@ -380,6 +380,49 @@
       porneste(el.closest('[role=tabpanel]') || el);
       return true;
     }
+    // Liste cu cheie: fiecare card (propunere, flux, zonă) e creat o singură dată și apoi doar actualizat pe
+    // bucăți (parts: selector → html, prin patch). Butoanele și listele de motive rămân aceleași noduri între
+    // secunde, deci un clic început pe „Aprob” nu se pierde, iar motivul ales rămâne ales.
+    // items: [{ k, html, v?, parts? }]; v = varianta cardului: alta (ex. „așteaptă” → „decis”) îl înlocuiește pe loc.
+    // opt.enter: clasa pusă cardurilor noi (nu celor înlocuite); opt.flip: restul cardurilor alunecă lin în locul celor plecate.
+    const REDUS = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function keyed(box, items, emptyHtml = '', opt = {}) {
+      const old = new Map([...box.children].filter((x) => x.dataset.key != null).map((x) => [x.dataset.key, x]));
+      if (!items.length) {
+        // starea goală se scrie o dată și rămâne (cu butoanele ei) cât nu se schimbă textul
+        if (box.dataset.golHtml !== emptyHtml) { box.innerHTML = emptyHtml; box.dataset.golHtml = emptyHtml; }
+        return;
+      }
+      // primul card: pleacă starea goală, scheletul sau orice text rămas
+      [...box.childNodes].forEach((x) => { if (x.nodeType !== 1 || x.dataset.key == null) x.remove(); });
+      delete box.dataset.golHtml;
+      const want = new Set(items.map((i) => String(i.k)));
+      const gone = [...old].filter(([k]) => !want.has(k));
+      const before = opt.flip && gone.length && !REDUS() ? new Map([...old].filter(([k]) => want.has(k)).map(([k, x]) => [k, x.getBoundingClientRect()])) : null;
+      gone.forEach(([, x]) => x.remove());
+      let n = 0;
+      items.forEach((it, i) => {
+        const k = String(it.k), v = String(it.v ?? '');
+        let el = old.get(k);
+        if (!el || el.dataset.var !== v) {
+          const tpl = document.createElement('template'); tpl.innerHTML = it.html.trim();
+          const nu = tpl.content.firstElementChild; nu.dataset.key = k; nu.dataset.var = v;
+          if (el) { if (el.contains(document.activeElement)) opt.onReplace?.(el, nu); el.replaceWith(nu); }
+          else if (opt.enter && box.dataset.gata) { nu.classList.add(opt.enter); nu.style.setProperty('--k', n++); nu.addEventListener('animationend', () => { nu.classList.remove(opt.enter); nu.style.removeProperty('--k'); }, { once: true }); }
+          // părțile pornesc cu forma de acum, ca la secunda următoare să se schimbe doar cifrele
+          for (const [sel, h] of Object.entries(it.parts || {})) { const p = nu.querySelector(sel); if (p) { shapes.set(p, shapeOf(h)); built.add(p); } }
+          el = nu;
+        } else for (const [sel, h] of Object.entries(it.parts || {})) { const p = el.querySelector(sel); if (p) patch(p, h); }
+        if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+      });
+      box.dataset.gata = '1';
+      // FLIP: cardurile rămase pornesc din locul vechi și alunecă în cel nou (doar transform, 280 ms).
+      if (before) for (const [k, r0] of before) {
+        const el = box.querySelector(`:scope > [data-key="${CSS.escape(k)}"]`); if (!el) continue;
+        const r1 = el.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top;
+        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+      }
+    }
     const VII = ['tiles', 'alerts', 'flux', 'zones', 'queues', 'eline', 'posT', 'artT'];
     // Intrarea pe o filă (sau „Reia”): cardurile apar pe rând și cifrele urcă din nou de la 0.
     function intra(panel, carduri = true) {
@@ -388,7 +431,9 @@
       render();
       porneste(panel);
     }
-    const tile = ([l, v, real]) => `<div class="tile stral mx-apare"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`;
+    // Cifra mare se animă cadru cu cadru; cititorul de ecran (și orice test) primește doar valoarea finală, întreagă.
+    const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+    const tile = ([l, v, real, say]) => `<div class="tile stral mx-apare"><div class="l">${l}${badge(real)}</div><div class="v num" role="img" aria-label="${esc(say ?? plain(v))}">${v}</div></div>`;
 
     let f = createFestival({ seed: 42 });
     let speed = 1, acc = 0, tab = 'acum';
@@ -409,7 +454,9 @@
     const agentTick = () => { const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); publish(); } };
     // decided[id] = ora reală a deciziei: cardul mai stă 2,4 s cu „Aprobat” / „Refuzat”, apoi trece în jurnal.
     const decided = {};
-    const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { decided[id] = Date.now(); publish(); render(); setTimeout(render, LEAVE + 20); } };
+    const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { decided[id] = { t: Date.now(), clock: f.now()?.clock }; publish(); render(); setTimeout(render, LEAVE + 20); } };
+    // Cardul pe care erai a plecat: focusul trece pe următoarea propunere sau pe titlul cardului agentului.
+    const focusNext = (el) => { const nx = [...document.querySelectorAll(`#t-${tab} [data-act=aprob]`)].find((b) => !el.contains(b)); (nx || (tab === 'acum' ? $('agTitle') : $('tab-' + tab))).focus(); };
     if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
     // „Resetează tot” din pagina „Înainte de pitch” (același browser): panoul o ia de la capăt.
     addEventListener('storage', (e) => { if (e.key === 'qup-reset' && e.newValue) $('reset').click(); });
@@ -466,7 +513,7 @@
       render();
     };
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
-    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; for (const o of [seen, decided]) for (const k in o) delete o[k]; verN = 0; verLast = null; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; fullReset(); intra($('t-' + tab), false); };
+    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; for (const o of [decided]) for (const k in o) delete o[k]; verN = 0; verLast = null; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; fullReset(); intra($('t-' + tab), false); };
     // Acțiunile din stările goale și din alerte (un singur ascultător, butoanele se redesenează).
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
@@ -487,8 +534,8 @@
       if (a === 'aprob' || a === 'refuz') {
         const why = $('agCards').querySelector(`[data-why="${b.dataset.id}"]`);
         decide(b.dataset.id, a, a === 'refuz' ? why?.value : undefined);
-        // Cardul a dispărut: focusul merge pe următoarea propunere sau pe titlul cardului agentului.
-        if (!document.body.contains(b) || b.closest('[hidden]')) (document.querySelector(`#t-${tab} [data-act=aprob]`) || (tab === 'acum' ? $('agTitle') : $('tab-' + tab))).focus();
+        // Butonul a plecat (cardul s-a făcut „Aprobat”, rândul din Tarabe s-a golit): focusul merge mai departe.
+        if (!b.isConnected || b.closest('[hidden]')) focusNext(b);
         return;
       }
       render();
@@ -539,7 +586,7 @@
       return out.sort((a, b) => b.sev - a.sev).slice(0, 4);
     }
 
-    const seen = {}, LEAVE = 2400;
+    const LEAVE = 2400;
     const CHECK = '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const ST = { asteapta: 'așteaptă', aprobat: 'aprobat', refuzat: 'refuzat', expirat: 'expirat', inlocuit: 'înlocuit de una mai mare' };
     const KEY_MSG = {
@@ -569,27 +616,27 @@
       // Una tocmai decisă mai stă 2,4 s, cu decizia scrisă pe ea, apoi pleacă.
       const t = Date.now();
       // Siguranța întâi, apoi echilibrarea zonelor, apoi banii (inOrdine din agent.js).
-      const shown = inOrdine(agent.proposals.filter((p) => p.status === 'asteapta' || (decided[p.id] && t - decided[p.id] < LEAVE)));
-      const html = shown.length ? shown.map((p) => {
+      const shown = inOrdine(agent.proposals.filter((p) => p.status === 'asteapta' || (decided[p.id] && t - decided[p.id].t < LEAVE)));
+      const nowM = f.now()?.m;
+      const items = shown.map((p) => {
         const done = p.status !== 'asteapta';
-        // Animațiile pornesc de unde au rămas, chiar dacă cardul se redesenează: întârziere negativă.
-        const born = seen[p.id] ??= t;
-        const anim = done ? `style="animation-delay:-${t - decided[p.id]}ms"` : t - born < 600 ? `style="animation-delay:-${t - born}ms"` : '';
-        const cls = done ? `out ${p.status}` : t - born < 600 ? 'in' : '';
         const ech = p.tip === 'echilibreaza';
-        return `<div class="pcard stral ${ech ? 'zone' : p.bani ? '' : 'safe'} ${cls}" ${anim}>
-          <div class="meta"><span class="badge">${ech ? (p.bani ? 'Zone · bani' : 'Zone') : p.bani ? 'Bani' : 'Siguranță'}</span><span>${esc(p.ora)} · ${done ? 'decis acum' : `expiră în ${Math.max(1, 10 - ((f.now()?.m ?? p.m) - p.m))} min`}</span></div>
+        const d = decided[p.id];
+        // Cardul decis își ia animația de ieșire de unde a rămas (decizia poate veni de pe telefon între secunde).
+        const anim = done && d ? ` style="animation-delay:-${Math.max(0, t - d.t)}ms"` : '';
+        const exp = done ? 'decis acum' : `expiră în ${Math.max(1, 10 - ((nowM ?? p.m) - p.m))} min`;
+        return { k: p.id, v: done ? p.status : 'asteapta', parts: { '.exp': esc(exp) },
+          html: `<div class="pcard stral ${ech ? 'zone' : p.bani ? '' : 'safe'} ${done ? `out ${p.status}` : ''}"${anim}>
+          <div class="meta"><span class="badge">${ech ? (p.bani ? 'Zone · bani' : 'Zone') : p.bani ? 'Bani' : 'Siguranță'}</span><span>${esc(p.ora)} · <span class="exp">${esc(exp)}</span></span></div>
           <div class="ce">${esc(p.ce)}</div>
           <div class="why">${esc(p.deCe)}</div>
-          ${ech ? `<div class="pflux" aria-label="Fluxul propus">${fluxHtml(p.flux)}</div><ul class="parghii">${p.parghii.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          ${ech ? `<div class="pflux" role="group" aria-label="Fluxul propus">${fluxHtml(p.flux)}</div><ul class="parghii">${p.parghii.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           <div class="gain">${p.lei ? `~${fmt(p.lei)} lei/oră <span>estimat</span>` : esc(p.risc)}<span> · predicție: ${esc(p.pred.text)}</span></div>
-          ${done ? `<div class="verdict" role="status">${p.status === 'aprobat' ? `${CHECK}Aprobat · executat la ${esc(f.now().clock)}` : `Refuzat${p.motiv ? ': ' + esc(p.motiv) : ''}`}</div>`
-            : `<div class="btns"><button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">${ech ? 'Echilibrează' : 'Aprob'}</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div>`}</div>`;
-      }).join('')
-        : '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut și scrie aici când găsește o coadă de peste 10 minute, o zonă plină sau o zonă plină lângă una goală.</div>';
-      // Motivul de refuz ales rămâne ales când cardurile se redesenează.
-      const whys = Object.fromEntries([...$('agCards').querySelectorAll('[data-why]')].map((x) => [x.dataset.why, x.value]));
-      if (swap($('agCards'), html)) $('agCards').querySelectorAll('[data-why]').forEach((x) => { if (whys[x.dataset.why]) x.value = whys[x.dataset.why]; });
+          ${done ? `<div class="verdict" role="status">${p.status === 'aprobat' ? `${CHECK}Aprobat · executat la ${esc(d?.clock || p.ora)}` : `${p.status === 'refuzat' ? 'Refuzat' : ST[p.status] || 'Închis'}${p.motiv ? ': ' + esc(p.motiv) : ''}`}</div>`
+            : `<div class="btns"><button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">${ech ? 'Echilibrează' : 'Aprob'}</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div>`}</div>` };
+      });
+      keyed($('agCards'), items, '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut și scrie aici când găsește o coadă de peste 10 minute, o zonă plină sau o zonă plină lângă una goală.</div>',
+        { enter: 'in', flip: true, onReplace: (el, nu) => focusNext(el) });
       swap($('agLog'), agent.journal.length ? agent.journal.slice(0, 15).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(TIP[j.tip] || j.tip)} · ${esc(j.text)}</li>`).join('')
         : '<li>Încă nimic. Aici apare fiecare propunere, aprobare, refuz și predicție verificată.</li>');
       renderKey();
@@ -598,7 +645,7 @@
     function renderAcum(now, st) {
       renderAgent();
       const al = alerts(now, st);
-      patch($('alerts'), al.length ? al.map((a, i) => `<div class="alert stral mx-apare ${a.sev === 2 ? 'crit' : 'warn'}">${ico(a.sev)}<span class="what"><b>${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.real ? badge(true) : ''}${a.go ? `<button data-act="tab" data-tab="${a.go}" data-k="al${i}">Deschide Tarabe</button>` : ''}</div>`).join('')
+      patch($('alerts'), al.length ? al.map((a, i) => `<div class="alert stral mx-apare ${a.sev === 2 ? 'crit' : 'warn'}">${ico(a.sev)}<span class="what"><b role="img" aria-label="${esc(plain(`${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}`))}">${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.real ? badge(true) : ''}${a.go ? `<button data-act="tab" data-tab="${a.go}" data-k="al${i}">Deschide Tarabe</button>` : ''}</div>`).join('')
         : '<div class="ok">Nimic de rezolvat acum. Cozile sunt sub 10 minute și zonele sub 80%.</div>');
 
       const arrived = f.minutes.slice(-60).reduce((s, x) => s + x.arrived, 0);
@@ -606,17 +653,17 @@
       const eNow = energyLive() ? energy[energy.length - 1].v : null;
       $('tiles').removeAttribute('aria-busy');
       patch($('tiles'), [
-        ['În festival acum', N(now.total), false],
-        ['Intrați în ultima oră', N(arrived), false],
-        ['Energia sălii', eNow === null ? '<span class="off">senzor oprit</span>' : `<span class="acc">${N(eNow)}</span>`, true],
-        ['Coada maximă', `${N(worst.wait)}<span class="u">min</span><span class="sub" title="${esc(worst.n)}">${T(worst.n)}</span>`, false],
+        ['În festival acum', N(now.total), false, `${fmt(now.total)} oameni`],
+        ['Intrați în ultima oră', N(arrived), false, `${fmt(arrived)} oameni`],
+        ['Energia sălii', eNow === null ? '<span class="off">senzor oprit</span>' : `<span class="acc">${N(eNow)}</span>`, true, eNow === null ? 'senzor oprit' : `${fmt(eNow)} din 100`],
+        ['Coada maximă', worst ? `${N(worst.wait)}<span class="u">min</span><span class="sub" title="${esc(worst.n)}">${T(worst.n)}</span>` : '<span class="off">nicio casă</span>', false, worst ? `${fmt(worst.wait)} minute, la ${worst.n}` : 'nicio casă deschisă'],
       ].map(tile).join(''));
 
       renderZones(now);
 
       const top = [...st].sort((a, b) => b.wait - a.wait).slice(0, 5);
       const max = Math.max(15, ...top.map((p) => p.wait));
-      patch($('queues'), top.map((p) => { const cls = p.wait > 20 ? 'crit' : p.wait > 10 ? 'warn' : ''; return `<div class="hb" title="${esc(p.n)}: ${p.queue} oameni la coadă, ${p.staff} la casă"><span>${esc(p.n)}</span><div class="track"><div class="fill mx-bara ${cls}" style="width:${p.wait / max * 100}%"></div><div class="mark" style="left:${10 / max * 100}%"></div></div><span class="r num"><b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${N(p.wait)}</b> min${mark(cls)}</span></div>`; }).join(''));
+      patch($('queues'), top.map((p) => { const cls = p.wait > 20 ? 'crit' : p.wait > 10 ? 'warn' : ''; return `<div class="hb" title="${esc(p.n)}: ${p.queue} oameni la coadă, ${p.staff} la casă"><span>${esc(p.n)}</span><div class="track"><div class="fill mx-bara ${cls}" style="width:${p.wait / max * 100}%"></div><div class="mark" style="left:${10 / max * 100}%"></div></div><span class="r num" role="img" aria-label="${fmt(p.wait)} min${cls ? (cls === 'crit' ? ', urgent' : ', atenție') : ''}"><b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${N(p.wait)}</b> min${mark(cls)}</span></div>`; }).join('') || empty('Nicio casă deschisă', 'Cozile apar aici când se deschid barurile și tarabele.'));
 
       renderEnergyLine();
     }
@@ -729,27 +776,40 @@
       $('zoneSrc').textContent = f.live ? 'din camere · SIMULAT + REAL' : 'din camere · SIMULAT';
       const pend = inOrdine(agent.proposals.filter((p) => p.status === 'asteapta' && p.tip === 'echilibreaza'));
       const runs = f.activeBalances();
-      const rows = [
-        ...(startMsg && Date.now() - startMsg.t < 6000 ? [`<p class="fx-msg ${startMsg.ok ? 'ok' : 'no'}" role="status">${esc(startMsg.text)}</p>`] : []),
-        ...pend.map((p) => `<div class="flux stral propus"><div class="fx-row">${fluxHtml(p.flux, true)}</div><div class="fx-info"><span><b>${LEVER_TXT[p.parghie] || 'Echilibrare'}</b> · propus la ${esc(p.ora)} · ~${N(p.flux.move)} oameni · ${p.flux.walk} min pe jos${p.real ? ' · REAL' : ''}</span><button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="fx${p.id}">Echilibrează</button></div></div>`),
-        ...runs.map((b) => { const x = { ...b, sageata: '→' }; return `<div class="flux stral activ"><div class="fx-row">${fluxHtml(x, true)}</div><div class="fx-info"><span><b>${LEVER_TXT[b.kind] || 'Echilibrare'}</b> · în curs din ${esc(b.at)} · au pornit ${N(b.flow.moved * SCALE)} oameni · se oprește singur când zonele s-au echilibrat</span></div></div>`; }),
+      // Fiecare flux e un card cu cheie: cifrele și stările se schimbă pe loc, „Echilibrează” rămâne același buton.
+      const info = (t) => `<span class="fx-t">${t}</span>`;
+      const items = [
+        ...(startMsg && Date.now() - startMsg.t < 6000 ? [{ k: 'msg' + startMsg.t, html: `<p class="fx-msg ${startMsg.ok ? 'ok' : 'no'}" role="status">${esc(startMsg.text)}</p>` }] : []),
+        ...pend.map((p) => {
+          const row = fluxHtml(p.flux, true), t = `<b>${LEVER_TXT[p.parghie] || 'Echilibrare'}</b> · propus la ${esc(p.ora)} · ~${N(p.flux.move)} oameni · ${p.flux.walk} min pe jos${p.real ? ' · REAL' : ''}`;
+          return { k: p.id, parts: { '.fx-row': row, '.fx-t': t }, html: `<div class="flux stral propus"><div class="fx-row">${row}</div><div class="fx-info">${info(t)}<button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="fx${p.id}">Echilibrează</button></div></div>` };
+        }),
+        ...runs.map((b) => {
+          const row = fluxHtml({ ...b, sageata: '→' }, true), t = `<b>${LEVER_TXT[b.kind] || 'Echilibrare'}</b> · în curs din ${esc(b.at)} · au pornit ${N(b.flow.moved * SCALE)} oameni · se oprește singur când zonele s-au echilibrat`;
+          return { k: `run:${b.from}:${b.to}:${b.at}`, parts: { '.fx-row': row, '.fx-t': t }, html: `<div class="flux stral activ"><div class="fx-row">${row}</div><div class="fx-info">${info(t)}</div></div>` };
+        }),
       ];
-      patch($('flux'), rows.length ? rows.join('') : `<p class="fx-empty">Nicio zonă plină lângă una goală. Agentul propune „Echilibrează” când o zonă trece de ${Math.round(BALANCE.hot * 100)}% și una asemănătoare e sub ${Math.round(BALANCE.cold * 100)}%. Pe orice zonă cu loc liber poți porni și tu ceva.</p>`);
-      const groups = [...GROUPS, ...(f.live ? [['Camere din sală · REAL', Object.keys(f.live.zones)]] : [])];
-      patch($('zones'), groups.map(([g, zs]) => {
-        // Ordinea zonelor e fixă (nu după cât de pline sunt), ca rândurile și butoanele să nu sară sub cursor.
-        const list = zs.filter((z) => f.zoneInfo(z));
+      keyed($('flux'), items, `<p class="fx-empty">Nicio zonă plină lângă una goală. Agentul propune „Echilibrează” când o zonă trece de ${Math.round(BALANCE.hot * 100)}% și una asemănătoare e sub ${Math.round(BALANCE.cold * 100)}%. Pe orice zonă cu loc liber poți porni și tu ceva.</p>`, { enter: 'fx-in', flip: true });
+      const groups = [...GROUPS, ...(f.live ? [['Camere din sală · REAL', Object.keys(f.live.zones)]] : [])]
+        .map(([g, zs]) => [g, zs.filter((z) => f.zoneInfo(z))]).filter(([, zs]) => zs.length);
+      // Grupurile și rândurile au cheie (zona), ordinea e fixă: „Pornește ceva aici” nu se reface la fiecare secundă.
+      keyed($('zones'), groups.map(([g]) => ({ k: g, html: `<div class="zg"><h3>${esc(g)}</h3><div class="zrows"></div></div>` })),
+        empty('Camerele nu trimit nimic acum', 'Nicio zonă n-are date în ultimul minut. Barele revin singure când vin cifrele.'));
+      for (const [g, list] of groups) {
         // „Pornește ceva aici” pe o singură zonă cu loc liber din grup: cea deschisă, cea aleasă data
         // trecută cât încă are loc liber, altfel cea mai goală.
         const liber = list.filter((z) => balZone(z) && zoneState(z, f.fillPct(z) / 100) === 'liber');
         const keep = offerOf[g];
         const offer = startOpen && liber.includes(startOpen) ? startOpen : liber.includes(keep) ? keep : [...liber].sort((a, b) => f.fillPct(a) - f.fillPct(b))[0];
         offerOf[g] = offer;
-        return `<div class="zg"><h3>${g}</h3>${list.map((z) => {
+        const box = $('zones').querySelector(`:scope > [data-key="${CSS.escape(g)}"] .zrows`);
+        keyed(box, list.map((z) => {
           const d = f.zoneInfo(z), fill = d.people / d.cap, cls = zoneState(z, fill);
-          return `<div class="hb ${cls}" title="${esc(d.n)}: ${fmt(d.people)} oameni din ${fmt(d.cap)} (${Math.round(fill * 100)}%)"><span>${esc(d.n)}</span><div class="track"><div class="fill mx-bara ${cls === 'liber' ? 'liber' : cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num">${N(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls === 'warn' ? 'warnTxt' : cls === 'liber' ? 'goodTxt' : ''}">${N(fill * 100)}%</b>${cls === 'liber' ? '<span class="liberTag">loc liber</span>' : mark(cls)}</span></div>${z === offer ? startHtml(z) : ''}`;
-        }).join('')}</div>`;
-      }).join(''));
+          const bar = `<div class="hb ${cls}" title="${esc(d.n)}: ${fmt(d.people)} oameni din ${fmt(d.cap)} (${Math.round(fill * 100)}%)"><span>${esc(d.n)}</span><div class="track"><div class="fill mx-bara ${cls === 'liber' ? 'liber' : cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num" role="img" aria-label="${fmt(d.people)} oameni, ${Math.round(fill * 100)}%${cls ? ', ' + STATE_TXT[cls] : ''}">${N(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls === 'warn' ? 'warnTxt' : cls === 'liber' ? 'goodTxt' : ''}">${N(fill * 100)}%</b>${cls === 'liber' ? '<span class="liberTag">loc liber</span>' : mark(cls)}</span></div>`;
+          const act = z === offer ? startHtml(z) : '';
+          return { k: z, parts: { '.zbar': bar, '.zact': act }, html: `<div class="zrow"><div class="zbar">${bar}</div><div class="zact">${act}</div></div>` };
+        }));
+      }
     }
 
     // Cozile pentru ecranele de zonă și telefoane (zona.html): doar cifre, o dată pe secundă.
@@ -770,7 +830,7 @@
       if (tab === 'acum') {
         patch($('alerts'), empty('Seara n-a început încă', `E ${clock(m)}, porțile abia se deschid. ${first}`, startActions()));
         $('agScore').textContent = '';
-        swap($('agCards'), '<div class="ok">Agentul începe să se uite din primul minut. Propunerile apar aici.</div>');
+        keyed($('agCards'), [], '<div class="ok">Agentul începe să se uite din primul minut. Propunerile apar aici.</div>');
         swap($('agLog'), '<li>Încă nimic. Aici apare fiecare propunere, aprobare, refuz și predicție verificată.</li>');
         renderKey();
         const later = '<span class="off">din primul minut</span>';
@@ -778,8 +838,8 @@
         patch($('tiles'), [['În festival acum', later, false], ['Intrați în ultima oră', later, false],
           ['Energia sălii', energyLive() ? `<span class="acc">${N(energy[energy.length - 1].v)}</span>` : '<span class="off">senzor oprit</span>', true], ['Coada maximă', later, false]]
           .map(tile).join(''));
-        patch($('flux'), '');
-        patch($('zones'), empty('Camerele n-au numărat încă', 'Oamenii pe zone apar după primul minut.'));
+        keyed($('flux'), []);
+        keyed($('zones'), [], empty('Camerele n-au numărat încă', 'Oamenii pe zone apar după primul minut.'));
         patch($('queues'), empty('Nicio coadă încă', 'Casele se deschid odată cu porțile.'));
         renderEnergyLine();
       }

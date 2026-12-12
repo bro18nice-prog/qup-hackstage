@@ -61,6 +61,7 @@
     .ap-ora { font-variant-numeric: tabular-nums; }
     #score { line-height: 1.45; padding-inline: 4px; }
     #cards { gap: 12px !important; }
+    #ack:empty { display: none; }
     /* Felul propunerii se vede din eticheta colorată, nu dintr-o bară curbată deasupra cardului. */
     .delfi .pcard { padding: 16px; gap: 12px; }
     .pcard .meta:first-child .badge:first-child { background: var(--n-card); color: var(--n-ink); box-shadow: inset 0 0 0 1px var(--n-line-2); }
@@ -104,6 +105,7 @@
     <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num" id="ora" aria-label="Ora la festival"></span></header>
     <p class="small" id="score" style="font-size:14px">Predicțiile agentului se verifică la 10 minute după aprobare.</p>
     <p class="net" id="net" role="alert" hidden></p>
+    <div id="ack" role="status" aria-live="polite"></div>
     <div id="cards" aria-live="polite" style="display:grid;gap:16px"><div class="ok done">Se încarcă propunerile…<br>&nbsp;</div></div>
     <details><summary style="cursor:pointer;font-size:14px">Ce s-a întâmplat</summary><ol class="log" id="log"></ol></details>
     <p class="small">Agentul doar propune. Nimic nu se face fără „Aprob”. Fără alcool, fără date despre oameni.</p>
@@ -116,7 +118,7 @@
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
-    let snap = null, html = '', refusing = null, sent = {};
+    let snap = null, refusing = null, sent = {};
     // seen[id] = când a apărut cardul pe acest telefon. Un deget pornit spre alt card nu aprobă din
     // greșeală unul care tocmai a apărut: apăsările din primele 600 ms sunt ignorate.
     const seen = {}, FRESH = 600, ACK = 3200;
@@ -162,10 +164,33 @@
           else if (!r.ok) { err = r.error || 'Nu a mers.'; delete sent[id]; }
         } catch { err = NO_NET; delete sent[id]; }
         if (err) ack = null;
-        html = ''; draw();
+        draw();
       }
     }
 
+    function cardHtml(p, v) {
+      return `<article class="pcard card ${p.tip === 'echilibreaza' ? 'zone' : p.bani ? '' : 'safe'}">
+          <div class="meta"><span class="badge">${p.tip === 'echilibreaza' ? (p.bani ? 'ZONE · BANI' : 'ZONE') : p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">${p.real ? 'REAL' : 'SIMULAT'}</span></div>
+          <div class="ce">${esc(p.ce)}</div>
+          ${p.deCe ? `<div class="small" style="font-size:15px">${esc(p.deCe)}</div>` : ''}
+          ${p.flux ? `<div class="flux" role="group" aria-label="Fluxul propus"><span class="fz"><span>${esc(p.flux.fromN)}</span><b class="${p.flux.fromPct >= 100 ? 'badTxt' : 'warnTxt'}">${p.flux.fromPct}%</b></span><span class="far" aria-hidden="true">${esc(p.flux.sageata || '→')}</span><span class="fz to"><span>${esc(p.flux.toN)}</span><b class="goodTxt">${p.flux.toPct}%</b><em>loc liber</em></span></div>
+          <ul class="parghii">${(p.parghii || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          ${p.lei || p.risc || p.predictie ? `<div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : p.risc ? `<span>${esc(p.risc)}</span>` : ''}${p.predictie ? `<span>Predicție: ${esc(p.predictie)}</span>` : ''}</div>` : ''}
+          ${v === 'r'
+            ? `<div class="reasons" role="group" aria-label="De ce refuzi?"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel="${p.id}">Înapoi</button></div>`
+            : `<div class="big"><button class="go n-btn raza" data-ok="${p.id}">${p.tip === 'echilibreaza' ? 'Echilibrează' : 'Aprob'}</button><button data-no="${p.id}">Refuz…</button></div>`}
+        </article>`;
+    }
+    // Un singur ascultător pe toate cardurile. Un deget pornit spre alt card nu aprobă din greșeală
+    // unul care tocmai a apărut: apăsările din primele 600 ms ale unui card nou sunt ignorate.
+    const ready = (id) => Date.now() - (seen[id] ?? Date.now()) >= FRESH;
+    $('cards').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.ok) { if (ready(b.dataset.ok)) send(b.dataset.ok, 'aprob'); return; }
+      if (b.dataset.no) { if (!ready(b.dataset.no)) return; refusing = b.dataset.no; draw(); $('cards').querySelector('[data-why]')?.focus(); return; }
+      if (b.dataset.why) { send(b.dataset.id, 'refuz', b.dataset.why); return; }
+      if (b.dataset.cancel != null) { const id = refusing; refusing = null; draw(); $('cards').querySelector(`[data-no="${CSS.escape(id)}"]`)?.focus(); }
+    });
     function draw() {
       const off = SRV && Date.now() - lastOk > 6000;
       const net = [err, off && snap ? 'Fără legătură cu serverul. Reîncerc singur; propunerile de mai jos pot fi vechi.' : ''].filter(Boolean);
@@ -175,7 +200,7 @@
         $('cards').innerHTML = off ? '<div class="ok done">Nu ajung la server. Verifică semnalul (date mobile sau Wi-Fi); reîncerc singur.</div>'
           : SRV && !pulled ? '<div class="ok done">Se încarcă propunerile…</div>'
           : '<div class="ok done">Agentul n-a pornit încă. Propunerile apar aici după ce organizatorul deschide panoul.</div>';
-        html = ''; return;
+        $('cards').dataset.gol = 'stare'; return;
       }
       $('ora').textContent = snap.ora || '';
       const waitN = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]).length;
@@ -186,35 +211,45 @@
       const pend = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]).reverse()
         .sort((x, y) => (RANG[x.tip] ?? 2) - (RANG[y.tip] ?? 2));
       const t = Date.now();
-      const fresh = (id) => t - (seen[id] ??= t) < FRESH;
       conflicts();
-      const ackHtml = ack && t - ack.t < (ack.d || ACK) ? `<div class="ack ${ack.decizie}" role="status" style="animation-delay:-${t - ack.t}ms;animation-duration:${ack.d || ACK}ms">${ack.decizie === 'altul'
-        ? `<span>${ack.status === 'expirat' ? 'Propunerea expirase înainte să ajungă decizia ta' : `Altcineva a decis primul: ${ack.status === 'aprobat' ? 'aprobat' : ack.status === 'refuzat' ? 'refuzat' : esc(ack.status)}`}. ${esc(ack.ce)}.</span>`
-        : ack.decizie === 'aprob'
-        ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ai aprobat: ${esc(ack.ce)}. Panoul o execută acum.</span>`
-        : `<span>Ai refuzat${ack.motiv ? ` (${esc(ack.motiv)})` : ''}: ${esc(ack.ce)}.</span>`}</div>` : '';
-      const h = ackHtml + (pend.length ? pend.map((p) => `<article class="pcard card ${p.tip === 'echilibreaza' ? 'zone' : p.bani ? '' : 'safe'}${fresh(p.id) ? ' in' : ''}" ${fresh(p.id) ? `style="animation-delay:-${t - seen[p.id]}ms"` : ''}>
-          <div class="meta"><span class="badge">${p.tip === 'echilibreaza' ? (p.bani ? 'ZONE · BANI' : 'ZONE') : p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">${p.real ? 'REAL' : 'SIMULAT'}</span></div>
-          <div class="ce">${esc(p.ce)}</div>
-          ${p.deCe ? `<div class="small" style="font-size:15px">${esc(p.deCe)}</div>` : ''}
-          ${p.flux ? `<div class="flux" aria-label="Fluxul propus"><span class="fz"><span>${esc(p.flux.fromN)}</span><b class="${p.flux.fromPct >= 100 ? 'badTxt' : 'warnTxt'}">${p.flux.fromPct}%</b></span><span class="far" aria-hidden="true">${esc(p.flux.sageata || '→')}</span><span class="fz to"><span>${esc(p.flux.toN)}</span><b class="goodTxt">${p.flux.toPct}%</b><em>loc liber</em></span></div>
-          <ul class="parghii">${(p.parghii || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-          ${p.lei || p.risc || p.predictie ? `<div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : p.risc ? `<span>${esc(p.risc)}</span>` : ''}${p.predictie ? `<span>Predicție: ${esc(p.predictie)}</span>` : ''}</div>` : ''}
-          ${refusing === p.id
-            ? `<div class="reasons"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel>Înapoi</button></div>`
-            : `<div class="big"><button class="go n-btn raza" data-ok="${p.id}">${p.tip === 'echilibreaza' ? 'Echilibrează' : 'Aprob'}</button><button data-no="${p.id}">Refuz…</button></div>`}
-        </article>`).join('')
-        : '<div class="ok done">Nimic de aprobat acum.<br>Te anunțăm aici când agentul propune ceva.</div>');
-      // Cât un card intră, îl redesenăm o dată, la final, ca să nu rămână clasa de intrare.
-      if (pend.some((p) => fresh(p.id))) setTimeout(draw, FRESH + 20);
-      if (h !== html) {
-        html = h; $('cards').innerHTML = h;
-        const ok = (id) => Date.now() - (seen[id] || 0) >= FRESH;
-        $('cards').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => { if (ok(b.dataset.ok)) send(b.dataset.ok, 'aprob'); });
-        $('cards').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => { if (!ok(b.dataset.no)) return; refusing = b.dataset.no; draw(); $('cards').querySelector('[data-why]')?.focus(); });
-        $('cards').querySelectorAll('[data-why]').forEach((b) => b.onclick = () => send(b.dataset.id, 'refuz', b.dataset.why));
-        $('cards').querySelector('[data-cancel]')?.addEventListener('click', () => { const id = refusing; refusing = null; draw(); $('cards').querySelector(`[data-no="${id}"]`)?.focus(); });
+      // Confirmarea stă în locul ei, deasupra cardurilor: nu mai redesenează cardurile cât se stinge.
+      const ackKey = ack && t - ack.t < (ack.d || ACK) ? `${ack.t}` : '';
+      if ($('ack').dataset.k !== ackKey) {
+        $('ack').dataset.k = ackKey;
+        $('ack').innerHTML = ackKey ? `<div class="ack ${ack.decizie}" style="animation-duration:${ack.d || ACK}ms">${ack.decizie === 'altul'
+          ? `<span>${ack.status === 'expirat' ? 'Propunerea expirase înainte să ajungă decizia ta' : `Altcineva a decis primul: ${ack.status === 'aprobat' ? 'aprobat' : ack.status === 'refuzat' ? 'refuzat' : esc(ack.status)}`}. ${esc(ack.ce)}.</span>`
+          : ack.decizie === 'aprob'
+          ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ai aprobat: ${esc(ack.ce)}. Panoul o execută acum.</span>`
+          : `<span>Ai refuzat${ack.motiv ? ` (${esc(ack.motiv)})` : ''}: ${esc(ack.ce)}.</span>`}</div>` : '';
       }
+      // Un card pe propunere, creat o singură dată: butonul de sub deget rămâne același între actualizări.
+      // Varianta („aprob/refuz” sau „de ce refuzi?”) se schimbă doar când apeși „Refuz…” sau „Înapoi”.
+      const box = $('cards');
+      const old = new Map([...box.children].filter((x) => x.dataset.key).map((x) => [x.dataset.key, x]));
+      if (!pend.length) {
+        const gol = '<div class="ok done">Nimic de aprobat acum.<br>Te anunțăm aici când agentul propune ceva.</div>';
+        if (box.dataset.gol !== 'gol') { box.innerHTML = gol; box.dataset.gol = 'gol'; }
+      } else {
+        [...box.childNodes].forEach((x) => { if (x.nodeType !== 1 || !x.dataset.key) x.remove(); });
+        delete box.dataset.gol;
+        const want = new Set(pend.map((p) => p.id));
+        old.forEach((x, k) => { if (!want.has(k)) x.remove(); });
+        pend.forEach((p, i) => {
+          const v = refusing === p.id ? 'r' : 'b';
+          let el = old.get(p.id);
+          if (!el || el.dataset.v !== v) {
+            const tpl = document.createElement('template'); tpl.innerHTML = cardHtml(p, v).trim();
+            const nu = tpl.content.firstElementChild; nu.dataset.key = p.id; nu.dataset.v = v;
+            // Intră animat doar un card nou venit după prima desenare (nu cele de la deschidere, nu „Refuz…”).
+            if (!el && box.dataset.prim === '1') { seen[p.id] ??= t; nu.classList.add('in'); nu.addEventListener('animationend', () => nu.classList.remove('in'), { once: true }); }
+            else seen[p.id] ??= t - FRESH;
+            if (el) el.replaceWith(nu);
+            el = nu;
+          }
+          if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+        });
+      }
+      box.dataset.prim = '1';
       $('log').innerHTML = (snap.journal || []).slice(0, 12).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(TIP[j.tip] || j.tip)} · ${esc(j.text)}</li>`).join('') || '<li>Încă nimic.</li>';
     }
     load(); if (SRV) pull();
