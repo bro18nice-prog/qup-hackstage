@@ -126,7 +126,7 @@
         if (!res.ok) throw new Error();
         const data = await res.json();
         const age = Date.now() / 1000 - (data.timestamp || 0);
-        if (age > 10) throw new Error();
+        if (age > 30) throw new Error();
         last = data;
         $('help').hidden = true;
         $('rec').hidden = false;

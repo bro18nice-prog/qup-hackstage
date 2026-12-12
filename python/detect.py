@@ -140,20 +140,29 @@ class Detector:
 
 
 def privacy_frame(frame, zones, feet, width=640):
-    """Imagine mică și estompată: se văd zonele și câte un punct pe persoană, nu fețele."""
+    """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
-    small = cv2.resize(frame, (width, int(h * s)))
-    blurred = cv2.GaussianBlur(small, (0, 0), 12)
-    blurred = cv2.addWeighted(blurred, 0.55, np.zeros_like(blurred), 0.45, 0)
+    small = cv2.resize(frame, (width, int(h * s)), interpolation=cv2.INTER_AREA)
+    # Estompare ușoară (fețele nu se recunosc, siluetele se văd) și puțin mai întunecat, ca punctele să iasă în evidență.
+    soft = cv2.GaussianBlur(small, (0, 0), max(2.0, width / 220))
+    soft = cv2.convertScaleAbs(soft, alpha=0.8, beta=0)
+    overlay = soft.copy()
     for z in zones:
         pts = (z["pts"] * s).astype(np.int32)
-        cv2.polylines(blurred, [pts], True, (166, 230, 46), 2, cv2.LINE_AA)
+        cv2.polylines(overlay, [pts], True, (166, 230, 46), 1, cv2.LINE_AA)
+    soft = cv2.addWeighted(overlay, 0.6, soft, 0.4, 0)
+    for z in zones:
+        x, y = (z["pts"] * s).astype(np.int32).min(axis=0)
+        label = z["name"].encode("ascii", "ignore").decode() or z["key"]
+        cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
+        cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (166, 230, 46), 1, cv2.LINE_AA)
+    r = max(4, int(width / 100))
     for x, y in feet:
         c = (int(x * s), int(y * s))
-        cv2.circle(blurred, c, 7, (250, 139, 167), -1, cv2.LINE_AA)
-        cv2.circle(blurred, c, 7, (255, 255, 255), 1, cv2.LINE_AA)
-    return blurred
+        cv2.circle(soft, c, r, (250, 139, 167), -1, cv2.LINE_AA)
+        cv2.circle(soft, c, r, (255, 255, 255), 1, cv2.LINE_AA)
+    return soft
 
 
 def main():
