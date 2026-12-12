@@ -342,6 +342,119 @@
           1
         ]
       ]
+    },
+    {
+      "id": "cam4",
+      "name": "Cam 4 · Sala HACKSTAGE",
+      "source": "python\\video\\video hackstage demo.mp4",
+      "blur": 1.2,
+      "sharp": true,
+      "regions": [
+        {
+          "detector": "densitate",
+          "person_size": 0.02,
+          "person_size_far": 0.012,
+          "person_size_near": 0.028,
+          "texture": 14,
+          "roi": [
+            [
+              0,
+              0.12
+            ],
+            [
+              1,
+              0.12
+            ],
+            [
+              1,
+              0.33
+            ],
+            [
+              0,
+              0.36
+            ]
+          ]
+        },
+        {
+          "detector": "densitate",
+          "person_size": 0.06,
+          "person_size_far": 0.035,
+          "person_size_near": 0.1,
+          "texture": 20,
+          "roi": [
+            [
+              0,
+              0.36
+            ],
+            [
+              1,
+              0.33
+            ],
+            [
+              1,
+              0.72
+            ],
+            [
+              0.6,
+              0.95
+            ],
+            [
+              0,
+              0.95
+            ]
+          ]
+        }
+      ],
+      "zones": {
+        "fund": {
+          "name": "Fundul sălii",
+          "m2": 1500,
+          "polygon": [
+            [
+              0,
+              0.1
+            ],
+            [
+              1,
+              0.1
+            ],
+            [
+              1,
+              0.33
+            ],
+            [
+              0,
+              0.36
+            ]
+          ]
+        },
+        "fata": {
+          "name": "Mesele din față",
+          "m2": 600,
+          "polygon": [
+            [
+              0,
+              0.36
+            ],
+            [
+              1,
+              0.33
+            ],
+            [
+              1,
+              0.72
+            ],
+            [
+              0.6,
+              0.95
+            ],
+            [
+              0,
+              0.95
+            ]
+          ]
+        }
+      }
     }
   ]
 }

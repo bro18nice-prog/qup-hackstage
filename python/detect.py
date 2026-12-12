@@ -266,6 +266,7 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (166, 230, 46), 1, cv2.LINE_AA)
     if heat is not None:  # mulțime densă: zona ocupată ușor colorată și conturată, restul imaginii normal
         m = cv2.resize(heat, (soft.shape[1], soft.shape[0]), interpolation=cv2.INTER_NEAREST)
+        m = cv2.medianBlur(cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))), 11)  # contur neted, ușor de citit
         tint = soft.copy()
         on = m > 0
         tint[on] = (0.72 * tint[on] + 0.28 * np.array([112, 84, 255])).astype(np.uint8)
