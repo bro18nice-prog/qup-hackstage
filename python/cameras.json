@@ -1,0 +1,164 @@
+{
+  "_info": "Camerele pentru analiza video. source = calea clipului (sau 0 pentru camera laptopului). O cameră al cărei video lipsește e sărită. Poligoanele zonelor sunt în coordonate relative (0-1). detector 'sus' = cameră montată deasupra mulțimii; person_size = lățimea unei persoane, ca parte din lățimea cadrului.",
+  "cameras": [
+    {
+      "id": "cam1",
+      "name": "Cam 1 · Intrarea",
+      "source": "E:\\video hackstage 2.mp4",
+      "detector": "sus",
+      "person_size": 0.075,
+      "zones": {
+        "intrare": {
+          "name": "Porțile",
+          "m2": 180,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.5
+            ],
+            [
+              0,
+              0.5
+            ]
+          ]
+        },
+        "scari": {
+          "name": "Scările",
+          "m2": 180,
+          "polygon": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              0.5
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "cam2",
+      "name": "Cam 2 · Food court",
+      "source": "E:\\video hackstage 3.mp4",
+      "detector": "sus",
+      "person_size": 0.06,
+      "zones": {
+        "coada": {
+          "name": "Cozi",
+          "m2": 150,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              0.5,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "mese": {
+          "name": "Mese",
+          "m2": 200,
+          "polygon": [
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.5,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "cam3",
+      "name": "Cam 3 · Scena",
+      "source": "E:\\video hackstage 4.mp4",
+      "detector": "sus",
+      "person_size": 0.05,
+      "zones": {
+        "fata": {
+          "name": "Fața scenei",
+          "m2": 300,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.5
+            ],
+            [
+              0,
+              0.5
+            ]
+          ]
+        },
+        "spate": {
+          "name": "Spatele mulțimii",
+          "m2": 400,
+          "polygon": [
+            [
+              0,
+              0.5
+            ],
+            [
+              1,
+              0.5
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -15,3 +15,4 @@ web/data/live_frame.jpg
 web/data/*.tmp.jpg
 python/video/sursa.txt
 web/data/server-check.txt
+web/data/cam_*.jpg
