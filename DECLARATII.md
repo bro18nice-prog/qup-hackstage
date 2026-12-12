@@ -44,7 +44,7 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 ## Seturi de date
 
 - Simularea folosește date generate (fictive). Nu se folosesc date personale reale.
-- Video pentru demo-ul de detecție (`python/cameras.json`, 3 clipuri): **de completat de echipă înainte de predare** — sursa și licența fiecărui clip. Dacă un clip e filmat de noi, în el apar doar membrii echipei sau oameni care și-au dat acordul (Art. 10.2). Clipurile nu sunt în repo.
+- Video pentru demo-ul de detecție (`python/cameras.json`, 3 clipuri cu mulțimi): de pe **Pexels** (pexels.com), sub licența Pexels (folosire gratuită, fără atribuire obligatorie). Nu sunt filmați participanți la eveniment. Clipurile nu sunt în repo.
 - Artiștii și piesele din demo sunt fictive.
 
 ## Cod scris înainte de eveniment
