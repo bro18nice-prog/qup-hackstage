@@ -172,3 +172,48 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 }
 @media (pointer: coarse) { .delfi button, .delfi select { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .delfi * { transition: none !important; } .delfi .sk { animation: sk-in .01s linear .1s forwards; } }
+
+/* Echilibrul zonelor: bare pe grupuri, zona plină în galben/roșu, cea goală în verde cu „loc liber”,
+   iar între ele fluxul propus (punctele curg spre zona goală). Rozul rămâne doar pe „Echilibrează”. */
+.delfi .zg { display: grid; gap: 12px; }
+.delfi .zg + .zg { padding-top: 16px; border-top: 1px solid var(--n-line); }
+.delfi .zg h3 { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--n-dim); }
+.delfi .hb .fill.liber { background: var(--n-good); opacity: .75; }
+.delfi .liberTag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; font-size: 14px; line-height: 22px; background: var(--n-good-bg); color: var(--n-good-ink, #86efac); }
+#flux { display: grid; gap: 12px; margin-bottom: 16px; }
+#flux:empty { display: none; }
+.delfi .fx-empty { margin: 0; font-size: 15px; line-height: 1.45; color: var(--n-dim); }
+.delfi .flux { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: var(--n-card-2); border: 1px solid var(--n-line-2); }
+.delfi .flux.propus { border-color: rgba(255, 79, 163, .45); }
+.delfi .flux.activ { border-color: rgba(74, 222, 128, .35); --mx-glow: 74, 222, 128; }
+.delfi .fx-row, .delfi .pflux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
+.delfi .fx-z { display: grid; gap: 4px; min-width: 0; }
+.delfi .fx-z .fx-n { font-size: 15px; color: var(--n-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.delfi .fx-z b { font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1.05; }
+.delfi .fx-s { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 0 8px; border-radius: 999px; font-size: 14px; line-height: 24px; }
+.delfi .fx-s .mk { width: 10px; height: 10px; }
+.delfi .fx-s.crit { background: var(--n-bad-bg); color: var(--n-bad-ink, #fca5a5); }
+.delfi .fx-s.warn { background: var(--n-warn-bg); color: var(--n-warn-ink, #fcd34d); }
+.delfi .fx-s.liber { background: var(--n-good-bg); color: var(--n-good-ink, #86efac); }
+.delfi .fx-z:last-child { justify-items: end; text-align: right; }
+.delfi .fx-arr { position: relative; display: flex; align-items: center; height: 32px; color: var(--n-ink); }
+.delfi .fx-line { position: relative; flex: 1; height: 2px; background: var(--n-line-2); overflow: hidden; border-radius: 2px; }
+/* Fiecare punct e o bandă cât linia, cu punctul la stânga; se mișcă doar din transform (fără reflow). */
+.delfi .fx-line i { position: absolute; top: -2px; left: 0; width: 100%; height: 6px; background: radial-gradient(circle 3px at 3px 50%, var(--n-ink) 96%, transparent 100%); opacity: 0; animation: fx-curge 1.8s linear infinite; will-change: transform; }
+.delfi .fx-line i:nth-child(2) { animation-delay: .6s; } .delfi .fx-line i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes fx-curge { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: .9; } 100% { transform: translateX(calc(100% - 6px)); opacity: 0; } }
+.delfi .fx-head { font-size: 22px; line-height: 1; margin-left: 2px; }
+.delfi .fx-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 15px; color: var(--n-dim); }
+.delfi .fx-info .go { min-height: 44px; padding: 8px 24px; }
+.delfi .pflux { padding: 12px; border-radius: 16px; background: var(--n-card); }
+.delfi .pflux .fx-z b { font-size: 26px; }
+.delfi .parghii { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; line-height: 1.4; color: var(--n-dim); }
+.delfi .pcard.zone { border-color: rgba(251, 191, 36, .3); --mx-glow: 251, 191, 36; }
+.delfi .pcard.zone .badge { background: var(--n-warn-bg); color: var(--n-warn-ink, #fcd34d); box-shadow: none; }
+@media (max-width: 640px) {
+  .delfi .fx-row, .delfi .pflux { grid-template-columns: minmax(0, 1fr) minmax(40px, .6fr) minmax(0, 1fr); }
+  .delfi .fx-z b { font-size: 26px; }
+  .delfi .fx-z .fx-n { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+  .delfi .fx-info .go { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .delfi .fx-line i { animation: none; opacity: .9; } .delfi .fx-line i:nth-child(2) { transform: translateX(40%); } .delfi .fx-line i:nth-child(3) { display: none; } }

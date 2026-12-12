@@ -25,6 +25,18 @@
     .qr.closed { color: var(--e-dim); }
     .msg { border-radius: 16px; padding: clamp(12px, 1.6vw, 22px); font-size: clamp(20px, 2.4vw, 40px); font-weight: 700; border: 2px solid var(--e-acc); }
     .msg.alert { border-color: var(--e-bad); }
+    /* Săgeata de echilibrare: mare, citită de departe; procentele se mișcă pe măsură ce lumea pleacă. */
+    .msg.dir { animation: zs-in .45s var(--mx-ease, ease) both; }
+    @keyframes zs-in { from { opacity: 0; transform: translateY(10px); } }
+    .msg.dir { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(14px, 2vw, 32px); }
+    .msg.dir .ar { font-family: var(--e-cond); font-weight: 800; font-size: clamp(72px, 11vw, 200px); line-height: .8; color: var(--n-acc, #ff4fa3); animation: zs-arr 1.6s var(--mx-ease, ease) infinite; }
+    @keyframes zs-arr { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(10px); } }
+    .msg.dir .dtx { display: grid; gap: 10px; min-width: 0; }
+    .msg.dir .dtx > b { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(30px, 4.4vw, 80px); line-height: .95; overflow-wrap: anywhere; }
+    .msg.dir .cmp { display: flex; flex-wrap: wrap; gap: 8px clamp(16px, 2.4vw, 40px); font-size: clamp(17px, 1.8vw, 30px); font-weight: 600; color: var(--n-dim, #a1a1aa); }
+    .msg.dir .cmp b { color: var(--n-ink, #fafafa); font-variant-numeric: tabular-nums; }
+    .msg.dir .cmp b.n-cifra { color: var(--n-acc, #ff4fa3); }
+    @media (prefers-reduced-motion: reduce) { .msg.dir, .msg.dir .ar { animation: none; } }
     .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--e-dim); font-size: clamp(14px, 1.3vw, 20px); }
     .pick { display: flex; gap: 8px; flex-wrap: wrap; }
     .pick a { color: var(--e-ink); border: 1px solid var(--e-line); border-radius: 10px; padding: 10px 14px; text-decoration: none; }
@@ -118,9 +130,11 @@
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const KIND = { bar: 'Bar central', food: 'Food court', st: 'Tarabe' };
     const z = new URLSearchParams(location.search).get('z') || 'toate';
-    $('title').textContent = z === 'toate' ? 'Cozi acum' : `${KIND[z] || ZONES[z]?.n || z} · cozi acum`;
+    // Scenele n-au cozi: ecranul lor arată doar mesajele (săgeata de echilibrare, alertele).
+    const STAGE = ZONES[z]?.kind === 'stage';
+    $('title').textContent = z === 'toate' ? 'Cozi acum' : STAGE ? ZONES[z].n : `${KIND[z] || ZONES[z]?.n || z} · cozi acum`;
     document.title = $('title').textContent + ' · QUP';
-    $('pick').innerHTML = ['toate', 'bar', 'food', 'st'].map((k) => `<a href="?z=${k}"${k === z ? ' aria-current="page"' : ''}>${k === 'toate' ? 'Toate' : KIND[k]}</a>`).join('');
+    $('pick').innerHTML = ['toate', 'bar', 'food', 'st', 'main', 's2'].map((k) => `<a href="?z=${k}"${k === z ? ' aria-current="page"' : ''}>${k === 'toate' ? 'Toate' : KIND[k] || ZONES[k].n}</a>`).join('');
 
     let snap = null, html = '';
     try { new BroadcastChannel('qup-cozi').onmessage = (e) => { snap = e.data; draw(); }; } catch { }
@@ -135,28 +149,47 @@
     }
 
     const wt = (w) => w < 1 ? 'fără coadă' : `~${w} min`;
+    // Echilibrarea aprobată: săgeata mare spre zona cu loc liber și cele două procente, de acum.
+    const pcts = new Map(); let msgShape = '';
+    const pctOf = (k) => snap.zone?.[k]?.pct;
+    function dirMsg(e) {
+      const to = ZONES[e.spre]?.n || e.spre, here = ZONES[e.zona]?.n || e.zona;
+      const [, rest = e.text] = e.text.match(/^\S+\s+(.*)$/) || [];
+      const a = pctOf(e.zona), b = pctOf(e.spre);
+      return `<div class="msg dir stral stral-acc"><span class="ar" aria-hidden="true">${esc(e.sageata || '→')}</span><div class="dtx"><b>${esc(rest)}</b>${a != null && b != null ? `<span class="cmp"><span>${esc(here)} <b class="num" data-pz="${esc(e.zona)}" data-v="${a}">${a}%</b></span><span>${esc(to)} <b class="num n-cifra" data-pz="${esc(e.spre)}" data-v="${b}">${b}%</b></span></span>` : ''}</div></div>`;
+    }
     const walk = (m) => Math.max(1, Math.round(m / 70)); // ~70 m pe minut prin mulțime
     function draw() {
       if (!snap) { $('state').textContent = 'Aștept datele de la panou…'; return; }
       const age = Math.round((Date.now() - snap.t) / 1000);
       $('state').textContent = age > 15 ? `Datele nu s-au mai actualizat de ${age} s. Cifrele pot fi vechi.` : `Actualizat acum · ${snap.sursa}`;
       $('ora').textContent = snap.ora;
-      const list = snap.pos.filter((p) => z === 'toate' || p.zone === z);
+      const list = STAGE ? [] : snap.pos.filter((p) => z === 'toate' || p.zone === z);
       const open = list.filter((p) => p.open).sort((a, b) => (a.wait + a.m / 70) - (b.wait + b.m / 70));
       const best = open[0];
       const msgs = (snap.ecrane || []).filter((e) => z === 'toate' || e.zona === z);
       const h = [
-        msgs.map((e) => `<div class="msg stral${/plin|culoar/i.test(e.text) ? ' alert' : ''}">${esc(e.text)}</div>`).join(''),
+        msgs.map((e) => e.spre ? dirMsg(e) : `<div class="msg stral${/plin|culoar/i.test(e.text) ? ' alert' : ''}">${esc(e.text)}</div>`).join('')
+          || (STAGE ? `<div class="msg">Loc destul aici. Dacă zona se umple, ecranul arată săgeata spre cel mai apropiat loc liber.</div>` : ''),
         best ? `<span class="l">Cel mai repede ajungi la</span><span class="v">${esc(best.n)} · <span class="n-cifra">${wt(best.wait)}</span></span><span class="dim" style="font-size:clamp(16px,1.6vw,26px)">${best.m} m · ~${walk(best.m)} min de mers</span>` : '',
         list.sort((a, b) => a.m - b.m).map((p) => !p.open
           ? `<div class="qr closed"><span>${esc(p.n)}</span><span>închis</span><span></span></div>`
           : `<div class="qr stral${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num" data-n="${esc(p.n)}" data-w="${p.wait}">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join(''),
       ];
-      const key = h.join('|');
+      // Procentele zonelor trec lin de la valoarea veche la cea nouă: se vede cum se golește zona plină.
+      // Mesajele se redesenează doar când se schimbă ele, nu la fiecare procent.
+      const shape = h[0].replace(/ data-v="[^"]*">[^<]*</g, '><');
+      if (shape !== msgShape) { msgShape = shape; $('msgs').innerHTML = h[0]; }
+      $('msgs').querySelectorAll('[data-pz]').forEach((el) => {
+        const k = el.dataset.pz, v = +(h[0].match(new RegExp(`data-pz="${k}" data-v="(\\d+)"`)) || [])[1];
+        const old = pcts.get(k); pcts.set(k, v);
+        if (old == null) { el.textContent = v + '%'; return; }
+        if (old !== v) { seteaza(el, old, { dinZero: false, dupa: '%' }); seteaza(el, v, { dupa: '%' }); }
+      });
+      const key = h.slice(1).join('|') + (STAGE ? 'S' : '');
       if (key === html) return;
       html = key;
-      $('msgs').innerHTML = h[0];
-      $('best').hidden = !best; $('best').innerHTML = h[1];
+      $('best').hidden = !best || STAGE; $('best').innerHTML = h[1];
       $('rows').innerHTML = h[2];
       // Minutele trec lin de la valoarea veche la cea nouă (doar când rămân „~N min” de ambele părți).
       $('rows').querySelectorAll('.w[data-n]').forEach((el) => {

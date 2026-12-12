@@ -22,6 +22,17 @@
     .ap-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .ap-ora { font-weight: 600; font-size: 28px; letter-spacing: -.04em; color: var(--n-ink); }
     .card { display: grid; gap: 12px; }
+    /* Echilibrarea zonelor: de unde, unde, cât de pline sunt, cu „loc liber” scris, nu doar verde. */
+    .pcard.zone .meta:first-child .badge:first-child { background: var(--n-warn-bg); color: var(--n-warn-ink, #fcd34d); box-shadow: none; }
+    .flux { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 12px; border-radius: 16px; background: var(--n-card, #18181b); }
+    .flux .fz { display: grid; gap: 2px; min-width: 0; font-size: 15px; color: var(--n-dim, #a1a1aa); }
+    .flux .fz > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flux .fz.to { justify-items: end; text-align: right; }
+    .flux .fz b { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .flux .fz em { font-style: normal; font-size: 14px; padding: 0 8px; border-radius: 999px; background: var(--n-good-bg); color: var(--n-good-ink, #86efac); }
+    .flux .far { font-size: 28px; color: var(--n-ink, #fafafa); }
+    .badTxt { color: var(--n-bad, #f87171); } .warnTxt { color: var(--n-warn, #fbbf24); } .goodTxt { color: var(--n-good, #4ade80); }
+    .parghii { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; line-height: 1.4; color: var(--n-dim, #a1a1aa); }
     .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--text-2); }
     .meta span { overflow-wrap: anywhere; }
     .pcard .ce { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -168,7 +179,10 @@
       const waitN = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]).length;
       $('score').innerHTML = (waitN > 1 ? `<b>${waitN} propuneri așteaptă</b> · ` : '') + (snap.score?.verificate ? `Agentul a nimerit <b class="acc">${snap.score.nimerite} din ${snap.score.verificate}</b> predicții · SIMULAT` : 'Predicțiile agentului se verifică la 10 minute după aprobare.');
       // Cele mai vechi primele: una nouă apare dedesubt și nu mută cardul de sub deget.
-      const pend = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]).reverse();
+      // Siguranța întâi, apoi echilibrarea zonelor, apoi banii; în fiecare grup, cea mai veche sus.
+      const RANG = { alerta_zona: 0, echilibreaza: 1 };
+      const pend = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]).reverse()
+        .sort((x, y) => (RANG[x.tip] ?? 2) - (RANG[y.tip] ?? 2));
       const t = Date.now();
       const fresh = (id) => t - (seen[id] ??= t) < FRESH;
       conflicts();
@@ -177,14 +191,16 @@
         : ack.decizie === 'aprob'
         ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ai aprobat: ${esc(ack.ce)}. Panoul o execută acum.</span>`
         : `<span>Ai refuzat${ack.motiv ? ` (${esc(ack.motiv)})` : ''}: ${esc(ack.ce)}.</span>`}</div>` : '';
-      const h = ackHtml + (pend.length ? pend.map((p) => `<article class="pcard card ${p.bani ? '' : 'safe'}${fresh(p.id) ? ' in' : ''}" ${fresh(p.id) ? `style="animation-delay:-${t - seen[p.id]}ms"` : ''}>
-          <div class="meta"><span class="badge">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">SIMULAT</span></div>
+      const h = ackHtml + (pend.length ? pend.map((p) => `<article class="pcard card ${p.bani ? '' : p.tip === 'echilibreaza' ? 'zone' : 'safe'}${fresh(p.id) ? ' in' : ''}" ${fresh(p.id) ? `style="animation-delay:-${t - seen[p.id]}ms"` : ''}>
+          <div class="meta"><span class="badge">${p.bani ? 'BANI' : p.tip === 'echilibreaza' ? 'ZONE' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">SIMULAT</span></div>
           <div class="ce">${esc(p.ce)}</div>
           ${p.deCe ? `<div class="small" style="font-size:15px">${esc(p.deCe)}</div>` : ''}
+          ${p.flux ? `<div class="flux" aria-label="Fluxul propus"><span class="fz"><span>${esc(p.flux.fromN)}</span><b class="${p.flux.fromPct >= 100 ? 'badTxt' : 'warnTxt'}">${p.flux.fromPct}%</b></span><span class="far" aria-hidden="true">${esc(p.flux.sageata || '→')}</span><span class="fz to"><span>${esc(p.flux.toN)}</span><b class="goodTxt">${p.flux.toPct}%</b><em>loc liber</em></span></div>
+          <ul class="parghii">${(p.parghii || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           ${p.lei || p.risc || p.predictie ? `<div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : p.risc ? `<span>${esc(p.risc)}</span>` : ''}${p.predictie ? `<span>Predicție: ${esc(p.predictie)}</span>` : ''}</div>` : ''}
           ${refusing === p.id
             ? `<div class="reasons"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel>Înapoi</button></div>`
-            : `<div class="big"><button class="go" data-ok="${p.id}">Aprob</button><button data-no="${p.id}">Refuz…</button></div>`}
+            : `<div class="big"><button class="go n-btn raza" data-ok="${p.id}">${p.tip === 'echilibreaza' ? 'Echilibrează' : 'Aprob'}</button><button data-no="${p.id}">Refuz…</button></div>`}
         </article>`).join('')
         : '<div class="ok done">Nimic de aprobat acum.<br>Te anunțăm aici când agentul propune ceva.</div>');
       // Cât un card intră, îl redesenăm o dată, la final, ca să nu rămână clasa de intrare.
