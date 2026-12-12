@@ -227,7 +227,7 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
    ca bara și „Pornește ceva aici” să rămână copiii direcți ai grupului, ca înainte. */
 .delfi .zrows, .delfi .zrow, .delfi .zbar, .delfi .zact { display: contents; }
 /* Fluxul nou intră ca propunerea: urcă 8 px și se aprinde. */
-.delfi .flux.fx-in { animation: pc-in .36s var(--out, cubic-bezier(.23, 1, .32, 1)) calc(var(--k, 0) * 60ms) both; }
+.delfi .flux.fx-in { animation: pc-in .36s var(--out, cubic-bezier(.23, 1, .32, 1)) var(--k, 0ms) both; }
 @media (prefers-reduced-motion: reduce) { .delfi .flux.fx-in { animation: none; } }
 
 /* Date extreme (?stres=1): un nume de artist lipit nu mai iese din card, eticheta de stare

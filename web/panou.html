@@ -129,10 +129,10 @@
     body.delfi .pcard select { min-width: 0; width: 100%; padding: 8px 16px !important; }
     /* Propunerea care apare: urcă 8px și se aprinde (360 ms). Decizia: cardul se face verde sau gri,
        stă 1,8 s ca să se vadă de la proiector, apoi se stinge și trece în jurnal. */
-    body.delfi .pcard.in { animation: pc-in .36s var(--out) calc(var(--k, 0) * 60ms) both; }
+    body.delfi .pcard.in { animation: pc-in .36s var(--out) var(--k, 0ms) both; }
     @keyframes pc-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
     body.delfi .pcard.out { animation: pc-out 2.4s linear both; }
-    @keyframes pc-out { 0%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.97); } }
+    @keyframes pc-out { 0%, 87.5% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.97); } }
     body.delfi .pcard.aprobat { border-color: rgba(74, 222, 128, .35); background: linear-gradient(180deg, var(--n-good-bg), var(--n-card-2) 70%); }
     body.delfi .pcard.refuzat { background: var(--n-card); }
     body.delfi .verdict { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; padding: 8px 16px; border-radius: 999px; font-size: var(--t-sec); font-weight: 600; background: var(--n-card); color: var(--ink-2); }
@@ -226,7 +226,7 @@
     @media (prefers-reduced-motion: reduce) {
       body.delfi .badge.real::before { animation: none; }
       body.delfi .pcard.in, body.delfi .verline { animation: none; }
-      @keyframes pc-out { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes pc-out { 0%, 87.5% { opacity: 1; } 100% { opacity: 0; } }
     }
   </style>
 </head>
@@ -389,12 +389,15 @@
     // secunde, deci un clic început pe „Aprob” nu se pierde, iar motivul ales rămâne ales.
     // items: [{ k, html, v?, parts? }]; v = varianta cardului: alta (ex. „așteaptă” → „decis”) îl înlocuiește pe loc.
     // opt.enter: clasa pusă cardurilor noi (nu celor înlocuite); opt.flip: restul cardurilor alunecă lin în locul celor plecate.
+    // Decalajul cardurilor care intră deodată (ex. după „Sari la 23:00”): pași tot mai mici, plafonat la 180 ms.
+    const STAGGER = [0, 60, 110, 150, 180];
     const REDUS = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     function keyed(box, items, emptyHtml = '', opt = {}) {
       const old = new Map([...box.children].filter((x) => x.dataset.key != null).map((x) => [x.dataset.key, x]));
       if (!items.length) {
         // starea goală se scrie o dată și rămâne (cu butoanele ei) cât nu se schimbă textul
         if (box.dataset.golHtml !== emptyHtml) { box.innerHTML = emptyHtml; box.dataset.golHtml = emptyHtml; }
+        box.dataset.gata = '1'; // de acum, un card nou intră animat
         return;
       }
       // primul card: pleacă starea goală, scheletul sau orice text rămas
@@ -412,7 +415,7 @@
           const tpl = document.createElement('template'); tpl.innerHTML = it.html.trim();
           const nu = tpl.content.firstElementChild; nu.dataset.key = k; nu.dataset.var = v;
           if (el) { if (el.contains(document.activeElement)) opt.onReplace?.(el, nu); el.replaceWith(nu); }
-          else if (opt.enter && box.dataset.gata) { nu.classList.add(opt.enter); nu.style.setProperty('--k', n++); const gata = () => { nu.classList.remove(opt.enter); nu.style.removeProperty('--k'); }; nu.addEventListener('animationend', gata, { once: true }); setTimeout(gata, 400 + n * 60); }
+          else if (opt.enter && box.dataset.gata) { nu.classList.add(opt.enter); const d = STAGGER[Math.min(n++, STAGGER.length - 1)]; nu.style.setProperty('--k', d + 'ms'); const gata = () => { nu.classList.remove(opt.enter); nu.style.removeProperty('--k'); }; nu.addEventListener('animationend', gata, { once: true }); setTimeout(gata, 400 + d); }
           // părțile pornesc cu forma de acum, ca la secunda următoare să se schimbe doar cifrele
           for (const [sel, h] of Object.entries(it.parts || {})) { const p = nu.querySelector(sel); if (p) { shapes.set(p, shapeOf(h)); built.add(p); } }
           el = nu;
