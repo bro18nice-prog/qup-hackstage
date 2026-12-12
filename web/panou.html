@@ -249,6 +249,13 @@
       </div>
     </header>
 
+    <div class="layout">
+    <aside class="lat stral mx-apare" aria-label="Cifrele festivalului, pe scurt">
+      <div class="lat-h"><b>Festivalul azi</b><span>față de ieri, la aceeași oră</span></div>
+      <ul id="lat"><li><span class="sk" style="height:60px"></span></li><li><span class="sk" style="height:60px"></span></li><li><span class="sk" style="height:60px"></span></li></ul>
+      <p class="foot">Oamenii, cozile, încasările și deciziile vin din simularea panoului (seed 42). „Ieri”, cazurile medicale și apa sunt simulate, cu seed fix.</p>
+    </aside>
+    <div class="col">
     <section id="t-acum" role="tabpanel">
       <div class="grid4" id="tiles" aria-busy="true"><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div><div class="tile"><span class="sk" style="height:29px;width:70%"></span><span class="sk" style="height:52px;width:55%"></span><span class="sk" style="height:20px;width:40%"></span></div></div>
       <div class="ad-card stral-acc mx-apare" id="agentBox">
@@ -265,6 +272,25 @@
           <div class="ad-card stral mx-apare"><div class="head"><h2>Cele mai lungi cozi</h2><span class="badge">SIMULAT</span></div><div class="bars" id="queues"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div></div>
           <div class="ad-card stral mx-apare"><div class="head"><h2>Energia sălii</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
         </div>
+      </div>
+      <div class="ad-card stral mx-apare">
+        <div class="head"><h2>Istoricul deciziilor din seara asta</h2><span class="aside-t" id="istSum"></span></div>
+        <div id="ist"></div>
+        <p class="note">Propus → aprobat sau refuzat → efect măsurat. Fiecare propunere aprobată se verifică singură la 10 minute.</p>
+      </div>
+      <div class="ad-card stral mx-apare">
+        <div class="head"><h2>Bani pe zone, pe ore</h2><span class="badge">SIMULAT</span></div>
+        <p class="note" id="baniTot"></p>
+        <div class="bg-money" id="bani"></div>
+        <p class="note">Aceeași scară pentru toate zonele. Ora în curs e mai deschisă; ora 00:00 e după miezul nopții. Bar, food court și tarabe vin din vânzările simulate de la case; sponsorii sunt tarife de activare inventate.</p>
+      </div>
+      <div class="grid2 bg-2">
+        <div class="ad-card stral mx-apare"><div class="head"><h2>Siguranță</h2><span class="badge">SIMULAT</span></div><div class="stack bg-stack" id="sig"></div></div>
+        <div class="ad-card stral mx-apare"><div class="head"><h2>Vremea, BP 2026 (date reale)</h2><span id="vremeB"></span></div><div class="stack bg-stack" id="vreme"></div></div>
+      </div>
+      <div class="grid2 bg-2">
+        <div class="ad-card stral mx-apare"><div class="head"><h2>Transport și parcări</h2><span class="badge">SIMULAT</span></div><div class="stack bg-stack" id="trans"></div></div>
+        <div class="ad-card stral mx-apare"><div class="head"><h2>Sponsori: cât i-au văzut oamenii</h2><span class="badge">SIMULAT</span></div><div id="spons"></div><p class="note">Minute pe ecrane: cât a rulat reclama lor pe ecranele zonelor. Oameni trecuți prin zonă: din camere, presupunând ~8 minute petrecute de fiecare om.</p></div>
       </div>
     </section>
 
@@ -305,6 +331,8 @@
         <div class="ad-card stral mx-apare" aria-live="polite" id="ans"><p class="answer" style="color:var(--text-2)">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
       </div>
     </section>
+    </div>
+    </div>
   </main>
 
   <script type="module">
@@ -318,6 +346,7 @@
     import { currentAct, toMinute } from './js/schedule.js';
     import { clock } from './js/metrics.js';
     import { porneste, seteaza, scrie } from './js/miscare.js';
+    import { createBogat } from './js/panou/bogat.js';
 
     const $ = (id) => document.getElementById(id);
     const QS = new URLSearchParams(location.search);
@@ -427,7 +456,7 @@
         if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' });
       }
     }
-    const VII = ['tiles', 'alerts', 'flux', 'zones', 'queues', 'eline', 'posT', 'artT'];
+    const VII = ['tiles', 'alerts', 'flux', 'zones', 'queues', 'eline', 'posT', 'artT', 'ist', 'bani', 'sig', 'trans', 'spons'];
     // Intrarea pe o filă (sau „Reia”): cardurile apar pe rând și cifrele urcă din nou de la 0.
     function intra(panel, carduri = true) {
       if (carduri) panel.querySelectorAll('.mx-apare').forEach((x) => x.classList.remove('vazut'));
@@ -439,6 +468,9 @@
     const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
     const tile = ([l, v, real, say]) => `<div class="tile stral mx-apare"><div class="l">${l}${badge(real)}</div><div class="v num" role="img" aria-label="${esc(say ?? plain(v))}">${v}</div></div>`;
 
+    // Bara din stânga și secțiunile de sub agent (js/panou/bogat.js); vremea se încarcă o dată, fără să blocheze panoul.
+    const bogat = createBogat({ N, esc, fmt, patch, swap, badge });
+    bogat.incarcaVremea().then(() => render());
     let f = createFestival({ seed: 42 });
     let speed = 1, acc = 0, tab = 'acum';
     let agent = createAgent(() => f), agentMin = -1;
@@ -677,6 +709,12 @@
       patch($('queues'), top.map((p) => { const cls = p.wait > 20 ? 'crit' : p.wait > 10 ? 'warn' : ''; return `<div class="hb" title="${esc(p.n)}: ${p.queue} oameni la coadă, ${p.staff} la casă"><span>${esc(p.n)}</span><div class="track"><div class="fill mx-bara ${cls}" style="width:${p.wait / max * 100}%"></div><div class="mark" style="left:${10 / max * 100}%"></div></div><span class="r num" role="img" aria-label="${fmt(p.wait)} min${cls ? (cls === 'crit' ? ', urgent' : ', atenție') : ''}"><b class="${cls === 'crit' ? 'badTxt' : cls ? 'warnTxt' : ''}">${N(p.wait)}</b> min${mark(cls)}</span></div>`; }).join('') || empty('Nicio casă deschisă', 'Cozile apar aici când se deschid barurile și tarabele.'));
 
       renderEnergyLine();
+      bogat.istoric($('ist'), $('istSum'), f, agent);
+      bogat.bani($('bani'), $('baniTot'), f);
+      bogat.siguranta($('sig'), f, agent);
+      bogat.transport($('trans'), f);
+      bogat.sponsori($('spons'), f);
+      bogat.vremeCard($('vreme'), $('vremeB'));
     }
 
     function renderEnergyLine() {
@@ -853,6 +891,9 @@
         keyed($('zones'), [], empty('Camerele n-au numărat încă', 'Oamenii pe zone apar după primul minut.'));
         patch($('queues'), empty('Nicio coadă încă', 'Casele se deschid odată cu porțile.'));
         renderEnergyLine();
+        bogat.istoric($('ist'), $('istSum'), f, agent);
+        for (const id of ['bani', 'sig', 'trans', 'spons']) patch($(id), empty('Încă nimic de arătat', first));
+        bogat.vremeCard($('vreme'), $('vremeB'));
       }
       if (tab === 'tarabe') {
         $('posWrap').hidden = true; $('posEmpty').hidden = false;
@@ -868,6 +909,7 @@
 
     function render() {
       jumpState();
+      bogat.lat($('lat'), f, agent, energyLive() ? energy[energy.length - 1].v : null);
       const now = f.now();
       if (!now) { renderBefore(); return; }
       // Butonul de demo spune unde a ajuns scenariul.
