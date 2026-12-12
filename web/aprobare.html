@@ -102,7 +102,7 @@
 </head>
 <body class="delfi noapte" data-public>
   <main class="ap">
-    <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num" id="ora" aria-label="Ora la festival"></span></header>
+    <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num"><span class="sr">Ora la festival: </span><span id="ora"></span></span></header>
     <p class="small" id="score" style="font-size:14px">Predicțiile agentului se verifică la 10 minute după aprobare.</p>
     <p class="net" id="net" role="alert" hidden></p>
     <div id="ack" role="status" aria-live="polite"></div>
@@ -241,7 +241,7 @@
             const tpl = document.createElement('template'); tpl.innerHTML = cardHtml(p, v).trim();
             const nu = tpl.content.firstElementChild; nu.dataset.key = p.id; nu.dataset.v = v;
             // Intră animat doar un card nou venit după prima desenare (nu cele de la deschidere, nu „Refuz…”).
-            if (!el && box.dataset.prim === '1') { seen[p.id] ??= t; nu.classList.add('in'); nu.addEventListener('animationend', () => nu.classList.remove('in'), { once: true }); }
+            if (!el && box.dataset.prim === '1') { seen[p.id] ??= t; nu.classList.add('in'); const gata = () => nu.classList.remove('in'); nu.addEventListener('animationend', gata, { once: true }); setTimeout(gata, 420); }
             else seen[p.id] ??= t - FRESH;
             if (el) el.replaceWith(nu);
             el = nu;

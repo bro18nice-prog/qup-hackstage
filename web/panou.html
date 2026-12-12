@@ -145,7 +145,7 @@
 
     /* Bare orizontale (zone, cozi, răspunsuri) */
     body.delfi .bars { display: grid; gap: 16px; }
-    body.delfi .hb { display: grid; grid-template-columns: 168px minmax(0, 1fr) 132px; gap: 16px; align-items: center; font-size: var(--t-sec); }
+    body.delfi .hb { display: grid; grid-template-columns: 168px minmax(0, 1fr) 156px; gap: 16px; align-items: center; font-size: var(--t-sec); }
     body.delfi .hb > span:first-child { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     body.delfi .hb .track { position: relative; height: 12px; background: var(--card-2); border-radius: 999px; }
     body.delfi .hb .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
@@ -408,7 +408,7 @@
           const tpl = document.createElement('template'); tpl.innerHTML = it.html.trim();
           const nu = tpl.content.firstElementChild; nu.dataset.key = k; nu.dataset.var = v;
           if (el) { if (el.contains(document.activeElement)) opt.onReplace?.(el, nu); el.replaceWith(nu); }
-          else if (opt.enter && box.dataset.gata) { nu.classList.add(opt.enter); nu.style.setProperty('--k', n++); nu.addEventListener('animationend', () => { nu.classList.remove(opt.enter); nu.style.removeProperty('--k'); }, { once: true }); }
+          else if (opt.enter && box.dataset.gata) { nu.classList.add(opt.enter); nu.style.setProperty('--k', n++); const gata = () => { nu.classList.remove(opt.enter); nu.style.removeProperty('--k'); }; nu.addEventListener('animationend', gata, { once: true }); setTimeout(gata, 400 + n * 60); }
           // părțile pornesc cu forma de acum, ca la secunda următoare să se schimbe doar cifrele
           for (const [sel, h] of Object.entries(it.parts || {})) { const p = nu.querySelector(sel); if (p) { shapes.set(p, shapeOf(h)); built.add(p); } }
           el = nu;
