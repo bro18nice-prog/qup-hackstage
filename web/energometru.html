@@ -22,15 +22,15 @@
     .brand { display: flex; align-items: baseline; gap: 10px; }
     .brand .cond { font-size: 32px; }
     .brand span:last-child { font-size: 15px; }
-    .tag { font-size: 13px; padding: 4px 10px; }
+    .tag { font-size: 14px; padding: 4px 10px; }
     .ad-card { padding: 20px; gap: 16px; }
     .ad-card h2 { display: flex; align-items: center; gap: 10px; font-size: 14px; letter-spacing: .06em; color: #c4c4bc; }
-    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 13px; letter-spacing: 0; font-weight: 800; }
+    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 14px; letter-spacing: 0; font-weight: 800; }
     .ad-card p.dim { font-size: 14px; line-height: 1.5; max-width: 80ch; }
 
     .ctrl { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
     .field { display: grid; gap: 6px; margin-left: auto; }
-    .field label { font-size: 13px; color: var(--e-dim); }
+    .field label { font-size: 14px; color: var(--e-dim); }
     #zona { width: 140px; min-height: 46px; font: inherit; color: var(--e-ink); background: #141412; border: 1px solid #3a3a35; border-radius: 10px; padding: 10px 12px; }
     #zona:hover { border-color: #55554e; }
     #zona:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 1px; }
@@ -52,7 +52,7 @@
     .meter { height: 48px; }
     .meter.sm { height: 12px; background: #141412; }
     .meter.sm > div { background: #b5ffb5; }
-    .pix-cap { font-size: 12px; line-height: 1.45; margin-top: 8px; max-width: 256px; }
+    .pix-cap { font-size: 14px; line-height: 1.45; margin-top: 8px; max-width: 256px; }
 
     #duelMsg { font-size: 16px; font-weight: 600; color: var(--e-ink); }
     .duel div { background: #090908; }
@@ -65,6 +65,9 @@
 
     @media (max-width: 1000px) { .energy { grid-template-columns: auto minmax(0, 1fr); } .energy > :last-child { grid-column: 1 / -1; } }
     @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } .meter > div { transition: none; } }
+    /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
+    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .lights-hint { font-size: 15px; }
   </style>
 </head>
 <body>

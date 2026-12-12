@@ -22,7 +22,7 @@
     .reasons { display: grid; gap: 8px; }
     .reasons button { min-height: 48px; text-align: left; padding-inline: 20px; }
     .done { padding: 24px 16px; text-align: center; }
-    .log { font-size: 13px; color: var(--text-2); display: grid; gap: 4px; padding-left: 20px; margin: 8px 0 0; }
+    .log { font-size: 14px; color: var(--text-2); display: grid; gap: 4px; padding-left: 20px; margin: 8px 0 0; }
 
     /* Finisaj pentru telefon: doar aspect, peste css/panou-delfi.css. */
     html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
@@ -39,7 +39,7 @@
     .pcard .meta:first-child { font-variant-numeric: tabular-nums; }
     .pcard .ce { font-size: clamp(20px, 6.2vw, 24px); line-height: 1.2; text-wrap: balance; }
     .pcard .ce + .small { line-height: 1.45; text-wrap: pretty; }
-    .pcard > .meta ~ .meta { gap: 4px 12px; font-size: 13px; padding-top: 10px; border-top: 1px solid var(--e-line); font-variant-numeric: tabular-nums; }
+    .pcard > .meta ~ .meta { gap: 4px 12px; font-size: 14px; padding-top: 10px; border-top: 1px solid var(--e-line); font-variant-numeric: tabular-nums; }
     .big { margin-top: 4px; }
     .big button, .reasons button { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .reasons { margin-top: 4px; }
@@ -49,8 +49,12 @@
     .done { line-height: 1.5; }
     details { padding-inline: 4px; }
     details summary { padding-block: 12px; line-height: 20px; }
-    .ap > p.small:last-child { font-size: 13px; line-height: 1.5; padding-inline: 4px; }
+    .ap > p.small:last-child { font-size: 14px; line-height: 1.5; padding-inline: 4px; }
     @media (prefers-reduced-motion: reduce) { .delfi button:active:not(:disabled) { transform: none; } }
+    /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
+    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .delfi .ap .badge { font-size: 14px; }
+    .lights-hint { font-size: 15px; }
   </style>
 </head>
 <body class="delfi" data-public>

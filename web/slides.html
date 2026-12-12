@@ -85,6 +85,9 @@
     .s.on > :nth-child(3) { animation-delay: .12s; }
     .s.on > :nth-child(4) { animation-delay: .18s; }
     @media (prefers-reduced-motion: reduce) { .s, .s.on, .bar, .go { transition: none; } .s.on > * { animation: none !important; } }
+    /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
+    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .lights-hint { font-size: 15px; }
   </style>
 </head>
 <body>
@@ -194,6 +197,8 @@
     addEventListener('click', (e) => { if (!e.target.closest('a')) show(i + 1); });
     // Cursorul dispare după 2 s fără mișcare.
     let t; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(t); t = setTimeout(() => document.body.classList.add('idle'), 2000); });
+    // #3 scris în adresă = sari direct la slide-ul 3.
+    addEventListener('hashchange', () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
     addEventListener('resize', fit);
     fit(); show(i);
   </script>

@@ -4,91 +4,121 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panoul artistului · QUP</title>
+  <meta name="theme-color" content="#000000">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
   <style>
-    /* Finisaj doar pentru această pagină: un singur buton verde aprins = pasul următor. */
-    .ad { max-width: 1240px; padding: 20px 24px 88px; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+    /* Panoul de scenă: negru + verde BP, cu aerul Kairos (text de bază 17px, butoane de sticlă mată,
+       aproape fără linii, ease-out scurt). Un singur buton verde aprins = pasul următor. */
+    :root { --glass: rgba(255, 255, 255, .07); --glass-hi: rgba(255, 255, 255, .13);
+      --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22);
+      --ease: cubic-bezier(.23, 1, .32, 1); --ink-2: #b4b4ac; color-scheme: dark; }
+    body { font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+      background: radial-gradient(1000px 520px at 85% -10%, rgba(0, 255, 0, .06), transparent 60%) no-repeat, #000; background-attachment: fixed; }
+    ::selection { background: var(--e-acc); color: var(--e-acc-ink); }
+    * { scrollbar-width: thin; scrollbar-color: #3a3a35 transparent; }
+
+    .ad { max-width: 1280px; padding: 24px 24px 104px; gap: 20px; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 1100px) {
-      .ad { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
+      .ad { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
       .ad-top, #keyCard { grid-column: 1 / -1; }
     }
-    .ad-top { padding-bottom: 4px; }
-    .brand { display: flex; align-items: baseline; gap: 10px; }
-    .brand .cond { font-size: 32px; }
-    .brand span:last-child { font-size: 15px; }
-    .ad-top .row { gap: 16px; font-size: 14px; }
-    .ad-top a { color: var(--e-dim); text-decoration: none; border-bottom: 1px solid var(--e-line); padding: 4px 0; }
-    .ad-top a:hover { color: var(--e-ink); border-color: var(--e-dim); }
-    .ad-top a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
-    .tag { font-size: 13px; padding: 4px 10px; }
+    .ad-top { gap: 12px 24px; }
+    .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .brand .cond { font-size: 40px; }
+    .brand span:last-child { font-size: 20px; color: var(--e-ink); font-weight: 600; }
+    .ad-top .row { gap: 8px 20px; font-size: 16px; }
+    .ad-top a { color: var(--ink-2); text-decoration: none; padding: 12px 0; min-height: 44px; display: inline-flex; align-items: center;
+      background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 8px) / 0 1px; transition: color .2s var(--ease), background-size .25s var(--ease); }
+    @media (hover: hover) { .ad-top a:hover { color: var(--e-ink); background-size: 100% 1px; } }
+    .ad-top a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; border-radius: 6px; }
+    .tag { font-size: 15px; padding: 8px 16px; border: 0; box-shadow: var(--glass-edge); background: var(--glass); color: var(--ink-2); }
+    .tag.real { color: var(--e-acc); box-shadow: inset 0 0 0 1px rgba(0, 255, 0, .45); background: rgba(0, 255, 0, .06); }
 
-    .ad-card { padding: 20px; gap: 16px; }
-    .ad-card h2 { display: flex; align-items: center; gap: 10px; font-size: 14px; letter-spacing: .06em; color: #c4c4bc; }
-    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 13px; letter-spacing: 0; font-weight: 800; }
-    .step.off { background: transparent; color: var(--e-dim); border: 1px solid var(--e-line); }
-    .ad-card p.dim, .hint { font-size: 14px; line-height: 1.45; color: var(--e-dim); }
+    /* Carduri: suprafață ridicată, fără contur greu */
+    .ad-card { padding: 28px; gap: 20px; border: 0; border-radius: 28px; background: #0e0e0d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .06); min-width: 0; }
+    .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 600; letter-spacing: -.01em; text-transform: none; color: var(--e-ink); line-height: 1.25; }
+    .step { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 16px; font-weight: 800; letter-spacing: 0; }
+    .step.off { background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge); }
+    .ad-card p.dim, .hint { font-size: 16px; line-height: 1.5; color: var(--ink-2); }
 
-    /* Câmpuri: etichetă vizibilă deasupra, aceeași înălțime cu butoanele. */
-    .field { display: grid; gap: 6px; }
-    .field > label { font-size: 13px; color: var(--e-dim); }
-    select, input[type=number], input[type=password] { min-height: 46px; padding: 10px 12px; font: inherit; color: var(--e-ink); background: #141412; border: 1px solid #3a3a35; border-radius: 10px; }
-    select:hover, input:hover { border-color: #55554e; }
-    select:focus-visible, input:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 1px; }
-    #artist, #gone { min-width: 200px; }
-    #secs { width: 96px; }
-    #key { flex: 1; min-width: 260px; }
-    .row.end { align-items: flex-end; }
+    /* Câmpuri: etichetă vizibilă deasupra, aceeași înălțime cu butoanele */
+    .field { display: grid; gap: 8px; min-width: 0; }
+    .field > label { font-size: 15px; color: var(--ink-2); }
+    select, input[type=number], input[type=password] { min-height: 52px; padding: 12px 16px; font: inherit; color: var(--e-ink); background: #161615; border: 0; border-radius: 14px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: box-shadow .2s var(--ease); max-width: 100%; }
+    @media (hover: hover) { select:hover, input:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } }
+    select:focus-visible, input:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+    #artist, #gone { min-width: 220px; }
+    #secs { width: 112px; }
+    #key { flex: 1; min-width: min(260px, 100%); }
+    .row.end { align-items: flex-end; gap: 12px; }
 
-    /* Butoane: stare activă clară, dezactivat = contur punctat, nu doar estompat. */
-    button { min-height: 46px; font-weight: 600; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
-    button:hover:not(:disabled) { border-color: #6a6a62; }
+    /* Butoane: sticlă mată; verdele plin doar pentru pasul următor; dezactivat = contur punctat */
+    button { min-height: 52px; padding: 12px 24px; border: 0; border-radius: 999px; font-weight: 600; background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge);
+      transition: background-color .2s var(--ease), box-shadow .2s var(--ease), color .2s var(--ease), transform .15s var(--ease); }
+    @media (hover: hover) { button:hover:not(:disabled) { background: var(--glass-hi); } }
     button:active:not(:disabled) { transform: scale(.97); }
-    button.go:hover:not(:disabled) { background: #5cff5c; border-color: #5cff5c; }
-    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: #5c5c56; border: 1px dashed #34342f; font-weight: 600; }
-    button.danger:hover:not(:disabled) { background: rgba(255, 59, 48, .12); }
+    button.go { background: var(--e-acc); color: var(--e-acc-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); font-weight: 600; }
+    @media (hover: hover) { button.go:hover:not(:disabled) { background: #5cff5c; } }
+    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: #74746c; box-shadow: inset 0 0 0 1px transparent; outline: 1px dashed #3c3c36; outline-offset: -1px; font-weight: 600; }
+    button.danger { color: #ff6b61; box-shadow: inset 0 0 0 1px rgba(255, 59, 48, .45); background: transparent; }
+    @media (hover: hover) { button.danger:hover:not(:disabled) { background: rgba(255, 59, 48, .12); } }
 
     /* Lista de piese */
-    .songs { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-    .song-btn { min-height: 52px; font-weight: 500; line-height: 1.25; }
-    .song-btn[aria-pressed="true"] { background: rgba(0, 255, 0, .08); font-weight: 700; }
+    .songs { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .song-btn { min-height: 60px; border-radius: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; text-align: left; }
+    .song-btn[aria-pressed="true"] { background: rgba(0, 255, 0, .09); color: var(--e-acc); box-shadow: inset 0 0 0 2px var(--e-acc); font-weight: 600; }
     .song-btn[aria-pressed="true"]::before { content: "✓ "; }
-    .picked { margin: 0; padding: 12px 16px 12px 36px; border: 1px solid var(--e-line); border-radius: 12px; background: #090908; gap: 6px; }
-    .picked li { flex-wrap: wrap; column-gap: 10px; row-gap: 2px; }
-    .picked li b { font-size: 16px; }
-    .picked li .dim { font-size: 13px; }
-    .picked li.dim { list-style: none; margin-left: -20px; font-size: 14px; }
-    #read { font-size: 13px; }
+    .picked { margin: 0; padding: 16px 20px 16px 44px; border-radius: 18px; background: #070707; gap: 12px; }
+    .picked li { flex-wrap: wrap; column-gap: 12px; row-gap: 4px; }
+    .picked li b { font-size: 18px; overflow-wrap: anywhere; }
+    .picked li .dim { font-size: 15px; color: var(--ink-2); }
+    .picked li.dim { list-style: none; margin-left: -24px; font-size: 16px; }
+    #read { font-size: 15px; color: var(--ink-2); }
 
-    /* Pe scenă: fluxul în ordine, cu pasul următor aprins. Când sunt două aprinse, cel de după rămâne verde, „Pornește” trece pe secundar. */
-    .flow { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .flow button { width: 100%; }
-    .big-go { font-size: 30px; padding: 14px 20px; line-height: 1; }
-    #stop:not(:disabled) { background: var(--e-warn); color: #1a1500; border-color: var(--e-warn); }
-    #stop:not(:disabled):hover { background: #ffe14d; }
-    #reveal { font-family: var(--e-cond); font-size: 26px; text-transform: uppercase; font-weight: 800; }
-    #stop { font-family: var(--e-cond); font-size: 24px; text-transform: uppercase; font-weight: 800; }
+    /* Pe scenă: butoane care se văd de departe. Când sunt două aprinse, cel de după rămâne verde, „Pornește” trece pe secundar. */
+    .flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .flow #start { grid-column: 1 / -1; }
+    .flow button { width: 100%; min-height: 96px; overflow-wrap: normal; hyphens: none; border-radius: 28px; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; line-height: 1; letter-spacing: .01em; padding: 16px 16px; }
+    .big-go { font-size: 34px; }
+    #stop, #reveal { font-size: 30px; }
+    #stop:not(:disabled) { background: var(--e-warn); color: #1a1500; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+    @media (hover: hover) { #stop:not(:disabled):hover { background: #ffe14d; } }
     .stage:has(#reveal:not(:disabled)) #start:not(:disabled),
-    .stage:has(#lucky:not(:disabled)) #start:not(:disabled) { background: var(--e-card); color: var(--e-ink); border: 1px solid #4a4a44; font-size: 22px; }
-    #lucky:not(:disabled) { background: var(--e-acc); color: var(--e-acc-ink); border-color: var(--e-acc); }
-    .lucky-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-    #luckyOut { font-size: 14px; }
-    .lights-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--e-line); }
-    .lights-row .lbl { font-size: 13px; color: var(--e-dim); margin-right: 4px; }
+    .stage:has(#lucky:not(:disabled)) #start:not(:disabled) { background: var(--glass); color: var(--e-ink); box-shadow: var(--glass-edge); font-size: 26px; }
+    #lucky { min-height: 64px; font-size: 20px; padding: 16px 28px; }
+    #lucky:not(:disabled) { background: var(--e-acc); color: var(--e-acc-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+    .lucky-row { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; }
+    #luckyOut { font-size: 17px; color: var(--ink-2); }
+    .lights-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 4px; }
+    .lights-row .lbl { font-size: 16px; color: var(--ink-2); margin-right: 4px; }
 
-    .live { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-    .live div { background: #090908; padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
-    .live div .dim { font-size: 12px; overflow-wrap: anywhere; }
-    .live b { font-size: 32px; line-height: 1; }
-    .live div:first-child b { color: var(--e-acc); }
+    .live { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
+    .live div { background: #070707; border: 0; border-radius: 18px; padding: 16px 16px; display: grid; gap: 4px; min-width: 0; }
+    .live div .dim { font-size: 15px; color: var(--ink-2); overflow-wrap: anywhere; line-height: 1.3; }
+    .live b { font-size: 40px; line-height: 1; overflow-wrap: anywhere; }
+    .live div:first-child b { color: var(--e-acc); font-size: 32px; }
 
-    .demo-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .demo-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     .demo-row .danger { margin-left: auto; }
     #msg:empty { display: none; }
-    #msg { color: var(--e-ink); font-size: 14px; }
+    #msg { color: var(--e-ink); font-size: 16px; }
 
-    @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
+    @media (max-width: 640px) {
+      .ad { padding: 16px 16px 104px; gap: 16px; }
+      .ad-card { padding: 20px; border-radius: 24px; }
+      .brand .cond { font-size: 34px; }
+      .flow button { min-height: 80px; }
+      .big-go, .stage:has(#reveal:not(:disabled)) #start:not(:disabled), .stage:has(#lucky:not(:disabled)) #start:not(:disabled) { font-size: clamp(22px, 7.4vw, 30px); }
+      #stop, #reveal { font-size: clamp(20px, 6.4vw, 26px); }
+      .row.end > .field, .row.end > button, #artist, #gone, .lucky-row button, .demo-row button, .lights-row select, .lights-row button { width: 100%; min-width: 0; }
+      .demo-row .danger { margin-left: 0; }
+      .songs, .live { grid-template-columns: 1fr 1fr; }
+      .live b { font-size: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } button:active:not(:disabled) { transform: none; } }
   </style>
 </head>
 <body>

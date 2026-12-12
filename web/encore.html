@@ -16,17 +16,17 @@
     .ph { gap: 22px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
     .ph-top { min-height: 32px; }
     .ph-top .cond { line-height: 1; }
-    #net { color: var(--e-warn); font-weight: 600; font-size: 13px; }
+    #net { color: var(--e-warn); font-weight: 600; font-size: 14px; }
     #net:not(:empty)::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
 
     /* Ritmul ecranului: titlu, cronometru, butoane, la distanțe egale. */
     #view { display: grid; gap: 14px; align-content: start; }
-    #view > p.dim:first-child { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    #view > p.dim:first-child { font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
     .ph-title { font-size: clamp(40px, 13vw, 64px); line-height: .9; text-wrap: balance; }
     .ph-sub { max-width: 34ch; text-wrap: pretty; }
     .ph-sub b { font-weight: 700; }
     .countdown { display: flex; align-items: baseline; gap: 10px; font-size: clamp(60px, 21vw, 92px); line-height: .85; margin-bottom: 4px; }
-    .countdown::after { content: "secunde"; font-family: var(--e-text); font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--e-dim); }
+    .countdown::after { content: "secunde"; font-family: var(--e-text); font-size: 14px; font-weight: 600; letter-spacing: .08em; color: var(--e-dim); }
 
     /* Variantele: mari, ușor de nimerit cu degetul; cea aleasă rămâne aprinsă. */
     .opts { gap: 10px; }
@@ -60,6 +60,9 @@
     .lucky-ok { width: 100%; max-width: 320px; min-height: 56px; background: #000; color: #00ff00; border-color: #000; font-weight: 700; font-size: 18px; }
     .lucky-ok:focus-visible { outline-color: #000; }
     @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
+    /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
+    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .lights-hint { font-size: 15px; }
   </style>
 </head>
 <body data-public>
@@ -222,7 +225,7 @@
              <div class="ad-card" style="padding:14px;gap:10px;margin-top:6px">
                <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
                <label style="display:flex;gap:10px;align-items:center;${fan().age ? '' : 'opacity:.45'}"><input type="checkbox" id="news" ${fan().news ? 'checked' : ''} ${fan().age ? '' : 'disabled'}> Vreau să aflu când revine ${esc(state.kind === 'planB' ? 'artistul' : state.artist || 'artistul')}</label>
-               <p class="dim" style="font-size:12px">Opțional. Sub 16 ani votezi la fel, dar nu intri pe nicio listă.</p>
+               <p class="dim" style="font-size: 14px">Opțional. Sub 16 ani votezi la fel, dar nu intri pe nicio listă.</p>
              </div>`
           : `<h1 class="cond ph-title">Urmăriți ecranul…</h1>`;
         keepAwake(true);
