@@ -7,7 +7,7 @@ const SCREENS = [
   ['Demo', [
     ['index.html', '1 · Camere: simulare și măsuri'],
     ['video.html', '2 · Camere: video real'],
-    ['panou.html', '3 · Organizator: panoul lui Selly'],
+    ['panou.html', '3 · Organizator: panoul lui Shelly'],
     ['scena.html', '4 · Vot pentru DJ: clasamentul pe ecran'],
     ['encore.html', '4 · Vot pentru DJ: telefonul publicului'],
   ]],

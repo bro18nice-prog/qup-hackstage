@@ -1,4 +1,4 @@
-// „Întreabă”: Selly întreabă în română, răspunsul vine doar din funcțiile fixe din tools.js.
+// „Întreabă”: Shelly întreabă în română, răspunsul vine doar din funcțiile fixe din tools.js.
 // Cu server AI: Claude alege funcțiile, panoul le rulează aici (datele stau în panou), iar
 // răspunsul trece numai dacă fiecare cifră din el apare în rezultatele funcțiilor.
 // Fără server, fără net sau peste 8 s: răspunsul din șablon, cu aceleași cifre.

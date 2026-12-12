@@ -81,7 +81,7 @@
 
     <section class="ad-card">
       <h2><span class="step">2</span>Curăță demo-ul</h2>
-      <p class="lead">Șterge votul pentru DJ (lista de piese și voturile), propunerile și deciziile agentului, cozile și energia. Panoul lui Selly deschis în acest browser o ia de la capăt (seed 42).</p>
+      <p class="lead">Șterge votul pentru DJ (lista de piese și voturile), propunerile și deciziile agentului, cozile și energia. Panoul lui Shelly deschis în acest browser o ia de la capăt (seed 42).</p>
       <div class="danger-row"><button class="n-btn-pericol" id="reset">Resetează tot demo-ul</button><span id="resetMsg" role="status"></span></div>
     </section>
 
@@ -95,7 +95,7 @@
         <a href="artist.html" target="qup-artist"><b>Panoul DJ-ului</b><small>lista de piese, votul, clasamentul</small></a>
         <a href="encore.html" target="qup-vot"><b>Votul publicului</b><small>ce vede publicul pe telefon</small></a>
         <a href="echipa.html" target="qup-echipa"><b>Echipa artistului</b><small>raportul după concert</small></a>
-        <a href="panou.html" target="qup-panou"><b>Panoul lui Selly</b><small>zonele, cozile, propunerile QUP</small></a>
+        <a href="panou.html" target="qup-panou"><b>Panoul lui Shelly</b><small>zonele, cozile, propunerile QUP</small></a>
         <a href="energometru.html" target="qup-energie"><b>Energometrul</b><small>laptopul îndreptat spre sală</small></a>
         <a href="aprobare.html" target="qup-aprobare"><b>Aprobarea</b><small>ce văd jurații pe telefon</small></a>
       </nav>
@@ -105,10 +105,10 @@
       <h2><span class="step">4</span>Lista de dinainte</h2>
       <ol class="todo">
         <li>Pe laptop, totul în <b>Edge sau Chrome</b>: în Firefox (cu extensii) energometrul a rămas negru la test.</li>
-        <li>Energometrul: pornește camera și microfonul, apoi „Calibrează” în liniște; în panoul lui Selly, „Energia sălii” trebuie să arate o cifră REAL.</li>
+        <li>Energometrul: pornește camera și microfonul, apoi „Calibrează” în liniște; în panoul lui Shelly, „Energia sălii” trebuie să arate o cifră REAL.</li>
         <li>Jurații scanează pe <b>date mobile</b>: Wi-Fi-ul sălii nu lasă aparatele să se vadă între ele.</li>
-        <li>Cheia de admin e salvată (bifa verde de sus), pe laptopul de pe care rulează panoul DJ-ului și panoul lui Selly.</li>
-        <li>Resetează tot demo-ul, apoi deschide panoul lui Selly (pornește agentul).</li>
+        <li>Cheia de admin e salvată (bifa verde de sus), pe laptopul de pe care rulează panoul DJ-ului și panoul lui Shelly.</li>
+        <li>Resetează tot demo-ul, apoi deschide panoul lui Shelly (pornește agentul).</li>
         <li>În panoul DJ-ului: pune 10–20 de piese și deschide votul înainte de demo, ca jurații să găsească votul deschis când scanează.</li>
         <li>Analiza video: pe laptop pornește scurtătura „Crowd Analytics - Analiza video”; deschide singură Chrome pe <b>127.0.0.1:5174/video.html</b>, cu toate camerele. Online pagina nu are imagine.</li>
         <li>Slide-ul 3 deschide simularea (direct la 23:07), slide-ul 4 analiza video, slide-ul 5 are codul QR pentru aprobare, slide-ul 6 deschide clasamentul pe ecran. Toate se deschid în același tab de demo.</li>
@@ -180,7 +180,7 @@
       try {
         const a = (await api.agentGet()).snap;
         const n = (a?.proposals || []).filter((p) => p.status === 'asteapta').length;
-        out.push(row(a ? 'ok' : 'warn', 'Agentul', a ? `ora ${esc(a.ora || '?')} · ${n === 0 ? 'nicio propunere nu așteaptă' : n === 1 ? 'o propunere așteaptă' : `${pl(n, 'propunere', 'propuneri')} așteaptă`}` : 'pornește când deschizi panoul lui Selly'));
+        out.push(row(a ? 'ok' : 'warn', 'Agentul', a ? `ora ${esc(a.ora || '?')} · ${n === 0 ? 'nicio propunere nu așteaptă' : n === 1 ? 'o propunere așteaptă' : `${pl(n, 'propunere', 'propuneri')} așteaptă`}` : 'pornește când deschizi panoul lui Shelly'));
       } catch { out.push(row('bad', 'Agentul', 'nu pot citi starea')); }
       $('checks').innerHTML = out.join('');
     }
@@ -210,7 +210,7 @@
       try {
         const r = api ? await api.resetDemo() : resetLocal();
         if (!r?.ok) throw new Error(r?.error || 'Nu a mers.');
-        // Panoul lui Selly din acest browser o ia de la capăt; telefoanele de test uită votul vechi la următoarea rundă.
+        // Panoul lui Shelly din acest browser o ia de la capăt; telefoanele de test uită votul vechi la următoarea rundă.
         localStorage.setItem('qup-reset', String(Date.now()));
         $('resetMsg').textContent = 'Gata. Demo-ul e curat.';
       } catch (e) { $('resetMsg').textContent = e.message; }

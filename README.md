@@ -11,7 +11,7 @@ O singură dată: dublu-click pe `start\creeaza-scurtaturi.bat`. Pe desktop apar
 - **Qup 1 - Prezentare**: slide-urile
 - **Qup 2 - Simulare camere**: dashboard-ul cu simularea și măsurile
 - **Qup 3 - Analiza video**: analiza pe video real (calea clipului în `python\video\sursa.txt`), pagina pe portul 5174
-- **Qup 4 - Panoul lui Selly**: panoul organizatorului
+- **Qup 4 - Panoul lui Shelly**: panoul organizatorului
 - **Qup 5 - ENCORE**: votul pentru ultima piesă
 
 Fiecare pornește singur serverul paginilor (și serverul AI, dacă există `ai\.env`). Pe orice pagină, butonul „☰ Ecrane” din colțul din stânga jos duce la ecranele de demo.
@@ -46,7 +46,7 @@ npm run server            # sau: node server/server.mjs   (portul 5173; oprește
 ```
 
 - Laptopul și telefoanele în aceeași rețea (cel mai sigur: hotspotul unui telefon). Serverul tipărește adresa pentru telefoane, de ex. `http://192.168.x.x:5173`.
-- Pe laptop: `/artist.html` (panoul DJ-ului: lista de 10–20 piese, votul, clasamentul), `/scena.html` (clasamentul pe proiector; codul QR duce telefoanele la adresa din rețea), `/panou.html` (Selly), `/slides.html`.
+- Pe laptop: `/artist.html` (panoul DJ-ului: lista de 10–20 piese, votul, clasamentul), `/scena.html` (clasamentul pe proiector; codul QR duce telefoanele la adresa din rețea), `/panou.html` (Shelly), `/slides.html`.
 - Pe telefoane: scanează codul de pe scenă; pentru aprobare, `/aprobare.html`.
 - Comenzile (votul, agentul) merg fără cheie de pe laptop; de pe alt aparat cer cheia tipărită la pornire.
 - Altă adresă în QR: `QUP_ADRESA=http://IP:5173`. Alt port: `PORT=5174`.
@@ -60,7 +60,7 @@ Wi-Fi-ul sălii nu lasă telefoanele să ajungă la laptop, așa că demo-ul rul
 2. În `web/js/config.js`: `supabaseUrl` și cheia publică (`supabaseAnonKey`, „anon” sau „publishable”). Paginile trec singure pe Supabase.
 3. Vercel: importați repo-ul cu **Root Directory = `web`**.
 4. Cheia de admin (votul, agentul): `select admin_key from public.qup_secret;` în Supabase, apoi o scrieți o dată în pagina „Înainte de pitch” (`/demo.html`) sau în panoul DJ-ului. Nu o puneți în repo.
-5. Înainte de pitch: `/demo.html` → toate bifele verzi → „Resetează tot demo-ul” → deschideți panoul lui Selly.
+5. Înainte de pitch: `/demo.html` → toate bifele verzi → „Resetează tot demo-ul” → deschideți panoul lui Shelly.
 
 Ordinea modurilor: paginile servite de `server/server.mjs` → serverul de pe laptop; altfel, cu cheile Supabase → Supabase; altfel → local (taburile aceluiași browser).
 
