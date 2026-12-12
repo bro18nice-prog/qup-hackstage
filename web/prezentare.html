@@ -582,6 +582,32 @@ footer a:hover{color:var(--text)}
 .lin-pasi .cheie{color:var(--text)}
 .lin-pasi .cheie b{color:var(--roz-2)}
 .linii{gap:16px}
+/* Sankey: fluxul banilor */
+.g-flux{transition:opacity .7s ease calc(var(--i,0) * 220ms + 200ms),transform .9s var(--ease) calc(var(--i,0) * 220ms + 200ms);outline:none;cursor:default}
+.g-nod{transition:opacity .5s ease calc(var(--i,0) * 220ms + 100ms);outline:none;cursor:default}
+.anim .graf:not(.vazut) .g-flux{opacity:0;transform:translateX(-14px)}
+.anim .graf:not(.vazut) .g-nod{opacity:0}
+@media (hover:hover) and (pointer:fine){.g-flux:hover{filter:brightness(1.35)}}
+.g-flux:focus-visible,.g-nod:focus-visible{filter:brightness(1.5)}
+.g-lbl{font:600 13px var(--sans);fill:var(--text);paint-order:stroke;stroke:#0e0e12;stroke-width:4px;stroke-linejoin:round}
+.g-lbl.mic{font-weight:500;font-size:12px;fill:var(--text-2)}
+.g-lbl.val{font:700 15px var(--sans);fill:var(--text);font-variant-numeric:tabular-nums}
+.g-lbl.roz{fill:var(--roz-2)}
+/* Graficul din puncte */
+.vaf-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8125rem;color:var(--text-2)}
+.vaf-leg span{display:inline-flex;align-items:center;gap:8px}
+.vd{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--portocaliu);box-shadow:0 0 6px rgba(251,146,60,.7)}
+.vafe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,28px)}
+.vaf{display:grid;gap:8px;justify-items:start;outline:none;border-radius:12px}
+.vaf:focus-visible{outline:2px solid var(--roz);outline-offset:6px}
+.vaf-g{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(3px,.5vw,5px);width:100%}
+.vaf-g i{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.07)}
+.vaf-g i.p{background:var(--portocaliu);box-shadow:0 0 7px rgba(251,146,60,.55);transition:transform .4s var(--ease) calc(var(--k) * 9ms + 200ms),opacity .4s ease calc(var(--k) * 9ms + 200ms)}
+.vaf.v25 .vaf-g i.p{background:rgba(251,191,36,.28);box-shadow:inset 0 0 0 1.5px var(--atentie)}
+.anim .graf:not(.vazut) .vaf-g i.p{transform:scale(0);opacity:0}
+.vaf b{font-size:clamp(1.6rem,3vw,2.3rem);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;margin-top:6px}
+.vaf span{font-size:.8125rem;color:var(--text-2)}
+@media (hover:hover) and (pointer:fine){.vaf:hover .vaf-g i.p{filter:brightness(1.2)}}
 /* Harta densității: celule care își spun valoarea */
 .hm-c i{cursor:default}
 .hm-c i.fierbinte{box-shadow:0 0 12px rgba(251,146,60,.5)}
@@ -744,14 +770,7 @@ footer a:hover{color:var(--text)}
             <div><dt>Marja</dt><dd>7,2%</dd></div>
             <div><dt>Profit pe zi*</dt><dd>~330.000 lei</dd></div>
           </dl>
-          <div class="graf-svg"><svg data-grafic="bani" role="img" aria-label="Cascada banilor în 2025: încasări 22,84 milioane de lei, minus cheltuieli 20,73, minus impozit și altele 0,46, rămâne profit net 1,65 milioane de lei."></svg></div>
-          <div class="seg-100">
-            <p class="seg-t">Din fiecare 100 de lei încasați</p>
-            <div class="seg-bara" role="img" aria-label="90,8 lei cheltuieli, 2 lei impozit și altele, 7,2 lei profit">
-              <i class="s-out" style="--w:90.8" data-tv="90,8 lei" data-tl="se duc pe cheltuieli"></i><i class="s-tax" style="--w:2" data-tv="2,0 lei" data-tl="impozit și altele (calcul QUP)"></i><i class="s-profit" style="--w:7.2" data-tv="7,2 lei" data-tl="rămân profit net"></i>
-            </div>
-            <div class="seg-leg"><span><i class="s-out"></i>Cheltuieli <b>90,8 lei</b></span><span><i class="s-tax"></i>Impozit și altele <b>2,0 lei</b></span><span><i class="s-profit"></i>Profit <b>7,2 lei</b></span></div>
-          </div>
+          <div class="graf-svg"><svg data-grafic="bani" role="img" aria-label="Fluxul banilor în 2025: din încasări de 22,84 milioane de lei, 20,73 se duc pe cheltuieli și 2,11 rămân profit înainte de impozit; din acestea, 0,46 merg la impozit și altele, iar 1,65 milioane de lei rămân profit net."></svg></div>
           <p class="graf-nota">O seară în care barurile pierd 7% din vânzări la cozi sau într-o zonă blocată mănâncă tot profitul zilei. <span>* Calcul QUP: cifrele anuale împărțite la cele 5 zile de festival.</span></p>
           <p class="sursa">Sursa: bilanțul Beach Please Festival SRL pe 2025, newscenter.ro, iulie 2026</p>
         </figure>
@@ -763,9 +782,13 @@ footer a:hover{color:var(--text)}
             <div><dt>La spital, ziua 4</dt><dd>4</dd></div>
             <div><dt>Record 2026</dt><dd>155.000/zi</dd></div>
           </dl>
-          <div class="g-leg-html"><span><i class="l-port"></i>2026, cazuri raportate</span><span><i class="l-ref"></i>2025, media pe zi</span><span><i class="l-gol"></i>fără bilanț public</span></div>
-          <div class="graf-svg"><svg data-grafic="medic" role="img" aria-label="Cazuri medicale pe zi la Beach, Please! 2026: ziua 3, 359; ziua 4, 269; pentru zilele 1, 2 și 5 nu am găsit bilanț public. În 2025 media a fost de peste 500 pe zi."></svg></div>
-          <p class="graf-nota">Căldură, aglomerație, alcool. Multe încep într-o zonă prea plină, pe care nimeni n-o vede la timp.</p>
+          <div class="vaf-leg"><span><i class="vd v26"></i>un punct = 5 oameni care au avut nevoie de medic</span></div>
+          <div class="vafe">
+            <div class="vaf v25" data-n="500" role="img" aria-label="2025: peste 500 de cazuri pe zi în medie, 100 de puncte din 100"><div class="vaf-g"></div><b>500+</b><span>2025 · media pe zi</span></div>
+            <div class="vaf" data-n="359" role="img" aria-label="2026, ziua 3: 359 de cazuri, 72 de puncte din 100"><div class="vaf-g"></div><b>359</b><span>2026 · ziua 3</span></div>
+            <div class="vaf" data-n="269" role="img" aria-label="2026, ziua 4: 269 de cazuri, 54 de puncte din 100; 4 oameni duși la spital"><div class="vaf-g"></div><b>269</b><span>2026 · ziua 4</span></div>
+          </div>
+          <p class="graf-nota">Căldură, aglomerație, alcool. Multe încep într-o zonă prea plină, pe care nimeni n-o vede la timp. <span>Pentru zilele 1, 2 și 5 din 2026 n-am găsit un bilanț public.</span></p>
           <p class="sursa">Surse: Știrile ProTV (iulie 2025), Ziarul Financiar și Radio Constanța (iulie 2026)</p>
         </figure>
       </div>
@@ -1369,48 +1392,47 @@ footer a:hover{color:var(--text)}
   const pregateste = (svg, H) => { const W = latime(svg); svg.setAttribute("viewBox", `0 0 ${W} ${H(W)}`); svg.setAttribute("height", H(W)); svg.replaceChildren(); return [W, H(W)]; };
 
   const GRAFICE = {
+    // Fluxul banilor (Sankey), după modelul videoclipurilor „Where does … money go”: lățimea fiecărei benzi = bani
     bani(svg) {
-      const [W, H] = pregateste(svg, w => w < 460 ? 250 : 272);
-      const glow = efecte(svg, [["b-in", "#f4f4f6", .95, .6], ["b-out", "#f4f4f6", .3, .12], ["b-roz", "#ff4fa3", 1, .75]]);
-      const x0 = 36, x1 = W - 2, y0 = 36, y1 = H - 44, Y = v => y1 - v / 25 * (y1 - y0);
-      grila(svg, x0, x1, Y, [0, 5, 10, 15, 20, 25], v => v, "mil. lei");
-      const pasi = [
-        { n: "Încasări", a: 0, b: 22.84, f: "b-in", et: "22,84", tv: "22,84 mil. lei", tl: "încasări 2025 · ~4,6 mil. lei pe zi de festival" },
-        { n: "Cheltuieli", a: 2.11, b: 22.84, f: "b-out", et: "−20,73", tv: "−20,73 mil. lei", tl: "cheltuieli 2025 · 90,8 lei din fiecare 100" },
-        { n: "Impozit|și altele", a: 1.65, b: 2.11, f: "b-out", et: "−0,46", tv: "−0,46 mil. lei", tl: "diferența până la profitul net · calcul QUP" },
-        { n: "Profit net", a: 0, b: 1.65, f: "b-roz", et: "1,65", tv: "1,65 mil. lei", tl: "profit net 2025 · ~330.000 lei pe zi", roz: true }];
-      const slot = (x1 - x0) / 4, bw = Math.min(84, slot * .58), leg = [22.84, 2.11, 1.65];
-      pasi.forEach((p, i) => {
-        const cx = x0 + slot * (i + .5);
-        if (i < 3) S("line", { class: "g-leg", x1: cx + bw / 2, x2: x0 + slot * (i + 1.5) - bw / 2, y1: Y(leg[i]), y2: Y(leg[i]) }, svg);
-        const g = S("g", { class: "g-bara", style: `--i:${i}` }, svg); marca(g, p.tv, p.tl);
-        S("rect", { class: "g-tinta", x: cx - slot / 2, y: y0 - 24, width: slot, height: y1 - y0 + 24 }, g);
-        S("rect", { class: "g-c", x: cx - bw / 2, y: Y(p.b), width: bw, height: Math.max(3, Y(p.a) - Y(p.b)), rx: 4, fill: `url(#${p.f})`, filter: p.roz ? glow : null }, g);
-        T(p.et, { class: "g-et" + (p.roz ? " g-et-roz" : ""), x: cx, y: Y(p.b) - 9, "text-anchor": "middle" }, g);
-        p.n.split("|").forEach((r, k) => T(r, { class: k ? "g-sub" : "g-nume", x: cx, y: y1 + 20 + k * 15, "text-anchor": "middle" }, svg));
-      });
-    },
-    medic(svg) {
-      const [W, H] = pregateste(svg, w => w < 460 ? 250 : 272);
-      const glow = efecte(svg, [["m-port", "#fb923c", 1, .55]]);
-      const x0 = 40, x1 = W - 2, y0 = 36, y1 = H - 30, Y = v => y1 - v / 600 * (y1 - y0);
-      grila(svg, x0, x1, Y, [0, 100, 200, 300, 400, 500, 600], v => v, "cazuri pe zi");
-      const zile = [null, null, 359, 269, null], slot = (x1 - x0) / 5, bw = Math.min(58, slot * .56);
-      zile.forEach((v, i) => {
-        const cx = x0 + slot * (i + .5), g = S("g", { class: "g-bara", style: `--i:${i}` }, svg);
-        marca(g, v ? `${v} cazuri` : "fără cifră", v ? `2026 · ziua ${i + 1}${i === 3 ? " · 4 duși la spital" : ""}` : `2026 · ziua ${i + 1}: n-am găsit un bilanț public`);
-        S("rect", { class: "g-tinta", x: cx - slot / 2, y: y0 - 24, width: slot, height: y1 - y0 + 24 }, g);
-        if (v) {
-          S("rect", { class: "g-c", x: cx - bw / 2, y: Y(v), width: bw, height: y1 - Y(v), rx: 4, fill: "url(#m-port)", filter: glow }, g);
-          T(String(v), { class: "g-et", x: cx, y: Y(v) - 9, "text-anchor": "middle" }, g);
-        } else {
-          S("rect", { class: "g-gol", x: cx - bw / 2, y: y1 - 34, width: bw, height: 34, rx: 4 }, g);
-          T("?", { class: "g-gol-t", x: cx, y: y1 - 13, "text-anchor": "middle" }, g);
-        }
-        T(`Ziua ${i + 1}`, { class: "g-nume", x: cx, y: y1 + 20, "text-anchor": "middle" }, svg);
-      });
-      S("line", { class: "g-ref", x1: x0, x2: x1, y1: Y(500), y2: Y(500) }, svg);
-      T("2025 · media ~500 pe zi", { class: "g-ref-t", x: x1, y: Y(500) - 8, "text-anchor": "end" }, svg);
+      const [W, H] = pregateste(svg, w => w < 460 ? 320 : 340);
+      const d = S("defs", {}, svg), gid = "gl-" + svg.dataset.grafic;
+      const f = S("filter", { id: gid, x: "-20%", y: "-60%", width: "140%", height: "220%" }, d);
+      S("feGaussianBlur", { stdDeviation: 4, result: "b" }, f); const m = S("feMerge", {}, f); S("feMergeNode", { in: "b" }, m); S("feMergeNode", { in: "SourceGraphic" }, m);
+      const ingust = W < 520, nw = 12, gap = 28, top = 34, bot = H - 6, k = (bot - top - gap) / 22.84;
+      const c0 = 0, c1 = Math.round(W * (ingust ? .34 : .36)), c2 = Math.round(W * (ingust ? .6 : .64));
+      const grad = (id, x1, x2, a, b) => { const g = S("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1, x2, y1: 0, y2: 0 }, d); S("stop", { offset: 0, "stop-color": a[0], "stop-opacity": a[1] }, g); S("stop", { offset: 1, "stop-color": b[0], "stop-opacity": b[1] }, g); };
+      grad("f-chelt", c0, c1, ["#f4f4f6", .2], ["#f4f4f6", .1]);
+      grad("f-brut", c0, c1, ["#f4f4f6", .22], ["#ff4fa3", .55]);
+      grad("f-net", c1, c2, ["#ff4fa3", .55], ["#ff4fa3", .9]);
+      grad("f-imp", c1, c2, ["#ff4fa3", .35], ["#f4f4f6", .22]);
+      const N = {
+        inc: { x: c0, y: top, h: 22.84 * k, c: "#f4f4f6" },
+        brut: { x: c1, y: top, h: 2.11 * k, c: "#ff7dbd" },
+        chelt: { x: c1, y: top + 2.11 * k + gap, h: 20.73 * k, c: "rgba(244,244,246,.45)" },
+        net: { x: c2, y: top, h: 1.65 * k, c: "#ff4fa3" },
+        imp: { x: c2, y: top + 1.65 * k + 34, h: .46 * k, c: "rgba(244,244,246,.55)" }
+      };
+      const banda = (a, ya, b, yb, h, fill, i, tv, tl, glow) => {
+        const x0 = a.x + nw, x1 = b.x, xm = (x0 + x1) / 2;
+        const p = S("path", { class: "g-flux", style: `--i:${i}`, fill, filter: glow ? `url(#${gid})` : null,
+          d: `M${x0},${ya} C${xm},${ya} ${xm},${yb} ${x1},${yb} L${x1},${yb + h} C${xm},${yb + h} ${xm},${ya + h} ${x0},${ya + h} Z` }, svg);
+        marca(p, tv, tl);
+      };
+      banda(N.inc, N.inc.y + 2.11 * k, N.chelt, N.chelt.y, 20.73 * k, "url(#f-chelt)", 0, "20,73 mil. lei", "se duc pe cheltuieli · 90,8 lei din 100");
+      banda(N.inc, N.inc.y, N.brut, N.brut.y, 2.11 * k, "url(#f-brut)", 0, "2,11 mil. lei", "rămân înainte de impozit · 9,2 lei din 100");
+      banda(N.brut, N.brut.y + 1.65 * k, N.imp, N.imp.y, .46 * k, "url(#f-imp)", 1, "0,46 mil. lei", "impozit și altele · calcul QUP");
+      banda(N.brut, N.brut.y, N.net, N.net.y, 1.65 * k, "url(#f-net)", 1, "1,65 mil. lei", "profit net · 7,2 lei din 100 · ~330.000 lei pe zi", true);
+      const info = { inc: ["22,84 mil. lei", "încasări 2025 · ~4,6 mil. lei pe zi"], brut: ["2,11 mil. lei", "profit înainte de impozit"], chelt: ["20,73 mil. lei", "cheltuieli 2025"], net: ["1,65 mil. lei", "profit net 2025"], imp: ["0,46 mil. lei", "impozit și altele · calcul QUP"] };
+      Object.entries(N).forEach(([id, n], i) => { const r = S("rect", { class: "g-nod", style: `--i:${id === "net" || id === "imp" ? 1 : 0}`, x: n.x, y: n.y, width: nw, height: Math.max(3, n.h), rx: 3, fill: n.c, filter: id === "net" ? `url(#${gid})` : null }, svg); marca(r, ...info[id]); });
+      const L = (txt, x, y, cls, anchor) => T(txt, { class: "g-lbl " + (cls || ""), x, y, "text-anchor": anchor || "start" }, svg);
+      // etichete
+      const yi = N.inc.y + N.inc.h * .55;
+      L("Încasări", nw + 10, yi - 10); L("22,84 mil. lei", nw + 10, yi + 8, "val"); L("100 lei", nw + 10, yi + 25, "mic");
+      L("Înainte de impozit", c1, top - 22, "mic"); L("2,11 mil. lei", c1, top - 7, "val");
+      const yc = N.chelt.y + N.chelt.h * .5;
+      L("Cheltuieli", c1 + nw + 10, yc - 10); L("20,73 mil. lei", c1 + nw + 10, yc + 8, "val"); L("90,8 lei din 100", c1 + nw + 10, yc + 25, "mic");
+      L("Profit net", c2 + nw + 10, N.net.y + 6, "roz"); L("1,65 mil. lei", c2 + nw + 10, N.net.y + 24, "val roz"); L("7,2 lei din 100", c2 + nw + 10, N.net.y + 40, "mic");
+      L("Impozit și altele", c2 + nw + 10, N.imp.y + 18, "mic"); L("0,46 mil. lei", c2 + nw + 10, N.imp.y + 35, "val");
     },
     linii(svg) {
       const [W, H] = pregateste(svg, w => w < 460 ? 270 : 310);
@@ -1463,6 +1485,13 @@ footer a:hover{color:var(--text)}
       svg.onblur = () => { svg.classList.remove("hover"); tipAscunde(); };
     }
   };
+  // Graficul din puncte: 100 de puncte = 500 de oameni; se umplu de jos în sus
+  document.querySelectorAll(".vaf").forEach(v => {
+    const n = Math.min(100, Math.round(+v.dataset.n / 5)), g = v.querySelector(".vaf-g");
+    g.innerHTML = Array.from({ length: 100 }, (_, k) => k >= 100 - n ? `<i class="p" style="--k:${99 - k}"></i>` : "<i></i>").join("");
+    v.dataset.tv = v.querySelector("b").textContent + " de cazuri"; v.dataset.tl = v.querySelector("span").textContent + ` · ${n} de puncte din 100`;
+    v.tabIndex = 0;
+  });
   const deseneazaGrafice = () => document.querySelectorAll("[data-grafic]").forEach(svg => GRAFICE[svg.dataset.grafic](svg));
   deseneazaGrafice();
   let latimeVeche = innerWidth, tGraf;
