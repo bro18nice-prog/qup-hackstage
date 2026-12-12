@@ -17,5 +17,6 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $
 rem Analiza (si pagina, pe portul 5174) intr-o fereastra minimizata, care o reporneste daca se opreste.
 start "Crowd Analytics - analiza (nu inchide)" /min cmd /c "for /l %%i in (0,0,1) do %PY% python\detect.py --source "%SRC%" --no-preview --din-scurtatura"
 rem Asteapta pana raspunde pagina, apoi o deschide.
-powershell -NoProfile -Command "for($i=0;$i -lt 30;$i++){ try { Invoke-WebRequest -UseBasicParsing 'http://localhost:5174/video.html' -TimeoutSec 1 | Out-Null; break } catch { Start-Sleep -Milliseconds 500 } }"
-start "" "http://localhost:5174/video.html"
+powershell -NoProfile -Command "for($i=0;$i -lt 40;$i++){ try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:5174/video.html' -TimeoutSec 1 | Out-Null; break } catch { Start-Sleep -Milliseconds 300 } }"
+rem Deschide pagina in Chrome (sau in browserul implicit, daca Chrome lipseste).
+start "" chrome "http://127.0.0.1:5174/video.html" 2>nul || start "" "http://127.0.0.1:5174/video.html"
