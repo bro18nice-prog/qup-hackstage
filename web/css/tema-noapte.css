@@ -1,0 +1,61 @@
+/* Tema „Noapte” a panourilor: negru adânc, rozul doar pe ce contează (butoane principale, cifre mari, fila activă).
+   Se pune DUPĂ celelalte foi de stil și se activează cu <body class="noapte ...">.
+   Ecranele publicului (scena, encore, telefonul de vot) rămân în stilul BP (negru + verde) și nu o folosesc.
+
+   Regula rozului: 60% negru (fundal), 30% gri închis (carduri, linii), 10% roz (acțiunea principală + cifrele-cheie).
+   Nu face roz textul lung, titlurile sau etichetele mici. */
+
+body.noapte {
+  /* suprafețe */
+  --n-bg: #09090b;            /* fundalul paginii */
+  --n-card: #131316;          /* cardurile */
+  --n-card-2: #1b1b20;        /* card în card, hover pe rânduri, câmpuri */
+  --n-line: rgba(255, 255, 255, .08);
+  --n-line-2: rgba(255, 255, 255, .14);
+  /* text */
+  --n-ink: #f4f4f6;           /* text principal (17:1 pe fundal) */
+  --n-dim: #a3a3ad;           /* text secundar (7.6:1) */
+  --n-faint: #8a8a95;         /* etichete (5.5:1), nu mai închis de atât */
+  /* rozul */
+  --n-acc: #ff4fa3;           /* butoane, cifre mari, fila activă (6.9:1 pe fundal) */
+  --n-acc-2: #ff7dbd;         /* hover pe butonul roz */
+  --n-acc-ink: #160410;       /* textul de pe butonul roz */
+  --n-acc-bg: rgba(255, 79, 163, .12);
+  /* stări (rămân distincte de roz) */
+  --n-good: #4ade80; --n-good-bg: rgba(74, 222, 128, .12);
+  --n-warn: #fbbf24; --n-warn-bg: rgba(251, 191, 36, .12);
+  --n-bad: #f87171;  --n-bad-bg: rgba(248, 113, 113, .13);
+  --n-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 18px 40px -20px rgba(0, 0, 0, .8);
+
+  /* strălucirea din css/miscare.css devine roz */
+  --mx-glow: 255, 79, 163;
+
+  /* aceleași nume pe care le folosesc deja paginile (panou-delfi.css, encore.css), ca să nu rescriem tot */
+  --e-bg: var(--n-bg); --e-ink: var(--n-ink); --e-dim: var(--n-dim); --e-line: var(--n-line);
+  --e-card: var(--n-card); --e-acc: var(--n-acc); --e-acc-ink: var(--n-acc-ink);
+  --e-warn: var(--n-warn); --e-bad: var(--n-bad);
+  --navy: var(--n-ink); --text-2: var(--n-dim); --line-2: var(--n-line-2); --card-2: var(--n-card-2);
+  --good: var(--n-good); --good-bg: var(--n-good-bg); --warn-bg: var(--n-warn-bg); --bad-bg: var(--n-bad-bg);
+  --acc-bg: var(--n-acc-bg); --shadow: var(--n-shadow);
+
+  background: var(--n-bg) radial-gradient(900px 520px at 85% -10%, rgba(255, 79, 163, .07), transparent 60%) no-repeat fixed;
+  color: var(--n-ink);
+  color-scheme: dark;
+}
+
+body.noapte ::selection { background: var(--n-acc); color: var(--n-acc-ink); }
+body.noapte :focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
+
+/* cifrele mari: roz. Paginile pun .n-cifra pe ele (sau [data-urca] îl primește automat). */
+body.noapte .n-cifra, body.noapte [data-urca] { color: var(--n-acc); font-variant-numeric: tabular-nums; }
+
+/* butonul principal: roz plin, text aproape negru */
+body.noapte .n-btn {
+  background: var(--n-acc); color: var(--n-acc-ink); border: 0; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 24px -10px rgba(255, 79, 163, .6);
+  transition: background-color .2s cubic-bezier(.16, 1, .3, 1), box-shadow .3s cubic-bezier(.16, 1, .3, 1), transform .16s cubic-bezier(.16, 1, .3, 1);
+}
+@media (hover: hover) and (pointer: fine) { body.noapte .n-btn:not(:disabled):hover { background: var(--n-acc-2); } }
+/* butonul secundar: contur, fără roz */
+body.noapte .n-btn-2 { background: var(--n-card-2); color: var(--n-ink); border: 1px solid var(--n-line-2); }
+@media (hover: hover) and (pointer: fine) { body.noapte .n-btn-2:not(:disabled):hover { border-color: rgba(255, 79, 163, .5); } }
