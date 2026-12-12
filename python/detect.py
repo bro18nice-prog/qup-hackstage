@@ -66,6 +66,11 @@ class Detector:
                     raise SystemExit(f"YOLO nu merge: {e}")
                 self.kind = "hog"
         if self.kind == "hog":
+            if not hasattr(cv2, "HOGDescriptor"):
+                raise SystemExit(
+                    f"OpenCV {cv2.__version__} nu are detectorul de persoane (HOG). "
+                    "Instalează versiunea 4: py -m pip install \"opencv-python>=4.8,<5\""
+                )
             self.hog = cv2.HOGDescriptor()
             self.hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
 

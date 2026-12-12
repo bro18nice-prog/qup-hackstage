@@ -10,7 +10,7 @@ if exist "ai\.env" if not exist "ai\node_modules" (pushd ai & call npm install &
 if exist "ai\.env" if exist "ai\node_modules" powershell -NoProfile -Command "if(-not (Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue)){ Start-Process -FilePath 'cmd' -ArgumentList '/c','npm start' -WorkingDirectory (Resolve-Path 'ai').Path -WindowStyle Minimized }"
 timeout /t 2 /nobreak >nul
 rem Pachetele pentru analiza video (o singura data, aprox. 40 MB).
-%PY% -c "import cv2, numpy" 2>nul || %PY% -m pip install opencv-python numpy
+%PY% -c "import cv2, numpy; cv2.HOGDescriptor" 2>nul || %PY% -m pip install "opencv-python>=4.8,<5" numpy
 rem Sursa: primul video gasit in python\video sau in tests (mp4, mov, avi, mkv), altfel camera laptopului.
 set "SRC=0"
 for /f "usebackq delims=" %%F in (`powershell -NoProfile -Command "$f = Get-ChildItem -Path 'python\video','tests' -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(mp4|mov|avi|mkv|webm)$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($f) { $f.FullName }"`) do set "SRC=%%F"
