@@ -1,6 +1,6 @@
 # Video pentru demo
 
-Pune aici un video cu o mulțime, cu numele `demo.mp4`. Scurtătura „Crowd Analytics - Analiza video” îl folosește automat.
+Pune aici (sau în `tests/`) un video cu o mulțime, cu orice nume (mp4, mov, avi, mkv). Scurtătura „Crowd Analytics - Analiza video” îl folosește automat pe cel mai nou.
 
 - Folosiți un video cu licență care permite folosirea (de exemplu de pe Pexels, licență gratuită) și notați sursa în DECLARATII.md.
 - Fără video, analiza folosește camera laptopului. Filmați doar membrii echipei (regula hackathonului).

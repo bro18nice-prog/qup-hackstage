@@ -10,9 +10,10 @@ if exist "ai\.env" if exist "ai\node_modules" powershell -NoProfile -Command "if
 timeout /t 2 /nobreak >nul
 rem Pachetele pentru analiza video (o singura data, aprox. 40 MB).
 %PY% -c "import cv2, numpy" 2>nul || %PY% -m pip install -r python\requirements.txt
-rem Sursa: python\video\demo.mp4 daca exista, altfel camera laptopului.
+rem Sursa: primul video gasit in python\video sau in tests (mp4, mov, avi, mkv), altfel camera laptopului.
 set "SRC=0"
-if exist "python\video\demo.mp4" set "SRC=python\video\demo.mp4"
+for /f "usebackq delims=" %%F in (`powershell -NoProfile -Command "$f = Get-ChildItem -Path 'python\video','tests' -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(mp4|mov|avi|mkv|webm)$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($f) { $f.FullName }"`) do set "SRC=%%F"
+echo Sursa video: %SRC%
 rem Opreste o analiza pornita inainte, ca sa nu scrie doua deodata.
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*detect.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
 start "Crowd Analytics - detectie" /min %PY% python\detect.py --source "%SRC%" --no-preview
