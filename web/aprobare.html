@@ -23,6 +23,34 @@
     .reasons button { min-height: 48px; text-align: left; padding-inline: 20px; }
     .done { padding: 24px 16px; text-align: center; }
     .log { font-size: 13px; color: var(--text-2); display: grid; gap: 4px; padding-left: 20px; margin: 8px 0 0; }
+
+    /* Finisaj pentru telefon: doar aspect, peste css/panou-delfi.css. */
+    html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
+    .ap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); gap: 14px; }
+    .ap-top.pn-top { padding: 12px 16px 12px 20px; border-radius: 22px; min-height: 64px; }
+    .ap-top .dim { font-size: 15px; }
+    .ap-ora { font-variant-numeric: tabular-nums; }
+    #score { line-height: 1.45; padding-inline: 4px; }
+    #cards { gap: 12px !important; }
+    /* Felul propunerii se vede din eticheta colorată, nu dintr-o bară curbată deasupra cardului. */
+    .delfi .pcard, .delfi .pcard.safe { border-top: 1px solid rgba(23, 30, 72, .08); padding: 18px 16px 16px; gap: 10px; }
+    .pcard .meta:first-child .badge:first-child { background: var(--acc-bg); color: var(--e-acc); }
+    .pcard.safe .meta:first-child .badge:first-child { background: var(--bad-bg); color: var(--e-bad); }
+    .pcard .meta:first-child { font-variant-numeric: tabular-nums; }
+    .pcard .ce { font-size: clamp(20px, 6.2vw, 24px); line-height: 1.2; text-wrap: balance; }
+    .pcard .ce + .small { line-height: 1.45; text-wrap: pretty; }
+    .pcard > .meta ~ .meta { gap: 4px 12px; font-size: 13px; padding-top: 10px; border-top: 1px solid var(--e-line); font-variant-numeric: tabular-nums; }
+    .big { margin-top: 4px; }
+    .big button, .reasons button { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .reasons { margin-top: 4px; }
+    .reasons .small { font-size: 14px; font-weight: 600; color: var(--e-ink); }
+    .reasons button { line-height: 1.3; padding-block: 10px; border-radius: 16px; }
+    .reasons [data-cancel] { background: transparent; border-color: transparent; color: var(--text-2); text-align: center; }
+    .done { line-height: 1.5; }
+    details { padding-inline: 4px; }
+    details summary { padding-block: 12px; line-height: 20px; }
+    .ap > p.small:last-child { font-size: 13px; line-height: 1.5; padding-inline: 4px; }
+    @media (prefers-reduced-motion: reduce) { .delfi button:active:not(:disabled) { transform: none; } }
   </style>
 </head>
 <body class="delfi" data-public>

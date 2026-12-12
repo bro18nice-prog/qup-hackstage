@@ -7,6 +7,57 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <style>
+    /* Finisajul ecranului de proiector: lizibil din fundul sălii, pe 4:3 și pe 16:9.
+       Mărimile folosesc min(vw, vh), ca să încapă pe ambele formate. Doar aspect; logica e mai jos. */
+    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+0218-021B, U+1E00-1E9F; }
+    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+    :root { --st-text: "Archivo", system-ui, sans-serif; --st-soft: #c8c8c0; --st-ease: cubic-bezier(.16, 1, .3, 1); }
+    body[data-kiosk] { font-family: var(--st-text); min-height: 100vh; background: radial-gradient(110% 80% at 0% 100%, rgba(0, 255, 0, .07), transparent 60%), var(--e-bg); }
+    ::selection { background: var(--e-acc); color: var(--e-acc-ink); }
+    .st { gap: 5vw; padding: 7vh 6vw 13vh; }
+    #main { min-width: 0; }
+
+    /* Artistul, deasupra titlului: clar, cu punctul verde de „în direct”. */
+    .st-kicker { display: flex; align-items: center; gap: .65em; font-family: var(--st-text); font-weight: 600; font-size: clamp(18px, min(2vw, 3.2vh), 38px); letter-spacing: .16em; color: var(--st-soft); margin-bottom: 3vh; }
+    .st-kicker::before { content: ""; flex: none; width: .55em; height: .55em; border-radius: 50%; background: var(--e-acc); }
+
+    /* Titlul: mare pe ambele formate; rândurile mai aerisite, ca virgula din Ș/Ț să nu atingă rândul următor. */
+    .st-title { font-size: clamp(56px, min(10.5vw, 17vh), 230px); line-height: 1; letter-spacing: 0; text-wrap: balance; }
+    .st-count { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1; font-size: clamp(30px, min(3.8vw, 6.4vh), 80px); color: var(--st-soft); }
+    .st-count b { color: var(--e-acc); }
+    .st-clock { font-size: clamp(110px, min(16vw, 30vh), 360px); letter-spacing: -.01em; }
+    .st-clock::after { content: "s"; font-size: .3em; margin-left: .06em; color: var(--e-dim); letter-spacing: 0; }
+
+    /* Codul QR: mai mare, cu legenda citibilă de departe. */
+    .st-qr { width: clamp(220px, min(32vw, 58vh), 540px); padding: clamp(12px, 1.4vw, 22px); border-radius: clamp(16px, 1.6vw, 28px); box-shadow: 0 2vh 6vh -2vh rgba(0, 0, 0, .8); }
+    .st-qr-cap { margin-top: 2.6vh; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; font-size: clamp(20px, min(2.3vw, 3.8vh), 44px); color: var(--e-ink); }
+
+    /* Rândul de jos: starea și sponsorul, discrete dar citibile. */
+    .st-status, .st-sponsor { bottom: 4.5vh; font-size: clamp(16px, min(1.6vw, 2.6vh), 30px); color: var(--st-soft); }
+    .st-status { left: 6vw; right: 40vw; }
+    .st-sponsor { right: 6vw; text-align: right; }
+
+    /* Dezvăluirea: fiecare rând își umple bara cu procentul lui; câștigătoarea, mare și verde. */
+    .reveal { gap: 1.4vh; margin-top: 3.5vh; max-width: 1600px; }
+    .rv-row { position: relative; isolation: isolate; grid-template-columns: 1.5em minmax(0, 1fr) auto; gap: 1.6vw; padding: .14em .35em; line-height: 1.05; font-size: clamp(30px, min(4.4vw, 7.6vh), 96px); transform: translateY(.4em); transition: opacity .6s var(--st-ease), transform .6s var(--st-ease); }
+    .rv-row::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); border-radius: .1em; background: rgba(255, 255, 255, .07); transform: scaleX(0); transform-origin: left; transition: transform 1.1s var(--st-ease) .15s; }
+    .rv-row.show::before { transform: scaleX(1); }
+    .rv-row span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+    .rv-row .pct { font-size: .62em; color: var(--st-soft); }
+    /* Câștigătoarea: crește doar numele (coloana cu poziția rămâne la fel, ca numele să stea aliniate). */
+    .rv-row.win { padding-block: .22em; }
+    .rv-row.win span:nth-child(2) { font-size: min(1.55em, 7.5vw, 14vh); line-height: .95; }
+    .rv-row.win .pct { font-size: 1em; }
+    .rv-row.win::before { background: rgba(0, 255, 0, .16); }
+    .rv-row.win .pos { color: var(--e-acc); }
+
+    /* Numărătoarea 3-2-1 și codul norocos: centrate, pe tot ecranul. */
+    .big321 { text-align: center; font-size: clamp(180px, min(36vw, 64vh), 660px); }
+    .st-title + .big321 { text-align: left; margin-top: 2vh; } /* codul norocos stă sub titlu, aliniat cu el */
+
+    @media (prefers-reduced-motion: reduce) { .rv-row, .rv-row::before { transition: none; transform: none; } }
+  </style>
 </head>
 <body data-kiosk>
   <main class="st">
@@ -116,7 +167,7 @@
       }
       $('main').innerHTML = `<p class="st-kicker">${esc(s.artist || '')} · ${label}</p><div class="reveal" id="rv">${rows.slice().reverse().map(([o, n]) => {
         const pos = rows.findIndex((r) => r[0] === o) + 1;
-        return `<div class="rv-row ${pos === 1 ? 'win' : ''}"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${pct[o]}%</span></div>`;
+        return `<div class="rv-row ${pos === 1 ? 'win' : ''}" style="--p:${pct[o]}%"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${pct[o]}%</span></div>`;
       }).join('')}</div><p class="st-count num" style="margin-top:3vh"><b>${res.total}</b> voturi</p>`;
       const els = [...document.querySelectorAll('.rv-row')];
       els.forEach((el, i) => setTimeout(() => el.classList.add('show'), 300 + i * 1100));

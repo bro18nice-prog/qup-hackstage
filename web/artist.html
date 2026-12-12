@@ -7,51 +7,141 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <style>
+    /* Finisaj doar pentru această pagină: un singur buton verde aprins = pasul următor. */
+    .ad { max-width: 1240px; padding: 20px 24px 88px; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 1100px) {
+      .ad { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
+      .ad-top, #keyCard { grid-column: 1 / -1; }
+    }
+    .ad-top { padding-bottom: 4px; }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand .cond { font-size: 32px; }
+    .brand span:last-child { font-size: 15px; }
+    .ad-top .row { gap: 16px; font-size: 14px; }
+    .ad-top a { color: var(--e-dim); text-decoration: none; border-bottom: 1px solid var(--e-line); padding: 4px 0; }
+    .ad-top a:hover { color: var(--e-ink); border-color: var(--e-dim); }
+    .ad-top a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+    .tag { font-size: 13px; padding: 4px 10px; }
+
+    .ad-card { padding: 20px; gap: 16px; }
+    .ad-card h2 { display: flex; align-items: center; gap: 10px; font-size: 14px; letter-spacing: .06em; color: #c4c4bc; }
+    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 13px; letter-spacing: 0; font-weight: 800; }
+    .step.off { background: transparent; color: var(--e-dim); border: 1px solid var(--e-line); }
+    .ad-card p.dim, .hint { font-size: 14px; line-height: 1.45; color: var(--e-dim); }
+
+    /* Câmpuri: etichetă vizibilă deasupra, aceeași înălțime cu butoanele. */
+    .field { display: grid; gap: 6px; }
+    .field > label { font-size: 13px; color: var(--e-dim); }
+    select, input[type=number], input[type=password] { min-height: 46px; padding: 10px 12px; font: inherit; color: var(--e-ink); background: #141412; border: 1px solid #3a3a35; border-radius: 10px; }
+    select:hover, input:hover { border-color: #55554e; }
+    select:focus-visible, input:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 1px; }
+    #artist, #gone { min-width: 200px; }
+    #secs { width: 96px; }
+    #key { flex: 1; min-width: 260px; }
+    .row.end { align-items: flex-end; }
+
+    /* Butoane: stare activă clară, dezactivat = contur punctat, nu doar estompat. */
+    button { min-height: 46px; font-weight: 600; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
+    button:hover:not(:disabled) { border-color: #6a6a62; }
+    button:active:not(:disabled) { transform: scale(.97); }
+    button.go:hover:not(:disabled) { background: #5cff5c; border-color: #5cff5c; }
+    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: #5c5c56; border: 1px dashed #34342f; font-weight: 600; }
+    button.danger:hover:not(:disabled) { background: rgba(255, 59, 48, .12); }
+
+    /* Lista de piese */
+    .songs { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+    .song-btn { min-height: 52px; font-weight: 500; line-height: 1.25; }
+    .song-btn[aria-pressed="true"] { background: rgba(0, 255, 0, .08); font-weight: 700; }
+    .song-btn[aria-pressed="true"]::before { content: "✓ "; }
+    .picked { margin: 0; padding: 12px 16px 12px 36px; border: 1px solid var(--e-line); border-radius: 12px; background: #090908; gap: 6px; }
+    .picked li { flex-wrap: wrap; column-gap: 10px; row-gap: 2px; }
+    .picked li b { font-size: 16px; }
+    .picked li .dim { font-size: 13px; }
+    .picked li.dim { list-style: none; margin-left: -20px; font-size: 14px; }
+    #read { font-size: 13px; }
+
+    /* Pe scenă: fluxul în ordine, cu pasul următor aprins. Când sunt două aprinse, cel de după rămâne verde, „Pornește” trece pe secundar. */
+    .flow { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .flow button { width: 100%; }
+    .big-go { font-size: 30px; padding: 14px 20px; line-height: 1; }
+    #stop:not(:disabled) { background: var(--e-warn); color: #1a1500; border-color: var(--e-warn); }
+    #stop:not(:disabled):hover { background: #ffe14d; }
+    #reveal { font-family: var(--e-cond); font-size: 26px; text-transform: uppercase; font-weight: 800; }
+    #stop { font-family: var(--e-cond); font-size: 24px; text-transform: uppercase; font-weight: 800; }
+    .stage:has(#reveal:not(:disabled)) #start:not(:disabled),
+    .stage:has(#lucky:not(:disabled)) #start:not(:disabled) { background: var(--e-card); color: var(--e-ink); border: 1px solid #4a4a44; font-size: 22px; }
+    #lucky:not(:disabled) { background: var(--e-acc); color: var(--e-acc-ink); border-color: var(--e-acc); }
+    .lucky-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    #luckyOut { font-size: 14px; }
+    .lights-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--e-line); }
+    .lights-row .lbl { font-size: 13px; color: var(--e-dim); margin-right: 4px; }
+
+    .live { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+    .live div { background: #090908; padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+    .live div .dim { font-size: 12px; overflow-wrap: anywhere; }
+    .live b { font-size: 32px; line-height: 1; }
+    .live div:first-child b { color: var(--e-acc); }
+
+    .demo-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .demo-row .danger { margin-left: auto; }
+    #msg:empty { display: none; }
+    #msg { color: var(--e-ink); font-size: 14px; }
+
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
+  </style>
 </head>
 <body>
   <main class="ad">
     <div class="ad-top">
-      <div><span class="cond acc" style="font-size:30px">QUP</span> <span class="dim">· panoul artistului</span></div>
-      <div class="row"><span class="tag" id="mode"></span><a class="dim" href="scena.html" target="_blank">ecranul de scenă ↗</a><a class="dim" href="encore.html" target="_blank">telefonul ↗</a></div>
+      <div class="brand"><span class="cond acc">QUP</span><span class="dim">Panoul artistului</span></div>
+      <div class="row"><span class="tag" id="mode"></span><a href="scena.html" target="_blank">Deschide ecranul de scenă ↗</a><a href="encore.html" target="_blank">Deschide telefonul ↗</a></div>
     </div>
 
     <section class="ad-card" id="keyCard" hidden>
-      <h2>Cheia de admin (o dată pe laptop; o folosește și panoul lui Selly)</h2>
-      <div class="row"><input id="key" type="password" autocomplete="off" placeholder="din Supabase: select admin_key from qup_secret" aria-label="Cheia de admin"><button id="saveKey">Salvează</button></div>
+      <h2>Cheia de admin</h2>
+      <div class="field">
+        <label for="key">Cheia de admin (o dată pe laptop; o folosește și panoul lui Selly)</label>
+        <div class="row"><input id="key" type="password" autocomplete="off" aria-describedby="keyHint"><button id="saveKey" class="go">Salvează cheia</button></div>
+        <p class="hint" id="keyHint">O iei din Supabase: select admin_key from qup_secret</p>
+      </div>
     </section>
 
     <section class="ad-card">
-      <h2>1 · Encore: alegi 3 piese deja programate în show</h2>
-      <div class="row"><label for="artist" class="dim">Artist</label><select id="artist"></select>
+      <h2><span class="step">1</span>Encore: alegi 3 piese deja programate în show</h2>
+      <div class="row end">
+        <div class="field"><label for="artist">Artist</label><select id="artist"></select></div>
         <button id="suggest">Propune variantele</button><span class="dim" id="read"></span></div>
       <div class="songs" id="songs"></div>
       <ol class="picked" id="picked"></ol>
-      <div class="row"><label class="dim" for="secs">Secunde de vot</label><input id="secs" type="number" min="10" max="120" step="5" style="width:90px">
+      <div class="row end">
+        <div class="field"><label for="secs">Secunde de vot</label><input id="secs" type="number" min="10" max="120" step="5"></div>
         <button id="prep" class="go">Aprob variantele</button></div>
     </section>
 
-    <section class="ad-card">
-      <h2>2 · Pe scenă</h2>
-      <div class="row">
+    <section class="ad-card stage">
+      <h2><span class="step">2</span>Pe scenă</h2>
+      <div class="flow">
         <button id="start" class="go big-go">Pornește encore-ul</button>
         <button id="stop">Oprește votul</button>
         <button id="reveal" class="go">Dezvăluie</button>
-        <select id="pattern" aria-label="Efectul luminilor"><option value="val">Val (sclipiri)</option><option value="pulse">Puls lent</option><option value="win">Câștigătorul</option></select><button id="lights">Lumini acum</button>
       </div>
-      <div class="row"><button id="lucky">Lucky winner: alege un om pentru scenă</button><span class="dim" id="luckyOut"></span></div>
+      <div class="lucky-row"><button id="lucky">Alege lucky winner-ul</button><span class="dim" id="luckyOut"></span></div>
       <div class="live" id="live"></div>
+      <div class="lights-row"><label class="lbl" for="pattern">Luminile telefoanelor</label><select id="pattern"><option value="val">Val (sclipiri)</option><option value="pulse">Puls lent</option><option value="win">Câștigătorul</option></select><button id="lights">Aprinde luminile</button></div>
     </section>
 
     <section class="ad-card">
-      <h2>Planul B · un artist nu mai ajunge</h2>
-      <div class="row"><label class="dim" for="gone">Cine a anulat</label><select id="gone"></select>
-        <button id="planB">Publicul alege cine urcă</button></div>
+      <h2><span class="step off">B</span>Planul B · un artist nu mai ajunge</h2>
+      <div class="row end">
+        <div class="field"><label for="gone">Cine a anulat</label><select id="gone"></select></div>
+        <button id="planB">Pregătește votul de Plan B</button></div>
       <p class="dim">Publicul alege dintre artiștii deja pe afiș. Pornești votul tot din „Pe scenă”.</p>
     </section>
 
     <section class="ad-card">
       <h2>Demo</h2>
-      <div class="row"><button id="sim">Simulează 200 de voturi</button><button id="reset" class="danger">Resetează demo-ul</button></div>
+      <div class="demo-row"><button id="sim">Simulează 200 de voturi</button><button id="reset" class="danger">Resetează demo-ul</button></div>
       <p class="dim" id="msg" role="status"></p>
     </section>
   </main>
