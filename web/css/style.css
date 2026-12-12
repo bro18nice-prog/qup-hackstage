@@ -16,7 +16,9 @@ html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 
 body { background: radial-gradient(1200px 600px at 80% -10%, rgba(139, 92, 246, .18), transparent 60%), radial-gradient(900px 500px at -10% 10%, rgba(46, 230, 166, .08), transparent 60%), var(--bg); min-height: 100vh; }
 h1, h2, h3, h4, p { margin: 0; }
 button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background .15s, border-color .15s; }
-button:hover { border-color: rgba(167, 139, 250, .5); }
+@media (hover: hover) { button:hover { border-color: rgba(167, 139, 250, .5); } }
+/* Pe ecran tactil (telefon, tabletă) butoanele au cel puțin 44 px, ca să nimerești din prima. */
+@media (pointer: coarse) { button, details.manual summary { min-height: 44px; } details.manual summary { display: inline-flex; align-items: center; } }
 button[aria-pressed="true"] { background: rgba(167, 139, 250, .18); border-color: var(--violet); color: #fff; }
 button:disabled { opacity: .6; cursor: wait; }
 button.primary { background: var(--violet); border-color: var(--violet); color: #0b0820; font-weight: 600; }

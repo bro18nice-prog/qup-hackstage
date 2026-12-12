@@ -48,9 +48,12 @@
     .delfi button { min-height: 44px; padding: 8px 20px; }
     .delfi button:disabled { opacity: 1; background: transparent; color: var(--n-faint); border: 1px dashed var(--n-line-2); box-shadow: none; cursor: not-allowed; }
     button.reset { padding: 10px 24px; }
-    @media (hover: hover) and (pointer: fine) { button.reset:hover:not(:disabled) { background: var(--n-bad-ink); border-color: var(--n-bad-ink); } }
+    button.reset { box-shadow: none; }
+    @media (hover: hover) and (pointer: fine) { button.reset:hover:not(:disabled) { background: var(--n-bad-ink); border-color: var(--n-bad-ink); color: #1a0505; box-shadow: none; } }
     #resetMsg { font-size: 15px; font-weight: 600; }
-    .checks li { padding: 14px 16px; }
+    .checks li { padding: 14px 16px; align-items: start; }
+    /* Rândurile cu mesaj lung pe mai multe linii: iconița stă lângă titlu, nu plutește la mijloc. */
+    .checks .ic { margin-top: -2px; }
     .checks li.wait .ic { animation: pulse 1.2s ease-in-out infinite; }
     .checks li.bad { border-color: rgba(248, 113, 113, .35); }
     .checks b { font-weight: 600; font-size: 16px; }
@@ -93,12 +96,12 @@
       <nav class="links" aria-label="Ecranele demo-ului">
         <a href="slides.html" target="qup-slides"><b>Slide-urile</b><small>pe proiector · F = ecran complet · T = cronometru</small></a>
         <a href="index.html?t=23:07" target="qup-demo"><b>Demo 1 · Camerele</b><small>simularea, direct la 23:07</small></a>
-        <a href="video.html" target="qup-demo"><b>Demo 2 · Video real</b><small>doar pe laptop, cu analiza pornită</small></a>
+        <a href="video.html" target="qup-demo"><b>Demo 2 · Video real</b><small>mai multe camere, doar pe laptop cu analiza pornită</small></a>
         <a href="scena.html?z=sala" target="qup-scena"><b>Clasamentul pe ecran</b><small>codul QR pentru vot și clasamentul live</small></a>
         <a href="artist.html" target="qup-artist"><b>Panoul DJ-ului</b><small>lista de piese, votul, clasamentul</small></a>
         <a href="encore.html" target="qup-vot"><b>Votul publicului</b><small>ce vede publicul pe telefon</small></a>
         <a href="echipa.html" target="qup-echipa"><b>Echipa artistului</b><small>raportul după concert</small></a>
-        <a href="panou.html" target="qup-panou"><b>Panoul lui Selly</b><small>agentul și cozile</small></a>
+        <a href="panou.html" target="qup-panou"><b>Panoul lui Selly</b><small>zonele, cozile, propunerile QUP</small></a>
         <a href="energometru.html" target="qup-energie"><b>Energometrul</b><small>laptopul îndreptat spre sală</small></a>
         <a href="aprobare.html" target="qup-aprobare"><b>Aprobarea</b><small>ce văd jurații pe telefon</small></a>
       </nav>
@@ -113,7 +116,7 @@
         <li>Cheia de admin e salvată (bifa verde de sus), pe laptopul de pe care rulează panoul DJ-ului și panoul lui Selly.</li>
         <li>Resetează tot demo-ul, apoi deschide panoul lui Selly (pornește agentul).</li>
         <li>În panoul DJ-ului: pune 10–20 de piese și deschide votul înainte de demo, ca jurații să găsească votul deschis când scanează.</li>
-        <li>Analiza video: pe laptop pornește scurtătura „Crowd Analytics - Analiza video” și deschide <b>localhost:5173/video.html</b>; online pagina nu are imagine.</li>
+        <li>Analiza video: pe laptop pornește scurtătura „Crowd Analytics - Analiza video”; deschide singură Chrome pe <b>127.0.0.1:5174/video.html</b>, cu toate camerele. Online pagina nu are imagine.</li>
         <li>Slide-ul 3 deschide simularea (direct la 23:07), slide-ul 4 analiza video, slide-ul 5 are codul QR pentru aprobare, slide-ul 6 deschide clasamentul pe ecran. Toate se deschid în același tab de demo.</li>
         <li>Puțini jurați? În panoul DJ-ului se pot simula voturi.</li>
       </ol>
@@ -128,9 +131,27 @@
     const sv = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const IC = { ok: sv('<path d="M3.5 8.5 6.5 11.5 12.5 4.5"/>'), warn: sv('<path d="M8 3.5v5.5"/><circle cx="8" cy="12.4" r=".6"/>'), bad: sv('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'), wait: sv('<circle cx="4" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12" cy="8" r=".6"/>') };
     const row = (st, title, det) => `<li class="${st}"><span class="ic" aria-hidden="true">${IC[st]}</span><span><b>${esc(title)}</b><span class="det">${det}</span></span><span class="sr">${{ ok: 'merge', warn: 'atenție', bad: 'nu merge', wait: 'verific' }[st]}</span></li>`;
+    // Plural românesc: 1 vot, 2 voturi, 20 de voturi.
+    const pl = (n, unu, multe) => n === 1 ? `un ${unu}` : `${n.toLocaleString('ro-RO')}${n % 100 >= 20 || n % 100 === 0 && n > 0 ? ' de' : ''} ${multe}`;
     const NAMES = { supabase: 'Supabase (merge pe date mobile)', server: 'serverul de pe laptop (doar în aceeași rețea)', local: 'doar acest browser (fără rețea)' };
 
+    // Doar pentru test: demo.html?date=rau arată cele mai urâte date realiste (mesaje lungi, cifre mari, 1 vot).
+    const WORST = new URLSearchParams(location.search).get('date') === 'rau';
+    function worst() {
+      $('checks').innerHTML = [
+        row('warn', 'Unde stau datele', esc(NAMES.server)),
+        row('bad', 'Legătura', `nu răspunde: ${esc('TypeError: Failed to fetch (https://cytksexhukecmfkdafce.supabase.co/rest/v1/rpc/qup_time?select=*&apikey=sb_publishable_xxxxxxxxxxxxxxxxxxxx)')}`),
+        row('warn', 'Legătura', 'răspunde în 14873 ms · ceasul laptopului e decalat cu -3607 s (telefoanele se corectează singure)'),
+        row('bad', 'Cheia de admin', 'salvată, dar greșită. Scrie-o din nou mai jos.'),
+        row('warn', 'Votul pentru DJ', `vot deschis · ${pl(1, 'vot', 'voturi')} · resetează înainte de pitch`),
+        row('warn', 'Votul pentru DJ', `setul a început · ${pl(152384, 'vot', 'voturi')} · resetează înainte de pitch`),
+        row('ok', 'Agentul', 'ora 23:59 · o propunere așteaptă'),
+      ].join('');
+      $('keyRow').hidden = false;
+    }
+
     async function check() {
+      if (WORST) return worst();
       // Cele 5 rânduri apar de la început (în așteptare), ca lista să nu crească sub ochi și să nu împingă butoanele.
       const WAIT = ['Unde stau datele', 'Legătura', 'Cheia de admin', 'Votul pentru DJ', 'Agentul'];
       $('checks').innerHTML = WAIT.map((t) => row('wait', t, 'verific…')).join('');
@@ -160,12 +181,12 @@
         const r = await link.createLink().results();
         const ph = link.phaseOf(r.state);
         const NAMES_PH = { gol: 'niciun vot', pregatit: 'lista e gata, votul nu e deschis', vot: 'vot deschis', inchis: 'vot închis', dezvaluit: 'setul a început' };
-        out.push(row(ph === 'gol' ? 'ok' : 'warn', 'Votul pentru DJ', `${NAMES_PH[ph] || esc(ph)}${r.total ? ` · ${r.total} voturi` : ''}${ph === 'gol' ? '' : ' · resetează înainte de pitch'}`));
+        out.push(row(ph === 'gol' ? 'ok' : 'warn', 'Votul pentru DJ', `${NAMES_PH[ph] || esc(ph)}${r.total ? ` · ${pl(r.total, 'vot', 'voturi')}` : ''}${ph === 'gol' ? '' : ' · resetează înainte de pitch'}`));
       } catch { out.push(row('bad', 'Votul pentru DJ', 'nu pot citi starea')); }
       try {
         const a = (await api.agentGet()).snap;
         const n = (a?.proposals || []).filter((p) => p.status === 'asteapta').length;
-        out.push(row(a ? 'ok' : 'warn', 'Agentul', a ? `ora ${esc(a.ora || '?')} · ${n} propuneri așteaptă` : 'pornește când deschizi panoul lui Selly'));
+        out.push(row(a ? 'ok' : 'warn', 'Agentul', a ? `ora ${esc(a.ora || '?')} · ${n === 0 ? 'nicio propunere nu așteaptă' : n === 1 ? 'o propunere așteaptă' : `${pl(n, 'propunere', 'propuneri')} așteaptă`}` : 'pornește când deschizi panoul lui Selly'));
       } catch { out.push(row('bad', 'Agentul', 'nu pot citi starea')); }
       $('checks').innerHTML = out.join('');
     }
