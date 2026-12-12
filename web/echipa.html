@@ -56,6 +56,33 @@
       background: var(--n-card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a3a3ad' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center;
       box-shadow: inset 0 0 0 1px var(--n-line-2); }
     select option { background: var(--n-card-2); color: var(--ink); }
+    /* Alegerea artistului: buton-pastilă + listă proprie, rotunjită, care se deschide lin din buton
+       (lista nativă a browserului nu se poate rotunji). Selectul ascuns ține valoarea pentru restul paginii. */
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .alege { position: relative; }
+    .alege .lbl { font-size: 15px; color: var(--ink-2); }
+    .alege-b { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; min-width: 240px; max-width: 100%; padding: 12px 18px; border: 0; border-radius: 999px;
+      background: var(--n-card-2); color: var(--ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px var(--n-line-2);
+      transition: transform .15s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease); }
+    .alege-b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .alege-b svg { width: 12px; height: 8px; flex: none; color: var(--ink-2); transition: transform .25s var(--ease); }
+    .alege-b[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .alege-b[aria-expanded="true"] { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+    @media (hover: hover) and (pointer: fine) { .alege-b:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); } }
+    .alege-b:active { transform: scale(.97); }
+    .alege-b:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
+    .alege-l { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; min-width: 100%; margin: 0; padding: 6px; list-style: none; display: grid; gap: 2px;
+      background: var(--n-card-2); border-radius: 20px; box-shadow: inset 0 0 0 1px var(--n-line-2), 0 24px 48px -16px rgba(0, 0, 0, .7);
+      transform-origin: top left; opacity: 0; transform: translateY(-4px) scale(.97); visibility: hidden; pointer-events: none;
+      transition: opacity .16s var(--ease), transform .2s var(--ease), visibility 0s linear .2s; }
+    .alege-l.deschis { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .16s var(--ease), transform .2s var(--ease), visibility 0s; }
+    .alege-l li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 10px 14px; border-radius: 14px; font-size: 16px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+      transition: background-color .12s var(--ease), color .12s var(--ease); }
+    .alege-l li.activ { background: rgba(255, 255, 255, .1); color: var(--ink); }
+    .alege-l li[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+    .alege-l li[aria-selected="true"]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--n-acc); flex: none; }
+    @media (prefers-reduced-motion: reduce) { .alege-l, .alege-l.deschis, .alege-b svg { transition: none; } }
+    @media (max-width: 1000px) { .alege-b { width: 100%; min-width: 0; } .alege-l { right: 0; } }
     @media (hover: hover) and (pointer: fine) { select:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); } }
     /* Butoanele vin din css/tema-noapte.css: .n-btn (roz, acțiunea principală), .n-btn-2 (secundar). */
     select:active { transform: scale(.97); }
@@ -281,7 +308,11 @@
         <p class="sub" id="sub"></p>
       </div>
       <div class="ctl">
-        <div class="field"><label for="artist">Artistul</label><select id="artist"></select></div>
+        <div class="field alege"><span class="lbl" id="artistL">Artistul</span>
+          <select id="artist" class="sr" tabindex="-1" aria-hidden="true"></select>
+          <button type="button" id="artBtn" class="alege-b" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="artistL artBtn"><span id="artTxt">Artist</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <ul id="artList" class="alege-l" role="listbox" aria-labelledby="artistL" tabindex="-1"></ul>
+        </div>
         <button id="csv" class="n-btn raza" type="button">Descarcă raportul (CSV)</button>
       </div>
     </header>
@@ -422,6 +453,33 @@
     sel.innerHTML = SETS.map((s) => `<option value="${esc(s.artist.id)}">${esc(s.artist.name)} · ${s.at}${stateOf(s.artist.id) === 'urmeaza' ? ' (urmează)' : stateOf(s.artist.id) === 'acum' ? ' (cântă acum)' : ''}</option>`).join('');
     const want = QS.get('a');
     sel.value = SETS.some((s) => s.artist.id === want) ? want : (SETS.find((s) => s.artist.id === 'a') || SETS[0]).artist.id;
+
+    // Lista proprie pentru alegerea artistului: clic, săgeți sus/jos, Enter, Escape; scrie în selectul ascuns.
+    const artBtn = $('artBtn'), artList = $('artList');
+    let artI = 0;
+    const optiuni = () => [...sel.options];
+    const alegeSync = () => { $('artTxt').textContent = sel.selectedOptions[0]?.textContent || ''; };
+    const deseneazaLista = () => {
+      artList.innerHTML = optiuni().map((o, i) => `<li role="option" id="art-${i}" data-v="${esc(o.value)}" aria-selected="${o.value === sel.value}">${esc(o.textContent)}</li>`).join('');
+    };
+    const activ = (i) => { artI = (i + sel.options.length) % sel.options.length; artList.querySelectorAll('li').forEach((li, k) => li.classList.toggle('activ', k === artI)); artList.setAttribute('aria-activedescendant', 'art-' + artI); };
+    const deschide = () => { deseneazaLista(); artList.classList.add('deschis'); artBtn.setAttribute('aria-expanded', 'true'); activ(Math.max(0, sel.selectedIndex)); artList.focus({ preventScroll: true }); };
+    const inchide = (focus = true) => { artList.classList.remove('deschis'); artBtn.setAttribute('aria-expanded', 'false'); if (focus) artBtn.focus({ preventScroll: true }); };
+    const alege = (v) => { if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change')); } alegeSync(); inchide(); };
+    artBtn.onclick = () => artList.classList.contains('deschis') ? inchide() : deschide();
+    artBtn.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); deschide(); } };
+    artList.onclick = (e) => { const li = e.target.closest('li'); if (li) alege(li.dataset.v); };
+    artList.onpointermove = (e) => { const li = e.target.closest('li'); if (li) activ([...artList.children].indexOf(li)); };
+    artList.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); activ(artI + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); activ(artI - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); activ(0); }
+      else if (e.key === 'End') { e.preventDefault(); activ(-1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alege(sel.options[artI].value); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { inchide(e.key === 'Escape'); }
+    };
+    document.addEventListener('pointerdown', (e) => { if (artList.classList.contains('deschis') && !e.target.closest('.alege')) inchide(false); });
+    alegeSync();
 
     let report = null;
 
@@ -594,7 +652,7 @@
         $('none').innerHTML = `<h2>Concertul începe la ${st.at}, raportul încă nu există</h2>
           <p>Se scrie singur din primul minut al setului: publicul minut cu minut, energia, piesele și fanii noi. Descărcarea CSV pornește tot atunci.</p>
           ${ready.length ? `<div class="btns">${ready.map((x, i) => `<button class="${i ? 'n-btn-2' : 'n-btn raza'}" data-a="${esc(x.artist.id)}">Deschide raportul lui ${esc(x.artist.name)}</button>`).join('')}</div>` : '<p>Niciun set nu a început încă în seara asta.</p>'}`;
-        $('none').querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { sel.value = b.dataset.a; render(); sel.focus(); });
+        $('none').querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { sel.value = b.dataset.a; alegeSync(); render(); artBtn.focus(); });
         return;
       }
       const live = st.state === 'acum';
