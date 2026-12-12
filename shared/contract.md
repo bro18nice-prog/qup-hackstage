@@ -1,7 +1,7 @@
 # Contractul dintre `web/` și server (QUP)
 
 > **Propus de partea web, 12.12. De confirmat împreună.** Orice schimbare aici se face doar cu acordul amândurora.
-> Până există serverul, paginile merg în **mod local** (taburile aceluiași browser). Când serverul e gata, se pune adresa lui în `web/js/encore/settings.js` → `serverUrl`.
+> **Implementat în `server/server.mjs` (12.12)**, fără pachete, totul în memorie. Pornit cu `npm run server`, servește și paginile; atunci `web/js/encore/env.js` primește adresa serverului și paginile trec singure în mod server. Cu `py -m http.server` rămân în **mod local** (taburile aceluiași browser).
 
 ## Evenimentul comun
 `{ zona, ora (ISO), tip, valoare, sursa: "real" | "simulat" }`
@@ -24,17 +24,18 @@ Orele sunt milisecunde, după ceasul serverului. `revealAt` = momentul în care 
 | Adresa | Cerere | Răspuns |
 |---|---|---|
 | `GET /api/time` | — | `{ now }` |
-| `GET /api/qr?zona=sala` | — | `{ cod }`, se schimbă la 30 s, semnat HMAC |
-| `POST /api/ticket` | `{ zona, cod }` | `{ bilet }`, semnat: runda + zona + ora serverului |
-| `POST /api/vote` | `{ voteId, round, option, device, castAt, ticket }` | `{ ok }` sau `{ ok:false, error }`. Același `voteId` = numărat o dată. Un vot pe `device` pe rundă. Acceptat dacă `ticket` e valid și votul ajunge până la `endsAt` + 120 s |
-| `GET /api/results` | — | `{ state, counts: { opțiune: n }, total }`. **În faza `vot`, `counts` poate fi gol** (ecranul arată doar `total`); complet după `dezvaluit`. `Cache-Control: max-age=3` |
+| `GET /api/qr?zona=sala` | — | `{ cod, adresa, schimbaLa }`; `cod` se schimbă la 30 s (HMAC) și e primit 90 s; `adresa` = adresa laptopului în rețea, pentru codul QR |
+| `POST /api/ticket` | `{ zona, cod }` | `{ ok, bilet }`, semnat: zona + ora serverului; ține 3 ore (telefonul îl ia imediat după scanare) |
+| `POST /api/vote` | `{ voteId, round, option, device, castAt, ticket }` | `{ ok }` sau `{ ok:false, error }`. Același `voteId` = numărat o dată. Un vot pe `device` pe rundă, max 30 pe adresă IP pe rundă. Bilet obligatoriu. Ora = a serverului la sosire; un vot care ajunge după `endsAt` + 2 s e primit doar dacă `castAt` ≤ `endsAt` și ajunge până la `endsAt` + 120 s |
+| `GET /api/results` | — | `{ state, counts: { opțiune: n }, total, winner? }` (`winner` după `dezvaluit`). **În faza `vot`, `counts` poate fi gol** (ecranul arată doar `total`); complet după `dezvaluit`. `Cache-Control: max-age=3` |
 | `GET /api/stream` (SSE) | — | evenimente `stare`, `total`, `dezvaluire`, `lumini`, `alerta`, `propunere`, `puls` (la 15 s) |
-| `POST /api/admin/runda` | antet `x-admin-key`; `{ actiune: pregateste | porneste | opreste | dezvaluie | lumini | simuleaza | reset, ...date }` | `{ ok, state }`. `pregateste` primește `kind, title, artist, options, reasons, seconds, sponsor` |
-| `POST /api/ai/variante` | `{ artist, piese }` | `{ variante: [{ piesa, motiv, tip }], citit }` în max 4 s; doar piese din lista primită |
-| `POST /api/evenimente` | `[eveniment, …]` | `{ ok }` |
-| `GET /api/panou/acum`, `/artisti`, `/tarabe` | — | de stabilit |
-| `POST /api/intreaba` | `{ intrebare }` | `{ raspuns, cifre, sursa }`, max 8 s |
-| `POST /api/agent/aproba`, `/respinge` | `{ id }` | `{ ok }` |
+| `POST /api/admin/runda` | de pe laptopul cu serverul, sau cu antetul `x-admin-key` (cheia se tipărește la pornire); `{ actiune: pregateste | porneste | opreste | dezvaluie | lumini | simuleaza | reset, ...date }` | `{ ok, state }`. `pregateste` primește `kind, title, artist, options, reasons, seconds, sponsor` |
+| `POST /api/ai/variante` | `{ artist, piese }` | `{ variante: [{ piesa, motiv, tip }], citit }` în max 4 s; doar piese din lista primită. **Încă neimplementat (503)**: panoul artistului folosește regula simplă |
+| `POST /api/evenimente` | `[eveniment, …]` | `{ ok }` (ultimele 20.000 în memorie) |
+| `GET /api/energie` | — | `{ evenimente }`: energia din ultimele 10 minute (energometrul poate fi pe alt laptop) |
+| `PUT` / `GET /api/cozi` | instantaneul cozilor (PUT doar de pe laptop) | `{ snap }` pentru `zona.html` pe alte aparate |
+| `GET /api/panou/acum`, `/artisti`, `/tarabe` | — | nefolosite: panoul calculează singur |
+| `POST /api/intreaba` | — | nefolosit: „Întreabă” merge prin serverul din `ai/` (port 8787) |
 
 ## Paginile web (partea „scenă”)
 - `web/encore.html`: telefonul (votul, salvat întâi pe telefon și retrimis singur).
@@ -43,12 +44,13 @@ Orele sunt milisecunde, după ceasul serverului. `revealAt` = momentul în care 
 
 ## Agentul cu aprobare (propus, 12.12)
 Acum rulează local: panoul (`panou.html`) ține agentul și publică starea în `localStorage['qup-agent']` + BroadcastChannel `qup-agent`; telefonul (`aprobare.html`) trimite deciziile pe același canal (`{type:'decizie', id, decizie:'aprob'|'refuz', motiv}`) și în `localStorage['qup-agent-decizie']`.
-Ca să meargă de pe telefonul juratului, serverul ar trebui să aibă:
+Cu serverul pornit, merge și de pe telefonul juratului (implementat):
 
 | Metodă | Cale | Ce face |
 |---|---|---|
-| PUT | `/api/agent/stare` | panoul trimite instantaneul agentului (propuneri, jurnal, scor) |
-| GET | `/api/agent/stare` (+ SSE `agent`) | telefonul citește propunerile |
-| POST | `/api/agent/decizie` | `{id, decizie, motiv}`; panoul le preia și execută |
+| PUT | `/api/agent/stare` | panoul (doar de pe laptop) trimite instantaneul agentului (propuneri, jurnal, scor) |
+| GET | `/api/agent/stare` (+ SSE `agent`) | `{ snap }`; telefonul citește propunerile la 1,5 s |
+| POST | `/api/agent/decizie` | `{id, decizie, motiv}`; primit doar pentru o propunere care încă așteaptă |
+| GET | `/api/agent/decizii?dupa=N` | `{ decizii: [{seq, id, decizie, motiv, la}], ultim }`; panoul le preia o dată pe secundă și execută |
 
 Evenimentele din jurnal: `agent_propune`, `agent_aprobat`, `agent_refuzat`, `agent_executat`, `agent_expirat`, `agent_inlocuit`, `predictie_verificata`.

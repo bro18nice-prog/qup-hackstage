@@ -37,7 +37,8 @@
       let url = new URL('encore.html', location.href);
       url.searchParams.set('z', zona);
       if (ENCORE.serverUrl) {
-        try { const r = await fetch(ENCORE.serverUrl.replace(/\/$/, '') + '/api/qr?zona=' + encodeURIComponent(zona)).then((x) => x.json()); url.searchParams.set('c', r.cod); } catch { }
+        // Serverul dă și adresa din rețea: dacă ecranul e deschis pe „localhost”, telefoanele primesc IP-ul laptopului.
+        try { const r = await fetch(ENCORE.serverUrl.replace(/\/$/, '') + '/api/qr?zona=' + encodeURIComponent(zona)).then((x) => x.json()); if (r.adresa) url = new URL('encore.html?z=' + encodeURIComponent(zona), r.adresa + '/'); url.searchParams.set('c', r.cod); } catch { }
       }
       if (url.href === lastUrl) return;
       lastUrl = url.href;

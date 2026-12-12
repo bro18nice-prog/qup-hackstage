@@ -35,28 +35,41 @@
   </main>
   <script type="module">
     import { REFUZ_MOTIVE } from './js/panou/agent.js';
+    import { ENCORE } from './js/encore/settings.js';
+    // Cu serverul: telefonul juratului citește propunerile de acolo și trimite decizia acolo.
+    const SRV = ENCORE.serverUrl ? ENCORE.serverUrl.replace(/\/$/, '') : '';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
     let snap = null, html = '', refusing = null, sent = {};
     let bc = null; try { bc = new BroadcastChannel('qup-agent'); bc.onmessage = (e) => { if (e.data?.type === 'stare') { snap = e.data.snap; draw(); } }; } catch { }
-    const load = () => { try { snap = JSON.parse(localStorage.getItem('qup-agent')); } catch { } draw(); };
+    const load = () => { try { snap = JSON.parse(localStorage.getItem('qup-agent')) || snap; } catch { } draw(); };
     addEventListener('storage', (e) => { if (e.key === 'qup-agent') load(); });
+    const pull = async () => { try { const r = await fetch(SRV + '/api/agent/stare', { cache: 'no-store' }).then((x) => x.json()); if (r.snap) { snap = r.snap; draw(); } } catch { } };
+    if (SRV) setInterval(pull, 1500);
+    let err = '';
 
     // Decizia pleacă pe ambele căi (același browser); cu server, ar merge spre /api/agent/decizie.
-    function send(id, decizie, motiv = '') {
+    async function send(id, decizie, motiv = '') {
       const d = { id, decizie, motiv, la: Date.now() };
-      sent[id] = decizie;
+      sent[id] = decizie; err = '';
       bc?.postMessage({ type: 'decizie', ...d });
       localStorage.setItem('qup-agent-decizie', JSON.stringify(d));
       navigator.vibrate?.(30);
       refusing = null; draw();
+      if (SRV) {
+        try {
+          const r = await fetch(SRV + '/api/agent/decizie', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }).then((x) => x.json());
+          if (!r.ok) { err = r.error || 'Nu a mers.'; delete sent[id]; }
+        } catch { err = 'Fără semnal. Apasă din nou.'; delete sent[id]; }
+        html = ''; draw();
+      }
     }
 
     function draw() {
       if (!snap) { $('cards').innerHTML = '<div class="ok done">Deschide panoul (panou.html) ca agentul să pornească.</div>'; return; }
       $('ora').textContent = snap.ora || '';
-      $('score').innerHTML = snap.score?.verificate ? `Agentul a nimerit <b class="acc">${snap.score.nimerite} din ${snap.score.verificate}</b> predicții · SIMULAT` : 'Predicțiile agentului se verifică la 10 minute după aprobare.';
+      $('score').innerHTML = (err ? `<b class="badTxt">${esc(err)}</b> · ` : '') + (snap.score?.verificate ? `Agentul a nimerit <b class="acc">${snap.score.nimerite} din ${snap.score.verificate}</b> predicții · SIMULAT` : 'Predicțiile agentului se verifică la 10 minute după aprobare.');
       const pend = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]);
       const h = pend.length ? pend.map((p) => `<article class="pcard card ${p.bani ? '' : 'safe'}">
           <div class="meta"><span class="badge">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">SIMULAT</span></div>
@@ -77,7 +90,7 @@
       }
       $('log').innerHTML = (snap.journal || []).slice(0, 12).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(j.tip.replace('agent_', '').replace('_', ' '))} · ${esc(j.text)}</li>`).join('') || '<li>Încă nimic.</li>';
     }
-    load();
+    load(); if (SRV) pull();
   </script>
 </body>
 </html>

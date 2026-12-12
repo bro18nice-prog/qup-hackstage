@@ -123,6 +123,8 @@ function createRemote(base, live) {
   setInterval(notify, ENCORE.pollSec * 1000);
   return {
     mode: 'server',
+    // Ora serverului (după serverNow), ca votul să poarte ora corectă chiar dacă ceasul telefonului e decalat.
+    now() { return Date.now() + offset; },
     async state() { last = (await get('/api/results')).state; return last; },
     async results() { const r = await get('/api/results'); last = r.state; return r; },
     on(cb) { listeners.add(cb); return () => listeners.delete(cb); },
@@ -178,7 +180,7 @@ export function createOutbox(link, onUpdate = () => {}) {
   return {
     pending: () => list().length,
     async cast(round, option, ticket) {
-      const v = { voteId: uuid(), round, option, device: deviceId(), castAt: Date.now(), ticket };
+      const v = { voteId: uuid(), round, option, device: deviceId(), castAt: link.now ? link.now() : Date.now(), ticket };
       write(OUTBOX_KEY, [...list(), v]);
       onUpdate({ voteId: v.voteId, status: 'salvat' });
       await flush();

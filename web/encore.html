@@ -33,6 +33,13 @@
     });
     try { offset = (await link.serverNow()) - Date.now(); } catch { offset = 0; }
     const now = () => Date.now() + offset;
+    // Biletul de sală se ia imediat după scanare (codul de pe ecran expiră în 90 s) și se păstrează pe telefon.
+    const BILET = 'qup-bilet';
+    async function getTicket() {
+      try { const t = JSON.parse(localStorage.getItem(BILET) || 'null'); if (t?.bilet && Date.now() - t.la < 3 * 3600_000) return t; } catch { }
+      try { const t = await link.ticket(); if (t?.bilet) { t.la = Date.now(); localStorage.setItem(BILET, JSON.stringify(t)); } return t; } catch { return null; }
+    }
+    if (link.mode === 'server') ticket = await getTicket();
 
     // Ecranul nu se stinge cât e votul sau luminile.
     let lock = null;
@@ -54,7 +61,8 @@
     async function cast(option) {
       const m = mine();
       if (m[state.id]) return;
-      if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
+      if (link.mode === 'server') { if (!ticket?.bilet) ticket = await getTicket(); }
+      else if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
       const v = await outbox.cast(state.id, option, ticket?.bilet || ticket?.round || null);
       m[state.id] = { option, voteId: v.voteId };
       localStorage.setItem(MINE, JSON.stringify(m));
