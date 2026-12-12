@@ -135,7 +135,7 @@
               <p>Scanează codul cu telefonul și apasă „Pornește camera”. Imaginea apare aici ca o cameră nouă.</p>
               <p class="muted" id="phoneUrl">Pornește analiza (Qup DEMO) ca să apară codul.</p>
               <p class="muted" id="phoneAlt"></p>
-              <p class="muted">Cel mai sigur: laptopul conectat la hotspotul telefonului. O singură dată pe laptop: <b>start\telefon-firewall.bat</b> (deschide portul 5175). La avertismentul de securitate de pe telefon: „Avansat → Continuă”.</p>
+              <p class="muted">Implicit merge prin internet, pe orice rețea (și pe datele mobile). Rezervă, fără internet: „rețeaua locală”, cu laptopul pe hotspotul telefonului și <b>start\telefon-firewall.bat</b> rulat o dată.</p>
             </div>
           </div>
         </div>
@@ -327,12 +327,15 @@
         try {
           const r = await fetch(b + 'api/lan', { cache: 'no-store' });
           if (!r.ok) continue;
-          const { url, urls = [url] } = await r.json();
-          const show = (u) => { drawQr($('qr'), u, 180); $('phoneUrl').textContent = u; };
-          show(urls[0]);
+          const { url, urls = [url], cloud } = await r.json();
+          const show = (u) => { drawQr($('qr'), u, 180); $('phoneUrl').textContent = u.replace(/\?c=.*/, ' (cod de sesiune)'); };
+          // Implicit prin internet (merge pe orice rețea); adresele locale rămân ca rezervă.
+          const all = cloud ? [cloud, ...urls] : urls;
+          show(all[0]);
+          urls.splice(0, urls.length, ...all);
           // Laptopul are mai multe adrese (ex. Wi-Fi și hotspot): dacă telefonul nu se conectează, încearcă alta.
           $('phoneAlt').innerHTML = urls.length > 1
-            ? 'Nu se conectează? Încearcă: ' + urls.map((u, i) => `<button type="button" data-u="${esc(u)}">adresa ${i + 1}</button>`).join(' ')
+            ? 'Variante: ' + urls.map((u, i) => `<button type="button" data-u="${esc(u)}">${u.includes('?c=') ? 'prin internet' : 'rețeaua locală ' + i}</button>`).join(' ')
             : '';
           $('phoneAlt').onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.u); };
           return;

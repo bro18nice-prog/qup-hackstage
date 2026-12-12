@@ -661,6 +661,37 @@ def main():
 
 
 PHONE_IN = os.path.join(WEB_DATA, "telefon_in.jpg")
+# Camera telefonului prin internet: telefonul pune ultima imagine în Supabase, laptopul o citește de acolo.
+# Merge pe orice rețea (și pe datele mobile), fără ca telefonul să vadă laptopul.
+CLOUD = {
+    "url": "https://bywgiyyqwyrbvyfuqtcx.supabase.co",
+    "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5d2dpeXlxd3lyYnZ5ZnVxdGN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3OTkxODYsImV4cCI6MjEwOTM3NTE4Nn0.lwOWEw0o8_K4EJL90ncCYtY7zR6NQW63Ep2WpxQBq0U",
+}
+PHONE_PAGE = "https://qup-hackstage-web.vercel.app/telefon.html"
+
+
+def cloud_poller(code):
+    """Citește din Supabase ultima imagine a telefonului (codul sesiunii) și o pune unde o caută analiza."""
+    import base64
+    import urllib.request
+    url = f"{CLOUD['url']}/rest/v1/qup_camera?id=eq.{code}&select=img,at"
+    hdr = {"apikey": CLOUD["key"], "Authorization": f"Bearer {CLOUD['key']}"}
+    last = None
+    while True:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=5) as r:
+                rows = json.loads(r.read())
+            if rows and rows[0]["at"] != last:
+                last = rows[0]["at"]
+                data = base64.b64decode(rows[0]["img"].split(",")[-1])
+                if data[:2] == b"\xff\xd8":
+                    tmp = PHONE_IN + ".tmp"
+                    with open(tmp, "wb") as f:
+                        f.write(data)
+                    os.replace(tmp, PHONE_IN)
+            time.sleep(0.12)
+        except Exception:
+            time.sleep(1.0)  # fără internet: încercăm din nou
 
 
 def lan_ips():
@@ -724,7 +755,8 @@ def serve_pages(port=5174, phone_port=5175):
             if self.path.startswith("/api/lan"):
                 ips = lan_ips()
                 return self.send_json({"ip": ips[0], "url": f"https://{ips[0]}:{phone_port}/telefon.html",
-                                       "urls": [f"https://{ip}:{phone_port}/telefon.html" for ip in ips]})
+                                       "urls": [f"https://{ip}:{phone_port}/telefon.html" for ip in ips],
+                                       "cloud": f"{PHONE_PAGE}?c={self.code}"})
             return super().do_GET()
 
         def do_POST(self):
@@ -742,6 +774,10 @@ def serve_pages(port=5174, phone_port=5175):
             os.replace(tmp, PHONE_IN)
             return self.send_json({"ok": True})
 
+    import secrets
+    code = secrets.token_hex(5)  # codul sesiunii: doar telefonul care a scanat codul QR trimite la laptopul ăsta
+    threading.Thread(target=cloud_poller, args=(code,), daemon=True).start()
+    Handler.code = code
     root = os.path.abspath(os.path.join(HERE, "..", "web"))
     handler = functools.partial(Handler, directory=root)
     try:

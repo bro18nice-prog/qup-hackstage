@@ -33,14 +33,37 @@
     <button class="alt" id="flip" hidden>Schimbă camera</button>
   </div>
   <div id="st">Apasă „Pornește camera”.</div>
-  <small>Filmați doar membrii echipei. Telefonul și laptopul trebuie să fie în aceeași rețea Wi-Fi (sau laptopul pe hotspotul telefonului).</small>
+  <small id="note">Filmați doar membrii echipei.</small>
 <script type="module">
 {
   const v = document.getElementById('v'), st = document.getElementById('st');
   const btn = document.getElementById('start'), flip = document.getElementById('flip');
   let stream = null, facing = 'environment', running = false, sent = 0, t0 = performance.now();
   const canvas = document.createElement('canvas');
+  // Cu ?c=COD (din codul QR) imaginile merg prin internet (Supabase), pe orice rețea.
+  // Fără cod, merg direct la laptop, în rețeaua locală.
+  const code = new URLSearchParams(location.search).get('c');
+  const SB = { url: 'https://bywgiyyqwyrbvyfuqtcx.supabase.co',
+    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5d2dpeXlxd3lyYnZ5ZnVxdGN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3OTkxODYsImV4cCI6MjEwOTM3NTE4Nn0.lwOWEw0o8_K4EJL90ncCYtY7zR6NQW63Ep2WpxQBq0U' };
+  const cloud = !!code && /^[a-z0-9]{8,24}$/.test(code);
+  const toB64 = (blob) => new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  async function send(blob) {
+    if (!cloud) {
+      const res = await fetch('/api/telefon', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
+      if (!res.ok) throw new Error(res.status);
+      return;
+    }
+    const res = await fetch(`${SB.url}/rest/v1/qup_camera?on_conflict=id`, {
+      method: 'POST',
+      headers: { apikey: SB.key, Authorization: `Bearer ${SB.key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ id: code, img: await toB64(blob), at: new Date().toISOString() }),
+    });
+    if (!res.ok) throw new Error(res.status);
+  }
   const say = (text, cls = '') => { st.textContent = text; st.className = cls; };
+  document.getElementById('note').textContent = 'Filmați doar membrii echipei. ' + (new URLSearchParams(location.search).get('c')
+    ? 'Imaginea merge prin internet doar la laptopul care a arătat codul QR; se șterge după o oră.'
+    : 'Telefonul și laptopul trebuie să fie în aceeași rețea Wi-Fi (sau laptopul pe hotspotul telefonului).');
 
   async function openCam() {
     if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -51,18 +74,17 @@
   async function loop() {
     while (running) {
       if (!v.videoWidth) { await new Promise((r) => setTimeout(r, 100)); continue; }
-      const k = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+      const k = Math.min(1, (cloud ? 720 : 960) / Math.max(v.videoWidth, v.videoHeight));
       canvas.width = Math.round(v.videoWidth * k); canvas.height = Math.round(v.videoHeight * k);
       canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.72));
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', cloud ? 0.62 : 0.72));
       try {
-        const res = await fetch('/api/telefon', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
-        if (!res.ok) throw new Error(res.status);
+        await send(blob);
         sent++;
         const dt = (performance.now() - t0) / 1000;
         if (dt > 1) { say(`Trimit imaginea la laptop · ${(sent / dt).toFixed(1)} cadre/s`, 'ok'); sent = 0; t0 = performance.now(); }
       } catch (e) {
-        say('Laptopul nu răspunde. E pornită analiza (Qup DEMO)? Sunteți în aceeași rețea?', 'err');
+        say(cloud ? 'Nu pot trimite imaginea: verifică internetul telefonului.' : 'Laptopul nu răspunde. E pornită analiza (Qup DEMO)? Sunteți în aceeași rețea?', 'err');
         await new Promise((r) => setTimeout(r, 1000));
       }
       await new Promise((r) => setTimeout(r, 40));
