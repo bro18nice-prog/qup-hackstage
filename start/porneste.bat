@@ -15,4 +15,5 @@ if exist "ai\.env" if not exist "ai\node_modules" (pushd ai & call npm install &
 if exist "ai\.env" if exist "ai\node_modules" powershell -NoProfile -Command "if(-not (Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue)){ Start-Process -FilePath 'cmd' -ArgumentList '/c','npm start' -WorkingDirectory (Resolve-Path 'ai').Path -WindowStyle Minimized }"
 rem Asteapta serverul, apoi deschide pagina.
 powershell -NoProfile -Command "for($i=0;$i -lt 30;$i++){ try { Invoke-WebRequest -UseBasicParsing 'http://localhost:5173/data/server-check.txt' -TimeoutSec 1 | Out-Null; break } catch { Start-Sleep -Milliseconds 300 } }"
+if "%PAGE%"=="--fara-pagina" goto :eof
 start "" "http://localhost:5173/%PAGE%"

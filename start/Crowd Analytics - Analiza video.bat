@@ -24,6 +24,7 @@ powershell -NoProfile -Command "if(-not (Get-NetTCPConnection -LocalPort 5173 -S
 rem Asteapta pana raspunde pagina, apoi o deschide.
 powershell -NoProfile -Command "for($i=0;$i -lt 40;$i++){ try { Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:5174/video.html' -TimeoutSec 1 | Out-Null; break } catch { Start-Sleep -Milliseconds 300 } }"
 rem Deschide pagina in Chrome (sau in browserul implicit, daca Chrome lipseste).
+if "%~1"=="--fara-pagina" goto :eof
 set "CHROME=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME%" set "CHROME=%LocalAppData%\Google\Chrome\Application\chrome.exe"

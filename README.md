@@ -6,7 +6,10 @@ Tema: **Live & Festivals**.
 
 ## Scurtături pe desktop (Windows)
 
+**Pentru demo: dublu-click pe „Qup DEMO”.** Ia ultima versiune de pe GitHub, pornește serverul paginilor, serverul AI (dacă există cheia) și analiza video pe toate camerele (`python\cameras.json`), apoi deschide ecranul de start în Chrome, ca aplicație. Ferestrele minimizate rămân deschise cât ține demo-ul.
+
 O singură dată: dublu-click pe `start\creeaza-scurtaturi.bat`. Pe desktop apar, în ordinea demo-ului:
+- **Qup DEMO**: tot demo-ul dintr-un click (vezi mai sus)
 - **Qup 0 - Toate ecranele**: pagina de start, cu scenariul demo-ului
 - **Qup 1 - Prezentare**: slide-urile
 - **Qup 2 - Simulare camere**: dashboard-ul cu simularea și măsurile
