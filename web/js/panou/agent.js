@@ -4,8 +4,12 @@
 // o propunere expiră în 10 min. Fiecare propunere are o predicție care se verifică singură.
 // Echilibrarea zonelor: o zonă peste 80% și una comparabilă sub 40% → „Echilibrează”, cel mult o dată
 // la 15 min pentru aceeași pereche de zone; alerta de siguranță (peste 100%) vine înaintea ei.
-import { capacity, BALANCE, POS } from './data.js';
-import { ZONES } from '../config.js';
+// În zona goală agentul pornește ceva: meet & greet cu un artist (cel mult o dată pe oră) sau o
+// reducere la barul ori taraba de acolo (costă bani, deci intră la plafonul de 2 pe oră); altfel doar
+// anunțul. Săgeata pe ecranele zonei pline însoțește fiecare variantă. Organizatorul poate porni
+// același lucru și singur, din panou („Pornește ceva aici”).
+import { capacity, BALANCE, ASSUMED, LEVERS, DISCOUNT, DISCOUNT_MIN, MEET_GAP } from './data.js';
+import { ZONES, ARTISTS, MODE_ARTIST } from '../config.js';
 import { clock } from '../metrics.js';
 
 export const WHITELIST = ['apă', 'limonadă', 'fresh', 'sandviș', 'pizza', 'merch', 'cafea'];
@@ -13,28 +17,56 @@ const PRODUCT = { bar: 'limonadă', food: 'apă', st: 'merch' };
 const MONEY_PER_HOUR = 2, MIN_LEI = 500, ALERT_GAP = 15, BALANCE_GAP = 15, EXPIRE = 10, CHECK_AFTER = 10;
 // Cum se citește fiecare rând din jurnal (panou și telefon).
 export const TIP = { agent_propune: 'propune', agent_aprobat: 'aprobat', agent_executat: 'executat', agent_executat_partial: 'executat parțial',
-  agent_refuzat: 'refuzat', agent_expirat: 'expirat', agent_inlocuit: 'înlocuit', predictie_verificata: 'predicție verificată' };
+  agent_refuzat: 'refuzat', organizator_porneste: 'pornit de organizator', agent_expirat: 'expirat', agent_inlocuit: 'înlocuit', predictie_verificata: 'predicție verificată' };
 // Săgeata de pe ecranul zonei pline, spre zona cu loc liber (după poziția pe harta festivalului).
 export function arrowTo(from, to) {
+  if (!ZONES[from] || !ZONES[to]) return '→';
   const c = (z) => { const s = ZONES[z].spot; return [s[0] + s[2] / 2, s[1] + s[3] / 2]; };
   const [x1, y1] = c(from), [x2, y2] = c(to);
   const i = Math.round(Math.atan2(y2 - y1, x2 - x1) / (Math.PI / 4));
   return ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(i + 8) % 8];
 }
-// Pârghiile pentru o pereche de zone: săgeata pe ecranele zonei pline mereu; la consum, ofertă la
-// cea mai apropiată tarabă din zona goală; la scene, anunț pe ecranul scenei pline.
-export function levers(r) {
-  const out = [`Săgeată pe ecranele din ${r.fromN}: „${r.toN}: loc liber, ${r.walk} min pe jos”`];
-  const o = offerFor(r);
-  if (o) out.push(`Ofertă -15% la ${o.produs} la ${o.pos}, cât ține mutarea`);
-  if (ZONES[r.from].kind === 'stage') out.push(`Anunț pe ecranul de la ${r.fromN}, între piese`);
-  return out;
+// Artistul pentru meet & greet: unul care nu cântă acum; întâi cel de pe scena zonei goale.
+function artistFor(fest, zone) {
+  const playing = MODE_ARTIST[fest.sim.mode];
+  const free = ARTISTS.filter((x) => x.id !== playing);
+  return free.find((x) => x.stage === zone) || free[0] || ARTISTS[0];
 }
-// Oferta din zona goală (doar la consum, doar produse din lista albă): cea mai apropiată tarabă.
-function offerFor(r) {
-  const pos = POS.filter((p) => p.zone === r.to).sort((a, b) => a.m - b.m)[0];
-  const produs = PRODUCT[r.to];
-  return pos && produs && checkOffer(produs) ? { zona: r.to, pos: pos.n, produs, text: `${pos.n}: -15% la ${produs} acum. Fără coadă.` } : null;
+// Pârghia pentru o pereche: meet & greet dacă n-a fost unul în ultima oră; altfel reducere, dacă zona
+// goală are bar sau tarabă și plafonul de bani mai permite; altfel anunțul.
+export function pickLever(fest, r, moneyFree) {
+  if (fest.canMeet()) return 'meet';
+  if (!r.real && fest.posIn(r.to) && moneyFree) return 'reducere';
+  return 'anunt';
+}
+// Ce face concret fiecare pârghie: textul cardului, ce apare pe ecrane, cât costă.
+export function leverPlan(fest, r, kind, m) {
+  const sageata = r.real ? '→' : arrowTo(r.from, r.to);
+  const arrowLine = `Săgeată pe ecranele din ${r.fromN}: „${r.toN}: loc liber, ${r.walk} min pe jos”`;
+  const stage = !r.real && ZONES[r.from]?.kind === 'stage';
+  if (kind === 'meet') {
+    const art = artistFor(fest, r.to), ora = clock(m + 10);
+    return { kind, sageata, ce: `Meet & greet cu ${art.name} la ${r.toN}, la ${ora}`,
+      cum: `Meet & greet cu ${art.name} în ${r.toN}, la ${ora} (nu pe scenă), 20 de minute`,
+      parghii: [`Meet & greet cu ${art.name} în ${r.toN}, la ${ora}, nu pe scenă`, arrowLine, ...(stage ? [`Anunț pe ecranul de la ${r.fromN}, între piese`] : [])],
+      ecran: { zona: r.from, spre: r.to, sageata, text: `${sageata} ${r.toN}: meet & greet cu ${art.name} la ${ora}, ${r.walk} min pe jos` },
+      ecranGol: { zona: r.to, text: `Meet & greet cu ${art.name} aici, la ${ora}.` }, bani: false };
+  }
+  if (kind === 'reducere') {
+    const pos = fest.posIn(r.to), produs = PRODUCT[r.to];
+    // Costul estimat: clienții în plus din zona goală cât ține reducerea × coșul mediu × 20%.
+    const clients = Math.round((r.move || 0) * (ASSUMED.buy[r.to] || 0.008) * DISCOUNT_MIN);
+    const cost = Math.round(clients * (ASSUMED.basket[r.to] || 40) * DISCOUNT / 10) * 10;
+    return { kind, sageata, ce: `Reducere -${DISCOUNT * 100}% la ${pos.n} (${r.toN}), doar ${DISCOUNT_MIN} min`,
+      cum: `-${DISCOUNT * 100}% la ${produs} la ${pos.n}, doar ${DISCOUNT_MIN} min`,
+      parghii: [`-${DISCOUNT * 100}% la ${produs} la ${pos.n}, doar ${DISCOUNT_MIN} min (fără alcool)`, arrowLine],
+      ecran: { zona: r.from, spre: r.to, sageata, text: `${sageata} ${r.toN}: -${DISCOUNT * 100}% la ${produs} la ${pos.n}, ${r.walk} min pe jos` },
+      ecranGol: { zona: r.to, text: `${pos.n}: -${DISCOUNT * 100}% la ${produs}, doar ${DISCOUNT_MIN} min. Fără coadă.` },
+      bani: true, cost, produs };
+  }
+  return { kind: 'anunt', sageata, ce: `Echilibrează: ${r.fromN} → ${r.toN}`, cum: 'săgeată pe ecrane',
+    parghii: [arrowLine, ...(stage ? [`Anunț pe ecranul de la ${r.fromN}, între piese`] : [])],
+    ecran: { zona: r.from, spre: r.to, sageata, text: `${sageata} ${r.toN}: loc liber, ${r.walk} min pe jos` }, bani: false };
 }
 // Ordinea pe ecran: siguranța întâi, apoi echilibrarea zonelor, apoi banii; în fiecare grup, cea mai veche sus.
 const RANG = { alerta_zona: 0, echilibreaza: 1 };
@@ -61,6 +93,21 @@ export function createAgent(fest) {
     p.ora = clock(p.m);
     a.proposals.unshift(p);
     log('agent_propune', p);
+  };
+  // Propunerea de echilibrare; pred = 'hot' (zona plină sub 80%) sau 'cold' (zona goală crește cu 10
+  // puncte, pentru ce pornește organizatorul singur, când zona plină poate fi încă sub 80%).
+  const balanceProposal = (key, r, kind, m, pred) => {
+    const pl = leverPlan(f(), r, kind, m);
+    const goal = Math.min(70, r.toPct + 10);
+    return { key, tip: 'echilibreaza', parghie: pl.kind, bani: pl.bani, zona: r.fromN, rec: r, parghii: pl.parghii, real: r.real,
+      flux: { from: r.from, to: r.to, fromN: r.fromN, toN: r.toN, fromPct: r.fromPct, toPct: r.toPct, move: r.move, walk: r.walk, sageata: pl.sageata, parghie: pl.kind },
+      ce: pl.ce,
+      deCe: `${r.fromN} are ${r.fromPct}% din capacitate (${r.fromPeople.toLocaleString('ro-RO')} oameni), ${r.toN} doar ${r.toPct}%${r.real ? ', după camerele din sală' : ''}. Mutăm treptat ~${r.move.toLocaleString('ro-RO')} oameni, la ${r.walk} min de mers.`,
+      risc: pl.cost ? `Reducerea costă ~${pl.cost.toLocaleString('ro-RO')} lei (estimat)` : 'Zonă plină lângă una goală', cost: pl.cost,
+      ecran: pl.ecran, oferta: pl.ecranGol,
+      pred: pred === 'hot'
+        ? { text: `${r.fromN} sub ${Math.round(BALANCE.hot * 100)}% în 10 min`, unit: '%', la: m + CHECK_AFTER, citeste: () => f().fillPct(r.from), ok: (v) => v < BALANCE.hot * 100 }
+        : { text: `${r.toN} peste ${goal}% în 10 min`, unit: '%', la: m + CHECK_AFTER, citeste: () => f().fillPct(r.to), ok: (v) => v >= goal } };
   };
   const recentMoney = (m) => a.proposals.filter((p) => p.bani && m - p.m < 60 && ['asteapta', 'aprobat'].includes(p.status)).length;
   const pendingFor = (key) => a.proposals.find((p) => p.key === key && p.status === 'asteapta');
@@ -95,15 +142,11 @@ export function createAgent(fest) {
     for (const r of fx.zoneBalance()) {
       const key = 'echilibru:' + [r.from, r.to].sort().join('-');
       if (a.proposals.some((p) => p.key === key && (p.status === 'asteapta' || m - p.m < BALANCE_GAP))) continue;
-      const sageata = arrowTo(r.from, r.to);
-      add({ key, tip: 'echilibreaza', bani: false, zona: r.fromN, rec: r, parghii: levers(r),
-        flux: { from: r.from, to: r.to, fromN: r.fromN, toN: r.toN, fromPct: r.fromPct, toPct: r.toPct, move: r.move, walk: r.walk, sageata },
-        ce: `Echilibrează: ${r.fromN} → ${r.toN}`,
-        deCe: `${r.fromN} are ${r.fromPct}% din capacitate (${r.fromPeople.toLocaleString('ro-RO')} oameni), ${r.toN} doar ${r.toPct}%. Mutăm treptat ~${r.move.toLocaleString('ro-RO')} oameni, la ${r.walk} min de mers.`,
-        risc: 'Zonă plină lângă una goală',
-        ecran: { zona: r.from, spre: r.to, sageata, text: `${sageata} ${r.toN}: loc liber, ${r.walk} min pe jos` }, oferta: offerFor(r),
-        pred: { text: `${r.fromN} sub ${Math.round(BALANCE.hot * 100)}% în 10 min`, unit: '%', la: m + CHECK_AFTER,
-          citeste: () => Math.round((f().now().zones[r.from]?.people || 0) / capacity(r.from) * 100), ok: (v) => v < BALANCE.hot * 100 } });
+      // Un singur meet & greet propus odată (dacă așteaptă unul, celelalte perechi primesc altă pârghie).
+      const meetPending = a.proposals.some((p) => p.status === 'asteapta' && p.parghie === 'meet');
+      let kind = pickLever(fx, r, recentMoney(m) < MONEY_PER_HOUR);
+      if (kind === 'meet' && meetPending) kind = !r.real && fx.posIn(r.to) && recentMoney(m) < MONEY_PER_HOUR ? 'reducere' : 'anunt';
+      add(balanceProposal(key, r, kind, m, 'hot'));
     }
     // 3) banii: candidați din mutări de personal și oferte pe ecran; cel mai mare întâi
     const cands = [];
@@ -163,13 +206,36 @@ export function createAgent(fest) {
     }
     if (p.tip === 'echilibreaza') {
       // Oamenii pornesc treptat spre zona goală; cifrele de acum (nu cele de pe card) decid câți încap.
-      const now = f().now().zones;
-      f().balance({ ...p.rec, fromPeople: now[p.rec.from]?.people ?? p.rec.fromPeople, toPeople: now[p.rec.to]?.people ?? p.rec.toPeople });
+      const fx = f(), h = fx.zoneInfo(p.rec.from), c = fx.zoneInfo(p.rec.to);
+      // Meet & greet aprobat după ce s-a făcut deja unul în ultima oră: trece pe anunț (scris în jurnal).
+      let kind = p.parghie;
+      if (kind === 'meet' && !fx.canMeet()) { kind = 'anunt'; log('agent_executat_partial', p, ' (fără meet & greet: a fost deja unul în ultima oră)'); }
+      fx.balance({ ...p.rec, fromPeople: h?.people ?? p.rec.fromPeople, toPeople: c?.people ?? p.rec.toPeople }, kind);
     }
     if (p.ecran) a.screens.unshift({ ...p.ecran, ora: f().now().clock, pana: f().now().m + 20 });
     if (p.oferta) a.screens.unshift({ zona: p.oferta.zona, text: p.oferta.text, ora: f().now().clock, pana: f().now().m + 15 });
     log('agent_executat', p);
     return true;
+  };
+
+  // „Pornește ceva aici” din panou: organizatorul alege meet & greet sau reducere pe o zonă goală.
+  // E decizia lui, deci se execută pe loc (apare în jurnal ca „pornit de organizator”). Oamenii vin
+  // din zona asemănătoare cea mai plină.
+  a.porneste = (zone, kind) => {
+    const fx = f(), now = fx.now(); if (!now) return { ok: false, motiv: 'Seara n-a început încă.' };
+    if (kind === 'meet' && !fx.canMeet()) return { ok: false, motiv: `Meet & greet se poate o dată pe oră (ultimul la ${clock(fx.lastMeet())}).` };
+    if (kind === 'reducere' && !fx.posIn(zone)) return { ok: false, motiv: 'Aici nu e niciun bar sau tarabă deschisă.' };
+    const src = fx.groups().find((g) => g.includes(zone))?.filter((z) => z !== zone && fx.zoneInfo(z))
+      .sort((x, y) => fx.fillPct(y) - fx.fillPct(x))[0];
+    if (!src) return { ok: false, motiv: 'Nu e nicio zonă asemănătoare de unde să vină lumea.' };
+    const r = fx.pair(src, zone);
+    if (!r.move) r.move = r.real ? 1 : 50;
+    const p = balanceProposal('manual:' + zone + ':' + now.m, r, kind, now.m, 'cold');
+    p.manual = true;
+    add(p);
+    a.journal[0].tip = 'organizator_porneste';
+    a.decide(p.id, 'aprob');
+    return { ok: true, p };
   };
 
   a.score = () => {

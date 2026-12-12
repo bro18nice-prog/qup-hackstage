@@ -37,6 +37,16 @@ export const capacity = (z) => Math.round(ZONES[z].m2 * THRESHOLD);
 
 // Echilibrarea zonelor: oamenii se mută doar între zone comparabile (scenă ↔ scenă, consum ↔ consum).
 export const BALANCE = { hot: 0.8, cold: 0.4 };
+// Pârghiile din zona goală și cât de tare mută lumea (share = cât din cei care ar merge în zona plină
+// ocolesc spre cea goală, rate = cât din cei din zona plină pornesc pe minut, minutes = cât ține).
+// Meet & greet atrage cel mai tare, dar e cel mult o dată pe oră; reducerea costă bani; anunțul e
+// doar săgeata pe ecrane și mesajul de pe scenă.
+export const LEVERS = {
+  meet: { share: 0.85, rate: 0.22, minutes: 25, label: 'meet & greet' },
+  reducere: { share: 0.7, rate: 0.15, minutes: 20, label: 'reducere' },
+  anunt: { share: 0.5, rate: 0.09, minutes: 15, label: 'anunț' },
+};
+export const MEET_GAP = 60, DISCOUNT = 0.2, DISCOUNT_MIN = 20;
 export const ZONE_GROUPS = [['main', 's2'], ['bar', 'food', 'st']];
 export const comparable = (a, b) => a !== b && ZONE_GROUPS.some((g) => g.includes(a) && g.includes(b));
 // Minute de mers între zone, din distanța pe hartă (presupus: ~1 px = 0,6 m, 70 m pe minut).
@@ -83,6 +93,8 @@ export function createFestival({ seed = 42 } = {}) {
     minutes: [],      // un rând pe minut de festival
     moves: [],        // mutările aprobate
     balances: [],     // echilibrările de zone aprobate
+    events: [],       // ce s-a pornit în zonele goale: { kind: 'meet' | 'reducere' | 'anunt', zone, m }
+    live: null,       // numărătorile REALE din camere (python/detect.py), dacă sunt proaspete
     demo: null,       // scenariul de demo „zonă plină”: { zone, from, until, extra }
   };
   let lastMin = Math.floor(sim.minute), prevTotal = sim.agents.length;
@@ -156,30 +168,70 @@ export function createFestival({ seed = 42 } = {}) {
   // să se declanșeze în fața juriului. Ține 40 de minute de festival.
   f.demoFull = (zone = 'main') => { f.demo = { zone, from: sim.minute, until: sim.minute + 40, extra: 0 }; };
 
+  // Camerele reale (web/data/live_counts.json, scris de python/detect.py): zonele lor intră în regulă
+  // ca un grup separat („cam:<cheie>”), cu capacitatea din m² (2,5 oameni/m²). Datele mai vechi de
+  // 30 s nu contează.
+  f.setLive = (data, m2 = {}) => {
+    if (!data || !data.zones || Date.now() / 1000 - (data.timestamp || 0) > 30) { f.live = null; return; }
+    const zones = {};
+    for (const [k, z] of Object.entries(data.zones)) {
+      const area = m2[k] || (z.density ? z.people / z.density : 0);
+      if (area > 0) zones['cam:' + k] = { name: z.name || k, people: z.people, cap: Math.max(1, Math.round(area * THRESHOLD)) };
+    }
+    f.live = Object.keys(zones).length ? { zones, source: data.source, t: data.timestamp } : null;
+  };
+  // Oamenii și capacitatea unei zone, din simulare sau din camerele reale.
+  f.zoneInfo = (z) => {
+    if (z.startsWith('cam:')) { const d = f.live?.zones[z]; return d ? { n: d.name, people: d.people, cap: d.cap, real: true } : null; }
+    const d = f.now()?.zones[z];
+    return d ? { n: d.name, people: d.people, cap: capacity(z), real: false } : null;
+  };
+  f.fillPct = (z) => { const i = f.zoneInfo(z); return i ? Math.round(i.people / i.cap * 100) : 0; };
+  f.groups = () => [...ZONE_GROUPS, ...(f.live ? [Object.keys(f.live.zones)] : [])];
+  f.comparable = (a, b) => a !== b && f.groups().some((g) => g.includes(a) && g.includes(b));
+
   // Perechile zonă plină → zonă cu loc liber, din ultimul minut. Cea mai plină întâi; pentru fiecare
   // zonă plină, zona comparabilă cea mai goală.
   f.zoneBalance = () => {
-    const now = f.now(); if (!now) return [];
-    const fill = (z) => (now.zones[z]?.people || 0) / capacity(z);
-    const zs = Object.keys(now.zones).filter((z) => ZONE_GROUPS.some((g) => g.includes(z)));
+    if (!f.now()) return [];
+    const info = {};
+    for (const z of f.groups().flat()) { const i = f.zoneInfo(z); if (i) info[z] = i; }
+    const fill = (z) => info[z].people / info[z].cap;
+    const zs = Object.keys(info);
     const out = [];
     for (const hot of zs.filter((z) => fill(z) >= BALANCE.hot).sort((a, b) => fill(b) - fill(a))) {
-      const cold = zs.filter((z) => comparable(hot, z) && fill(z) < BALANCE.cold).sort((a, b) => fill(a) - fill(b))[0];
+      const cold = zs.filter((z) => f.comparable(hot, z) && fill(z) < BALANCE.cold).sort((a, b) => fill(a) - fill(b))[0];
       if (!cold) continue;
-      const hp = now.zones[hot].people, cp = now.zones[cold].people;
-      // Câți ar trebui să plece ca zona plină să ajungă la ~70%, fără ca cea goală să treacă de 70%.
-      const move = Math.max(0, Math.min(hp - Math.round(capacity(hot) * 0.7), Math.round(capacity(cold) * 0.7) - cp));
-      out.push({ from: hot, to: cold, fromN: ZONES[hot].n, toN: ZONES[cold].n, fromPeople: hp, toPeople: cp,
-        fromPct: Math.round(fill(hot) * 100), toPct: Math.round(fill(cold) * 100), move: Math.round(move / 50) * 50, walk: walkMin(hot, cold) });
+      out.push(f.pair(hot, cold));
     }
     return out;
   };
-  // „Aprob” pe echilibrare: oamenii pornesc treptat din zona plină spre cea goală, 15 minute.
-  f.balance = (r) => {
+  // Cifrele unei perechi: câți ar trebui să plece ca zona plină să ajungă la ~70%, fără ca cea goală
+  // să treacă de 70% (rotunjit la 50: un punct din simulare = 50 de oameni).
+  f.pair = (hot, cold) => {
+    const h = f.zoneInfo(hot), c = f.zoneInfo(cold);
+    const move = Math.max(0, Math.min(h.people - Math.round(h.cap * 0.7), Math.round(c.cap * 0.7) - c.people));
+    return { from: hot, to: cold, fromN: h.n, toN: c.n, fromPeople: h.people, toPeople: c.people, real: h.real,
+      fromPct: Math.round(h.people / h.cap * 100), toPct: Math.round(c.people / c.cap * 100),
+      move: h.real ? move : Math.round(move / 50) * 50, walk: h.real ? 1 : walkMin(hot, cold) };
+  };
+  // Ultimul meet & greet (minutul festivalului) și dacă se poate face altul (cel mult o dată pe oră).
+  f.lastMeet = () => { const e = f.events.filter((x) => x.kind === 'meet').pop(); return e ? e.m : null; };
+  f.canMeet = (m = Math.floor(sim.minute)) => { const l = f.lastMeet(); return l == null || m - l >= MEET_GAP; };
+  // Taraba sau barul cel mai apropiat din zona goală (pentru reducere); doar zonele de consum au.
+  f.posIn = (z) => f.pos.filter((p) => p.zone === z && p.staff > 0).sort((a, b) => a.m - b.m)[0] || null;
+
+  // „Aprob” pe echilibrare: oamenii pornesc treptat din zona plină spre cea goală. Pe camerele reale
+  // nu mutăm pe nimeni în simulare: rămân mesajele de pe ecrane și evenimentul.
+  f.balance = (r, kind = 'anunt') => {
+    const m = Math.floor(sim.minute);
+    f.events.push({ kind, zone: r.to, m });
+    if (r.real) return;
+    const lv = LEVERS[kind] || LEVERS.anunt;
     // Cel mult cât încape în zona goală până la 65% (oamenii simulați: 1 punct = SCALE oameni).
     const room = Math.max(1, Math.round((capacity(r.to) * 0.65 - r.toPeople) / SCALE));
-    const fl = sim.addFlow({ from: r.from, to: r.to, minutes: 15, max: room });
-    f.balances.push({ ...r, at: clock(sim.minute), m: Math.floor(sim.minute), until: fl.until, flow: fl });
+    const fl = sim.addFlow({ from: r.from, to: r.to, share: lv.share, rate: lv.rate, minutes: lv.minutes, max: room });
+    f.balances.push({ ...r, kind, at: clock(sim.minute), m, until: fl.until, flow: fl });
   };
   f.activeBalances = () => f.balances.filter((b) => sim.minute < b.until);
 

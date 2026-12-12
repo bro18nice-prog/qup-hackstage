@@ -259,7 +259,7 @@
       </div>
       <div class="alerts" id="alerts" aria-live="polite"></div>
       <div class="grid2">
-        <div class="ad-card stral mx-apare" id="zoneCard"><div class="head"><h2>Echilibrul zonelor</h2><span class="badge">SIMULAT</span></div><div id="flux" aria-live="polite"></div><div class="bars" id="zones"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div><p class="note">Linia = 80% din capacitatea sigură. Mutăm oamenii doar între zone asemănătoare: scenă cu scenă; bar, mâncare și tarabe între ele.</p></div>
+        <div class="ad-card stral mx-apare" id="zoneCard"><div class="head"><h2>Echilibrul zonelor</h2><span class="badge" id="zoneSrc">din camere · SIMULAT</span></div><div id="flux" aria-live="polite"></div><div class="bars" id="zones"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div><p class="note">Linia = 80% din capacitatea sigură. Mutăm oamenii doar între zone asemănătoare: scenă cu scenă; bar, mâncare și tarabe între ele.</p></div>
         <div class="stack">
           <div class="ad-card stral mx-apare"><div class="head"><h2>Cele mai lungi cozi</h2><span class="badge">SIMULAT</span></div><div class="bars" id="queues"><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span><span class="sk" style="height:23px"></span></div></div>
           <div class="ad-card stral mx-apare"><div class="head"><h2>Energia sălii</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
@@ -307,7 +307,7 @@
   </main>
 
   <script type="module">
-    import { createFestival, capacity, HOURS, ASSUMED, ZONE_GROUPS, BALANCE } from './js/panou/data.js';
+    import { createFestival, capacity, HOURS, ASSUMED, ZONE_GROUPS, BALANCE, DISCOUNT, DISCOUNT_MIN } from './js/panou/data.js';
     import { createLink } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
     import { api, adminKey, MODE } from './js/encore/backend.js';
@@ -472,6 +472,16 @@
       const b = e.target.closest('[data-act]'); if (!b) return;
       const a = b.dataset.act;
       if (a === 'play') { speed = 1; $('speed').value = '1'; }
+      if (a === 'start') { startOpen = b.dataset.z; render(); $('zones').querySelector(`[data-act=startgo]:not(:disabled)`)?.focus(); return; }
+      if (a === 'startx') { const z = startOpen; startOpen = null; render(); $('zones').querySelector(`[data-act=start][data-z="${CSS.escape(z)}"]`)?.focus(); return; }
+      if (a === 'startgo') {
+        const r = agent.porneste(b.dataset.z, b.dataset.kind);
+        startOpen = null;
+        startMsg = { t: Date.now(), ok: r.ok, text: r.ok ? `Pornit: ${r.p.ce}. Oamenii vin din ${r.p.rec.fromN}; verificarea vine la 10 min.` : r.motiv };
+        publish(); render(); setTimeout(render, 6020);
+        $('zoneCard').querySelector('h2').setAttribute('tabindex', '-1'); $('zoneCard').querySelector('h2').focus();
+        return;
+      }
       if (a === 'jump') $('jump').click();
       if (a === 'tab') { const t = document.querySelector(`[data-t=${b.dataset.tab}]`); t.click(); t.focus(); return; }
       if (a === 'aprob' || a === 'refuz') {
@@ -567,8 +577,8 @@
         const anim = done ? `style="animation-delay:-${t - decided[p.id]}ms"` : t - born < 600 ? `style="animation-delay:-${t - born}ms"` : '';
         const cls = done ? `out ${p.status}` : t - born < 600 ? 'in' : '';
         const ech = p.tip === 'echilibreaza';
-        return `<div class="pcard stral ${p.bani ? '' : ech ? 'zone' : 'safe'} ${cls}" ${anim}>
-          <div class="meta"><span class="badge">${p.bani ? 'Bani' : ech ? 'Zone' : 'Siguranță'}</span><span>${esc(p.ora)} · ${done ? 'decis acum' : `expiră în ${Math.max(1, 10 - ((f.now()?.m ?? p.m) - p.m))} min`}</span></div>
+        return `<div class="pcard stral ${ech ? 'zone' : p.bani ? '' : 'safe'} ${cls}" ${anim}>
+          <div class="meta"><span class="badge">${ech ? (p.bani ? 'Zone · bani' : 'Zone') : p.bani ? 'Bani' : 'Siguranță'}</span><span>${esc(p.ora)} · ${done ? 'decis acum' : `expiră în ${Math.max(1, 10 - ((f.now()?.m ?? p.m) - p.m))} min`}</span></div>
           <div class="ce">${esc(p.ce)}</div>
           <div class="why">${esc(p.deCe)}</div>
           ${ech ? `<div class="pflux" aria-label="Fluxul propus">${fluxHtml(p.flux)}</div><ul class="parghii">${p.parghii.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -667,28 +677,77 @@
 
     // ---- echilibrul zonelor: bare pe grupuri de zone asemănătoare + fluxul propus sau în curs ----
     const GROUPS = [['Scene', ZONE_GROUPS[0]], ['Bar, mâncare, tarabe', ZONE_GROUPS[1]], ['Altele', Object.keys(ZONES).filter((z) => !ZONE_GROUPS.flat().includes(z))]];
-    const zoneState = (z, fill) => fill >= 1 ? 'crit' : fill >= BALANCE.hot ? 'warn' : ZONE_GROUPS.flat().includes(z) && fill < BALANCE.cold ? 'liber' : '';
+    const balZone = (z) => z.startsWith('cam:') || ZONE_GROUPS.flat().includes(z);
+    const zoneState = (z, fill) => fill >= 1 ? 'crit' : fill >= BALANCE.hot ? 'warn' : balZone(z) && fill < BALANCE.cold ? 'liber' : '';
     const STATE_TXT = { crit: 'peste capacitate', warn: 'plină', liber: 'loc liber' };
+    const LEVER_TXT = { meet: 'Meet & greet', reducere: `Reducere -${DISCOUNT * 100}%`, anunt: 'Săgeată pe ecrane' };
     // O zonă a fluxului: nume, procent în culoarea stării și eticheta stării (formă + text, nu doar culoare).
     const fxZone = (n, pct, cls) => `<div class="fx-z ${cls}"><span class="fx-n">${esc(n)}</span><b class="num ${cls === 'crit' ? 'badTxt' : cls === 'warn' ? 'warnTxt' : cls === 'liber' ? 'goodTxt' : ''}">${N(pct)}%</b>${cls ? `<span class="fx-s ${cls}">${mark(cls)}${STATE_TXT[cls]}</span>` : ''}</div>`;
     function fluxHtml(x, live) {
-      const now = f.now(), pf = live ? Math.round((now.zones[x.from]?.people || 0) / capacity(x.from) * 100) : x.fromPct, pt = live ? Math.round((now.zones[x.to]?.people || 0) / capacity(x.to) * 100) : x.toPct;
+      const pf = live ? f.fillPct(x.from) : x.fromPct, pt = live ? f.fillPct(x.to) : x.toPct;
       return `${fxZone(x.fromN, pf, zoneState(x.from, pf / 100))}<div class="fx-arr" aria-hidden="true"><span class="fx-line"><i></i><i></i><i></i></span><span class="fx-head">${x.sageata || '→'}</span></div>${fxZone(x.toN, pt, zoneState(x.to, pt / 100))}`;
     }
+
+    // ---- camerele reale: web/data/live_counts.json, scris de python/detect.py (doar citim) ----
+    // Doar cu ?camere=1, ca pe un laptop fără analiza video să nu apară erori 404 în consolă.
+    // Suprafața fiecărei zone reale vine din densitatea trimisă (oameni / m²); o ținem minte pentru
+    // momentele în care zona e goală (densitate 0).
+    const liveArea = {};
+    let liveRaw = null;
+    if (QS.get('camere') === '1') {
+      const BASES = ['', 'http://localhost:5174/'];
+      const pullLive = async () => {
+        for (const b of BASES) {
+          try {
+            const r = await fetch(b + 'data/live_counts.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!r.ok) continue;
+            liveRaw = await r.json();
+            for (const [k, z] of Object.entries(liveRaw.zones || {})) if (z.density > 0) liveArea[k] = z.people / z.density;
+            return;
+          } catch { }
+        }
+        // O citire ratată (fișierul tocmai se rescrie) nu șterge datele: f.setLive le ignoră singur după 30 s.
+      };
+      pullLive(); setInterval(pullLive, 2000);
+    }
+
+    // „Pornește ceva aici” pe o zonă cu loc liber: alegi meet & greet sau reducere, se execută pe loc.
+    let startOpen = null, startMsg = null;
+    const offerOf = {};
+    function startHtml(z) {
+      if (startOpen !== z) return `<div class="zstart"><button class="n-btn-2" data-act="start" data-z="${esc(z)}" data-k="st${esc(z)}">Pornește ceva aici</button></div>`;
+      const meetOk = f.canMeet(), pos = z.startsWith('cam:') ? null : f.posIn(z);
+      return `<div class="zstart open" role="group" aria-label="Ce pornești în zonă">
+        <button class="n-btn-2" data-act="startgo" data-kind="meet" data-z="${esc(z)}" data-k="sm${esc(z)}"${meetOk ? '' : ' disabled'}>Meet & greet</button>
+        <button class="n-btn-2" data-act="startgo" data-kind="reducere" data-z="${esc(z)}" data-k="sr${esc(z)}"${pos ? '' : ' disabled'}>Reducere -${DISCOUNT * 100}%${pos ? ` la ${esc(pos.n)}` : ''}</button>
+        <button data-act="startx" data-k="sx${esc(z)}">Renunță</button>
+        <span class="zhint">${!meetOk ? `Meet & greet: o dată pe oră (ultimul la ${clock(f.lastMeet())}). ` : ''}${!pos ? 'Aici nu e bar sau tarabă de redus.' : `Reducerea ține ${DISCOUNT_MIN} min, fără alcool.`}</span></div>`;
+    }
+
     function renderZones(now) {
+      f.setLive(liveRaw, liveArea);
+      $('zoneSrc').textContent = f.live ? 'din camere · SIMULAT + REAL' : 'din camere · SIMULAT';
       const pend = inOrdine(agent.proposals.filter((p) => p.status === 'asteapta' && p.tip === 'echilibreaza'));
       const runs = f.activeBalances();
       const rows = [
-        ...pend.map((p) => `<div class="flux stral propus"><div class="fx-row">${fluxHtml(p.flux, true)}</div><div class="fx-info"><span>Propus la ${esc(p.ora)} · ~${N(p.flux.move)} oameni · ${p.flux.walk} min pe jos</span><button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="fx${p.id}">Echilibrează</button></div></div>`),
-        ...runs.map((b) => { const x = { ...b, sageata: '→' }; return `<div class="flux stral activ"><div class="fx-row">${fluxHtml(x, true)}</div><div class="fx-info"><span>În curs din ${esc(b.at)} · au pornit ${N(b.flow.moved * SCALE)} oameni · se oprește singur când zonele s-au echilibrat</span></div></div>`; }),
+        ...(startMsg && Date.now() - startMsg.t < 6000 ? [`<p class="fx-msg ${startMsg.ok ? 'ok' : 'no'}" role="status">${esc(startMsg.text)}</p>`] : []),
+        ...pend.map((p) => `<div class="flux stral propus"><div class="fx-row">${fluxHtml(p.flux, true)}</div><div class="fx-info"><span><b>${LEVER_TXT[p.parghie] || 'Echilibrare'}</b> · propus la ${esc(p.ora)} · ~${N(p.flux.move)} oameni · ${p.flux.walk} min pe jos${p.real ? ' · REAL' : ''}</span><button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="fx${p.id}">Echilibrează</button></div></div>`),
+        ...runs.map((b) => { const x = { ...b, sageata: '→' }; return `<div class="flux stral activ"><div class="fx-row">${fluxHtml(x, true)}</div><div class="fx-info"><span><b>${LEVER_TXT[b.kind] || 'Echilibrare'}</b> · în curs din ${esc(b.at)} · au pornit ${N(b.flow.moved * SCALE)} oameni · se oprește singur când zonele s-au echilibrat</span></div></div>`; }),
       ];
-      patch($('flux'), rows.length ? rows.join('') : `<p class="fx-empty">Nicio zonă plină lângă una goală. Agentul propune „Echilibrează” când o zonă trece de ${Math.round(BALANCE.hot * 100)}% și una asemănătoare e sub ${Math.round(BALANCE.cold * 100)}%.</p>`);
-      const fillOf = (z) => (now.zones[z]?.people || 0) / capacity(z);
-      patch($('zones'), GROUPS.map(([g, zs]) => {
-        const list = zs.filter((z) => now.zones[z]).sort((a, b) => fillOf(b) - fillOf(a));
+      patch($('flux'), rows.length ? rows.join('') : `<p class="fx-empty">Nicio zonă plină lângă una goală. Agentul propune „Echilibrează” când o zonă trece de ${Math.round(BALANCE.hot * 100)}% și una asemănătoare e sub ${Math.round(BALANCE.cold * 100)}%. Pe orice zonă cu loc liber poți porni și tu ceva.</p>`);
+      const groups = [...GROUPS, ...(f.live ? [['Camere din sală · REAL', Object.keys(f.live.zones)]] : [])];
+      patch($('zones'), groups.map(([g, zs]) => {
+        // Ordinea zonelor e fixă (nu după cât de pline sunt), ca rândurile și butoanele să nu sară sub cursor.
+        const list = zs.filter((z) => f.zoneInfo(z));
+        // „Pornește ceva aici” pe o singură zonă cu loc liber din grup: cea deschisă, cea aleasă data
+        // trecută cât încă are loc liber, altfel cea mai goală.
+        const liber = list.filter((z) => balZone(z) && zoneState(z, f.fillPct(z) / 100) === 'liber');
+        const keep = offerOf[g];
+        const offer = startOpen && liber.includes(startOpen) ? startOpen : liber.includes(keep) ? keep : [...liber].sort((a, b) => f.fillPct(a) - f.fillPct(b))[0];
+        offerOf[g] = offer;
         return `<div class="zg"><h3>${g}</h3>${list.map((z) => {
-          const d = now.zones[z], fill = fillOf(z), cls = zoneState(z, fill);
-          return `<div class="hb ${cls}" title="${esc(d.name)}: ${fmt(d.people)} oameni din ${fmt(capacity(z))} (${Math.round(fill * 100)}%)"><span>${esc(d.name)}</span><div class="track"><div class="fill mx-bara ${cls === 'liber' ? 'liber' : cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num">${N(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls === 'warn' ? 'warnTxt' : cls === 'liber' ? 'goodTxt' : ''}">${N(fill * 100)}%</b>${cls === 'liber' ? '<span class="liberTag">loc liber</span>' : mark(cls)}</span></div>`;
+          const d = f.zoneInfo(z), fill = d.people / d.cap, cls = zoneState(z, fill);
+          return `<div class="hb ${cls}" title="${esc(d.n)}: ${fmt(d.people)} oameni din ${fmt(d.cap)} (${Math.round(fill * 100)}%)"><span>${esc(d.n)}</span><div class="track"><div class="fill mx-bara ${cls === 'liber' ? 'liber' : cls}" style="width:${Math.min(100, fill / 1.25 * 100)}%"></div><div class="mark" style="left:${0.8 / 1.25 * 100}%"></div></div><span class="r num">${N(d.people)} · <b class="${cls === 'crit' ? 'badTxt' : cls === 'warn' ? 'warnTxt' : cls === 'liber' ? 'goodTxt' : ''}">${N(fill * 100)}%</b>${cls === 'liber' ? '<span class="liberTag">loc liber</span>' : mark(cls)}</span></div>${z === offer ? startHtml(z) : ''}`;
         }).join('')}</div>`;
       }).join(''));
     }
@@ -697,7 +756,7 @@
     let qBC = null, lastQPut = 0; try { qBC = new BroadcastChannel('qup-cozi'); } catch { }
     function publishQueues(now) {
       const snap = { t: Date.now(), ora: now.clock, sursa: 'SIMULAT', pos: f.pos.map((p) => ({ id: p.id, n: p.n, zone: p.zone, m: p.m, wait: Math.round(p.wait), open: p.staff > 0 })), ecrane: agent.snapshot().screens,
-        zone: Object.fromEntries(Object.entries(now.zones).map(([z, d]) => [z, { n: d.name, oameni: d.people, pct: Math.round(d.people / capacity(z) * 100) }])) };
+        zone: Object.fromEntries([...Object.keys(now.zones), ...Object.keys(f.live?.zones || {})].map((z) => { const d = f.zoneInfo(z); return [z, { n: d.n, oameni: d.people, pct: Math.round(d.people / d.cap * 100), real: d.real }]; })) };
       localStorage.setItem('qup-cozi', JSON.stringify(snap));
       qBC?.postMessage(snap);
       if (SRV && snap.t - lastQPut > 1900) { lastQPut = snap.t; api.coziPut(snap).catch(() => {}); }

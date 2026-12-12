@@ -191,8 +191,8 @@
         : ack.decizie === 'aprob'
         ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ai aprobat: ${esc(ack.ce)}. Panoul o execută acum.</span>`
         : `<span>Ai refuzat${ack.motiv ? ` (${esc(ack.motiv)})` : ''}: ${esc(ack.ce)}.</span>`}</div>` : '';
-      const h = ackHtml + (pend.length ? pend.map((p) => `<article class="pcard card ${p.bani ? '' : p.tip === 'echilibreaza' ? 'zone' : 'safe'}${fresh(p.id) ? ' in' : ''}" ${fresh(p.id) ? `style="animation-delay:-${t - seen[p.id]}ms"` : ''}>
-          <div class="meta"><span class="badge">${p.bani ? 'BANI' : p.tip === 'echilibreaza' ? 'ZONE' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">SIMULAT</span></div>
+      const h = ackHtml + (pend.length ? pend.map((p) => `<article class="pcard card ${p.tip === 'echilibreaza' ? 'zone' : p.bani ? '' : 'safe'}${fresh(p.id) ? ' in' : ''}" ${fresh(p.id) ? `style="animation-delay:-${t - seen[p.id]}ms"` : ''}>
+          <div class="meta"><span class="badge">${p.tip === 'echilibreaza' ? (p.bani ? 'ZONE · BANI' : 'ZONE') : p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">${p.real ? 'REAL' : 'SIMULAT'}</span></div>
           <div class="ce">${esc(p.ce)}</div>
           ${p.deCe ? `<div class="small" style="font-size:15px">${esc(p.deCe)}</div>` : ''}
           ${p.flux ? `<div class="flux" aria-label="Fluxul propus"><span class="fz"><span>${esc(p.flux.fromN)}</span><b class="${p.flux.fromPct >= 100 ? 'badTxt' : 'warnTxt'}">${p.flux.fromPct}%</b></span><span class="far" aria-hidden="true">${esc(p.flux.sageata || '→')}</span><span class="fz to"><span>${esc(p.flux.toN)}</span><b class="goodTxt">${p.flux.toPct}%</b><em>loc liber</em></span></div>

@@ -217,3 +217,13 @@ html:has(body.delfi) { background: #09090b; color-scheme: dark; }
   .delfi .fx-info .go { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .delfi .fx-line i { animation: none; opacity: .9; } .delfi .fx-line i:nth-child(2) { transform: translateX(40%); } .delfi .fx-line i:nth-child(3) { display: none; } }
+/* „Pornește ceva aici” sub o zonă cu loc liber: buton secundar; deschis, alegi meet & greet sau reducere. */
+.delfi .zstart { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; }
+.delfi .zstart button { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+.delfi .zstart.open { padding: 12px; border-radius: 16px; background: var(--n-card-2); border: 1px solid var(--n-line-2); }
+.delfi .zstart .zhint { flex-basis: 100%; font-size: 14px; line-height: 1.4; color: var(--n-dim); }
+.delfi .fx-info b { color: var(--n-ink); font-weight: 600; }
+.delfi .fx-msg { margin: 0; padding: 12px 16px; border-radius: 16px; font-size: 15px; line-height: 1.4; animation: pc-in .36s var(--out, ease) both; }
+.delfi .fx-msg.ok { background: var(--n-good-bg); color: var(--n-good-ink, #86efac); }
+.delfi .fx-msg.no { background: var(--n-warn-bg); color: var(--n-warn-ink, #fcd34d); }
+@media (prefers-reduced-motion: reduce) { .delfi .fx-msg { animation: none; } }

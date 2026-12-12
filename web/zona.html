@@ -131,8 +131,9 @@
     const KIND = { bar: 'Bar central', food: 'Food court', st: 'Tarabe' };
     const z = new URLSearchParams(location.search).get('z') || 'toate';
     // Scenele n-au cozi: ecranul lor arată doar mesajele (săgeata de echilibrare, alertele).
-    const STAGE = ZONES[z]?.kind === 'stage';
-    $('title').textContent = z === 'toate' ? 'Cozi acum' : STAGE ? ZONES[z].n : `${KIND[z] || ZONES[z]?.n || z} · cozi acum`;
+    // Și zonele camerelor reale din sală (?z=cam:intrare), venite de la python/detect.py prin panou.
+    const STAGE = ZONES[z]?.kind === 'stage' || z.startsWith('cam:');
+    $('title').textContent = z === 'toate' ? 'Cozi acum' : STAGE ? (ZONES[z]?.n || 'Zona din sală') : `${KIND[z] || ZONES[z]?.n || z} · cozi acum`;
     document.title = $('title').textContent + ' · QUP';
     $('pick').innerHTML = ['toate', 'bar', 'food', 'st', 'main', 's2'].map((k) => `<a href="?z=${k}"${k === z ? ' aria-current="page"' : ''}>${k === 'toate' ? 'Toate' : KIND[k] || ZONES[k].n}</a>`).join('');
 
@@ -153,7 +154,8 @@
     const pcts = new Map(); let msgShape = '';
     const pctOf = (k) => snap.zone?.[k]?.pct;
     function dirMsg(e) {
-      const to = ZONES[e.spre]?.n || e.spre, here = ZONES[e.zona]?.n || e.zona;
+      const nm = (k) => ZONES[k]?.n || snap.zone?.[k]?.n || k;
+      const to = nm(e.spre), here = nm(e.zona);
       const [, rest = e.text] = e.text.match(/^\S+\s+(.*)$/) || [];
       const a = pctOf(e.zona), b = pctOf(e.spre);
       return `<div class="msg dir stral stral-acc"><span class="ar" aria-hidden="true">${esc(e.sageata || '→')}</span><div class="dtx"><b>${esc(rest)}</b>${a != null && b != null ? `<span class="cmp"><span>${esc(here)} <b class="num" data-pz="${esc(e.zona)}" data-v="${a}">${a}%</b></span><span>${esc(to)} <b class="num n-cifra" data-pz="${esc(e.spre)}" data-v="${b}">${b}%</b></span></span>` : ''}</div></div>`;
@@ -164,6 +166,7 @@
       const age = Math.round((Date.now() - snap.t) / 1000);
       $('state').textContent = age > 15 ? `Datele nu s-au mai actualizat de ${age} s. Cifrele pot fi vechi.` : `Actualizat acum · ${snap.sursa}`;
       $('ora').textContent = snap.ora;
+      if (z.startsWith('cam:') && snap.zone?.[z]) { $('title').textContent = snap.zone[z].n; document.title = snap.zone[z].n + ' · QUP'; }
       const list = STAGE ? [] : snap.pos.filter((p) => z === 'toate' || p.zone === z);
       const open = list.filter((p) => p.open).sort((a, b) => (a.wait + a.m / 70) - (b.wait + b.m / 70));
       const best = open[0];
