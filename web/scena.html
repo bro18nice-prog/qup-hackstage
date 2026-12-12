@@ -174,8 +174,9 @@
 
     // Româna: 1 vot, 2–19 voturi, 20+ „de voturi” (101 voturi, 120 de voturi).
     const de = (n) => n === 0 || n % 100 === 0 || n % 100 >= 20;
-    const votes = (n) => `<b>${n}</b> ${n === 1 ? 'vot' : de(n) ? 'de voturi' : 'voturi'}`;
-    const people = (n) => n === 1 ? '<b class="tick">1</b> om a votat' : `<b class="tick">${n}</b> ${de(n) ? 'de oameni au' : 'oameni au'} votat`;
+    const fmt = (n) => Number(n).toLocaleString('ro-RO'); // 5.000, ca pe panoul DJ-ului
+    const votes = (n) => `<b>${fmt(n)}</b> ${n === 1 ? 'vot' : de(n) ? 'de voturi' : 'voturi'}`;
+    const people = (n) => n === 1 ? '<b class="tick">1</b> om a votat' : `<b class="tick">${fmt(n)}</b> ${de(n) ? 'de oameni au' : 'oameni au'} votat`;
     const MAX_LIVE = 6;
     function liveRank(s) {
       const box = $('lr'); if (!box) return;

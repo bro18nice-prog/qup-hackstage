@@ -122,7 +122,7 @@
         const m = mine();
         for (const k in m) if (m[k].voteId === u.voteId) {
           // „Ai votat deja”: votul de pe telefonul ăsta e deja numărat (ex. din alt tab). Nu-l mai cerem din nou.
-          if (/votat deja/i.test(err)) m[k] = { ...m[k], sent: true, dup: true }; else delete m[k];
+          if (/votat deja/i.test(err)) m[k] = { voteId: m[k].voteId, option: null, sent: true, dup: true }; else delete m[k]; // piesa numărată e cea de atunci, nu cea de acum
         }
         setMine(m);
         if (!/votat deja/i.test(err)) voteError = err || 'Votul n-a ajuns la numărătoare.';
