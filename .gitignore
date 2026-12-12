@@ -20,3 +20,4 @@ python/cameras.local.json
 *.mkv
 *.avi
 *.webm
+!python/video/*.mp4

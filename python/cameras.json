@@ -4,7 +4,7 @@
     {
       "id": "cam1",
       "name": "Cam 1 · Intrarea",
-      "source": "E:\\video hackstage 2.mp4",
+      "source": "python/video/video hackstage 2.mp4",
       "detector": "sus",
       "person_size": 0.075,
       "zones": {
@@ -57,7 +57,7 @@
     {
       "id": "cam2",
       "name": "Cam 2 · Aleea principală",
-      "source": "E:\\video hackstage 3.mp4",
+      "source": "python/video/video hackstage 3.mp4",
       "detector": "densitate",
       "person_size": 0.009,
       "blur": 1.0,
@@ -111,7 +111,7 @@
     {
       "id": "cam3",
       "name": "Cam 3 · Arena",
-      "source": "E:\\video hackstage 5.mp4",
+      "source": "python/video/video hackstage 5.mp4",
       "blur": 3.2,
       "regions": [
         {
@@ -346,7 +346,7 @@
     {
       "id": "cam4",
       "name": "Cam 4 · Sala HACKSTAGE",
-      "source": "python\\video\\video hackstage demo.mp4",
+      "source": "python/video/video hackstage demo.mp4",
       "blur": 1.2,
       "sharp": true,
       "regions": [
