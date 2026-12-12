@@ -1,5 +1,6 @@
 // Simularea mulțimii și camerele virtuale. Nu depinde de browser, deci se poate testa în Node.
-import { ZONES, MODES, CAMERAS, MODE_ARTIST, ARTISTS, POI_TYPES } from './config.js';
+import { ZONES, MODES, CAMERAS, MODE_ARTIST, ARTISTS, POI_TYPES, SUN } from './config.js';
+import { toMinute } from './schedule.js';
 
 // Generator de numere aleatoare cu sămânță, ca o simulare să poată fi repetată identic.
 export function seededRng(seed) {
@@ -65,20 +66,33 @@ export function createSim(opts = {}) {
     const w = {};
     for (const k in base) {
       const m = sim.modifiers[k];
-      w[k] = Math.max(0, base[k] * (m ? m.mul : 1) + (m ? m.add : 0));
+      w[k] = Math.max(0, base[k] * (m ? m.mul : 1) + (m ? m.add : 0)) * sim.sunFactor(k);
     }
     const concert = Boolean(MODE_ARTIST[sim.mode]);
     for (const p of sim.pois) {
       const t = POI_TYPES[p.type];
+      let v = 0;
       if (t.split) {
         const take = w[t.split.zone] * t.split.share;
         w[t.split.zone] -= take;
-        w['poi:' + p.id] = take;
-      } else {
-        w['poi:' + p.id] = t.add * (concert ? 0.4 : 1);
+        v += take;
       }
+      if (t.add) v += t.add * (concert ? 0.4 : 1);
+      w['poi:' + p.id] = v;
     }
     return w;
+  };
+
+  // Câte grupuri de umbrele sunt într-o zonă.
+  sim.shadeIn = (k) => {
+    const sp = ZONES[k].spot;
+    return sim.pois.filter((p) => POI_TYPES[p.type].shade && p.x >= sp[0] - 12 && p.x <= sp[0] + sp[2] + 12 && p.y >= sp[1] - 12 && p.y <= sp[1] + sp[3] + 12).length;
+  };
+  // Cât de mult reduce soarele atracția unei zone (1 = deloc).
+  sim.sunFactor = (k) => {
+    if (!ZONES[k].sunny) return 1;
+    const base = sim.minute < toMinute(SUN.sunset) ? SUN.penaltyDay : SUN.penaltyEvening;
+    return Math.min(1, base + sim.shadeIn(k) * SUN.shadeGain);
   };
 
   const dwellFor = (z) => {

@@ -45,6 +45,16 @@ export function ruleInsights(f) {
       actiune: q.otherDensity < 1 ? `Mută personal de la ${q.otherServiceZone}.` : 'Deschide încă un punct de servire.',
     });
   }
+  const sunny = (f.environment || []).find((e) => e.zone === f.emptiest.zone && e.shadeGroups === 0);
+  if (sunny) {
+    out.push({
+      categorie: 'operatiuni', prioritate: 'medie',
+      titlu: `${f.emptiest.zone} e evitată: e expusă la soare`,
+      dovezi: `${d(f.emptiest.density)} pers/m² la ora ${f.clock}, fără nicio umbrelă în zonă.`,
+      actiune: `Pune umbrele în ${f.emptiest.zone} ca publicul să o folosească și să descongestioneze restul.`,
+    });
+    return sortInsights(out).slice(0, 5);
+  }
   out.push({
     categorie: 'sponsori', prioritate: 'mica',
     titlu: `${f.emptiest.zone} e cea mai goală zonă`,
