@@ -1,5 +1,5 @@
 {
-  "_info": "Camerele pentru analiza video. source = calea clipului (sau 0 pentru camera laptopului). O cameră al cărei video lipsește e sărită. Poligoanele zonelor sunt în coordonate relative (0-1). detector 'sus' = cameră montată deasupra mulțimii; person_size = lățimea unei persoane, ca parte din lățimea cadrului. detector 'densitate' = mulțime densă (mii de oameni): estimare după suprafața ocupată. Opționale: blur (estomparea imaginii, 0.6-8), roi (zona în care se caută mulțimea), person_size_far/near (filmat din lateral: mărimea unei persoane în spate/în față), clahe + texture (scene întunecate). fill = sală plină filmată din lateral (umple golurile dintre oameni). regions = mai multe regiuni într-o cameră, fiecare cu detectorul ei; show 'dots' sau 'heat'. sharp = imagine clară (oamenii de departe nu se pot recunoaște). privacy_near = zona cu oameni aproape de cameră, estompată (cu sharp). Camera live: source '0' (camera laptopului), detector 'persoane' = rețea MobileNet-SSD (descărcată o dată), prinde oamenii și din spate; capetele și fețele sunt acoperite; filmați doar membrii echipei. Dacă lipsește camera, e sărită.",
+  "_info": "Camerele pentru analiza video. source = calea clipului (sau 0 pentru camera laptopului). O cameră al cărei video lipsește e sărită. Poligoanele zonelor sunt în coordonate relative (0-1). detector 'sus' = cameră montată deasupra mulțimii; person_size = lățimea unei persoane, ca parte din lățimea cadrului. detector 'densitate' = mulțime densă (mii de oameni): estimare după suprafața ocupată. Opționale: blur (estomparea imaginii, 0.6-8), roi (zona în care se caută mulțimea), person_size_far/near (filmat din lateral: mărimea unei persoane în spate/în față), clahe + texture (scene întunecate). fill = sală plină filmată din lateral (umple golurile dintre oameni). regions = mai multe regiuni într-o cameră, fiecare cu detectorul ei; show 'dots' sau 'heat'. sharp = imagine clară (oamenii de departe nu se pot recunoaște). privacy_near = zona cu oameni aproape de cameră, estompată (cu sharp). Camera live: source '0' (camera laptopului), detector 'persoane' = rețea MobileNet-SSD (descărcată o dată), prinde oamenii și din spate; capetele și fețele sunt acoperite; filmați doar membrii echipei. Dacă lipsește camera, e sărită. Telefonul: source 'telefon' = imaginile trimise de pagina telefon.html (codul QR de pe pagina video).",
   "cameras": [
     {
       "id": "live",
@@ -13,6 +13,38 @@
         "cadru": {
           "name": "În fața camerei",
           "m2": 6,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "telefon",
+      "name": "LIVE · Telefon",
+      "source": "telefon",
+      "detector": "persoane",
+      "sharp": true,
+      "blur": 0.6,
+      "zones": {
+        "cadru": {
+          "name": "În cadrul telefonului",
+          "m2": 20,
           "polygon": [
             [
               0,

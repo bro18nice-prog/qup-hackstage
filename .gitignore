@@ -22,3 +22,4 @@ python/cameras.local.json
 *.webm
 !python/video/*.mp4
 python/models/
+web/data/telefon_in.jpg

@@ -28,6 +28,10 @@
     .cam div { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 13px; }
     .cam strong { font-size: 15px; font-variant-numeric: tabular-nums; }
     .help { font-size: 14px; line-height: 1.7; }
+    .phone { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+    .phone canvas { border-radius: 8px; background: #fff; flex: none; }
+    .phone div { flex: 1; min-width: 180px; font-size: 14px; }
+    .phone p { margin: 0 0 8px; }
     .help code { background: var(--panel); padding: 2px 6px; border-radius: 6px; }
     .help p + p { margin-top: 8px; }
     .open-local { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; text-decoration: none; }
@@ -118,6 +122,17 @@
         <div class="card stral mx-apare">
           <h3>Zonele</h3>
           <div id="zones"></div>
+        </div>
+        <div class="card stral mx-apare" id="phoneCard">
+          <h3>Adaugă camera telefonului</h3>
+          <div class="phone">
+            <canvas id="qr" width="180" height="180" style="width:180px;height:180px" aria-label="Cod QR pentru camera telefonului"></canvas>
+            <div>
+              <p>Scanează codul cu telefonul și apasă „Pornește camera”. Imaginea apare aici ca o cameră nouă.</p>
+              <p class="muted" id="phoneUrl">Pornește analiza (Qup DEMO) ca să apară codul.</p>
+              <p class="muted">Telefonul și laptopul în aceeași rețea Wi-Fi. La avertismentul de securitate alege „Avansat → Continuă” (certificatul e al laptopului de demo).</p>
+            </div>
+          </div>
         </div>
         <div class="card stral mx-apare" id="remote" hidden>
           <h3>Analiza video rulează pe laptopul de demo</h3>
@@ -292,11 +307,24 @@
       misses = ok ? 0 : misses + 1;
       setTimeout(poll, ok ? 1000 : Math.min(10000, 2000 + misses * 1000));
     }
+    // Codul QR pentru camera telefonului: adresa laptopului în rețea vine de la analiză.
+    import('./js/qr.js').then(async ({ drawQr }) => {
+      for (const b of [base, ...BASES]) {
+        try {
+          const r = await fetch(b + 'api/lan', { cache: 'no-store' });
+          if (!r.ok) continue;
+          const { url } = await r.json();
+          drawQr($('qr'), url, 180);
+          $('phoneUrl').textContent = url;
+          return;
+        } catch {}
+      }
+    });
     // Camera live (laptopul) are imaginea reîmprospătată des, ca să fie fluidă.
     let liveBusy = false;
     setInterval(() => {
       const cam = (last?.cameras || []).find((c) => c.id === selected);
-      if (!cam || !['fete', 'persoane'].includes(cam.detector) || liveBusy) return;
+      if (!cam || !(['fete', 'persoane'].includes(cam.detector) || cam.source === 'telefon') || liveBusy) return;
       liveBusy = true;
       const img = new Image();
       img.onload = () => { $('frame').src = img.src; liveBusy = false; };

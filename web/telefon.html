@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qup · camera telefonului</title>
+<meta name="theme-color" content="#0b0b0e">
+<style>
+  :root { --bg: #0b0b0e; --ink: #f4f4f6; --dim: #a3a3ad; --acc: #ff4fa3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  h1 b { color: var(--acc); }
+  p { margin: 0 0 14px; color: var(--dim); }
+  video { width: 100%; max-height: 62vh; object-fit: contain; background: #000; border-radius: 14px; display: block; }
+  .row { display: flex; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+  button { flex: 1; min-height: 52px; border: 0; border-radius: 12px; font: 600 17px system-ui, sans-serif; cursor: pointer; }
+  .main { background: var(--acc); color: #160410; }
+  .alt { background: #22222a; color: var(--ink); }
+  #st { font-size: 15px; color: var(--ink); }
+  #st.ok::before { content: "● "; color: #3ddc84; }
+  #st.err::before { content: "● "; color: #ff5a5a; }
+  small { color: var(--dim); display: block; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <h1><b>Qup</b> · camera telefonului</h1>
+  <p>Telefonul devine o cameră a analizei: imaginea merge doar la laptopul de demo, iar acolo fiecare om devine un punct, cu capul acoperit.</p>
+  <video id="v" playsinline muted></video>
+  <div class="row">
+    <button class="main" id="start">Pornește camera</button>
+    <button class="alt" id="flip" hidden>Schimbă camera</button>
+  </div>
+  <div id="st">Apasă „Pornește camera”.</div>
+  <small>Filmați doar membrii echipei. Telefonul și laptopul trebuie să fie în aceeași rețea Wi-Fi (sau laptopul pe hotspotul telefonului).</small>
+<script type="module">
+{
+  const v = document.getElementById('v'), st = document.getElementById('st');
+  const btn = document.getElementById('start'), flip = document.getElementById('flip');
+  let stream = null, facing = 'environment', running = false, sent = 0, t0 = performance.now();
+  const canvas = document.createElement('canvas');
+  const say = (text, cls = '') => { st.textContent = text; st.className = cls; };
+
+  async function openCam() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    v.srcObject = stream; await v.play();
+  }
+
+  async function loop() {
+    while (running) {
+      if (!v.videoWidth) { await new Promise((r) => setTimeout(r, 100)); continue; }
+      const k = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+      canvas.width = Math.round(v.videoWidth * k); canvas.height = Math.round(v.videoHeight * k);
+      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.72));
+      try {
+        const res = await fetch('/api/telefon', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
+        if (!res.ok) throw new Error(res.status);
+        sent++;
+        const dt = (performance.now() - t0) / 1000;
+        if (dt > 1) { say(`Trimit imaginea la laptop · ${(sent / dt).toFixed(1)} cadre/s`, 'ok'); sent = 0; t0 = performance.now(); }
+      } catch (e) {
+        say('Laptopul nu răspunde. E pornită analiza (Qup DEMO)? Sunteți în aceeași rețea?', 'err');
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  }
+
+  btn.addEventListener('click', async () => {
+    if (running) {
+      running = false; stream?.getTracks().forEach((t) => t.stop()); stream = null;
+      btn.textContent = 'Pornește camera'; flip.hidden = true; say('Camera e oprită.'); return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) { say('Browserul nu permite camera aici. Deschide linkul cu https:// (din codul QR).', 'err'); return; }
+    try {
+      await openCam();
+      running = true; btn.textContent = 'Oprește'; flip.hidden = false;
+      say('Pornesc…', 'ok'); loop();
+    } catch (e) {
+      say('Nu am primit acces la cameră: ' + (e.message || e) + '. Permite camera din setările browserului.', 'err');
+    }
+  });
+  flip.addEventListener('click', async () => {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    try { await openCam(); } catch (e) { say('Nu pot schimba camera: ' + (e.message || e), 'err'); }
+  });
+}
+</script>
+</body>
+</html>

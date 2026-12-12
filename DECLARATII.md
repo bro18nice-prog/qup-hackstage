@@ -54,3 +54,11 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 ## Cod scris înainte de eveniment
 
 Niciunul. Tot codul din repo a fost scris după începerea perioadei de construit.
+
+## Adăugate în noaptea de 12 decembrie
+| Ce | Pentru ce | Licență |
+|---|---|---|
+| QRCode for JavaScript (Kazuhiko Arase), din pachetul npm qrcode-terminal, în `web/js/qr.js` | codul QR pentru camera telefonului | MIT / Apache-2.0 |
+| MobileNet-SSD (chuanqi305/MobileNet-SSD), descărcat la prima pornire în `python/models` | camera live: oameni din orice unghi | MIT |
+| Detectoarele Haar incluse în OpenCV (față, cap și umeri) | camera live: acoperirea fețelor | BSD (OpenCV) |
+| Certificat HTTPS auto-semnat în `python/certs` | camera telefonului cere HTTPS; doar pentru demo, în rețeaua locală | — |
