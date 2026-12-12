@@ -21,9 +21,13 @@ export const MODE = SRV ? 'server' : SB ? 'supabase' : 'local';
 // Cheia de admin (runda, agentul, cozile): pe laptop, salvată o dată în panoul artistului.
 export const adminKey = () => localStorage.getItem('qup-admin-key') || '';
 
+// Pe date mobile o cerere se poate agăța minute întregi: după TIMEOUT_MS renunțăm și reîncercăm la următorul pas.
+export const TIMEOUT_MS = 8000;
+export const timeout = (ms = TIMEOUT_MS) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
+
 export async function rpc(fn, args = {}, signal) {
   const r = await fetch(`${SB.url}/rest/v1/rpc/${fn}`, {
-    method: 'POST', signal, cache: 'no-store',
+    method: 'POST', signal: signal || timeout(), cache: 'no-store',
     // Cheia veche „anon” e un JWT și merge și în Authorization; cea nouă („sb_publishable_…”) doar în apikey.
     headers: { apikey: SB.key, ...(SB.key.startsWith('eyJ') ? { authorization: `Bearer ${SB.key}` } : {}), 'content-type': 'application/json' },
     body: JSON.stringify(args),
@@ -32,8 +36,8 @@ export async function rpc(fn, args = {}, signal) {
   if (!r.ok) throw new Error(j?.message || `Supabase ${r.status}`);
   return j;
 }
-const get = (p) => fetch(SRV + p, { cache: 'no-store' }).then((r) => r.json());
-const send = (method, p, body, headers = {}) => fetch(SRV + p, { method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }).then((r) => r.json());
+const get = (p) => fetch(SRV + p, { cache: 'no-store', signal: timeout() }).then((r) => r.json());
+const send = (method, p, body, headers = {}) => fetch(SRV + p, { method, signal: timeout(), headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }).then((r) => r.json());
 
 // null în modul local: paginile rămân pe localStorage + BroadcastChannel.
 export const api = MODE === 'local' ? null : {

@@ -1,28 +1,32 @@
-/* Stilul momentului encore: negru dominant, verde doar ca accent, titluri condensate. */
+/* Stilul ecranelor de vot. Culorile de aici sunt doar rezerva: paginile cu <body class="noapte"> (tema din
+   css/tema-noapte.css) le înlocuiesc cu negru + roz. Fontul e Archivo peste tot (local, web/fonts/). */
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
-  --e-bg: #000;
-  --e-ink: #f4f4f0;
-  --e-dim: #9a9a92;
-  --e-line: #2a2a26;
-  --e-card: #0d0d0c;
-  --e-acc: #00ff00;
-  --e-acc-ink: #001a00;
-  --e-warn: #ffd400;
-  --e-bad: #ff3b30;
-  --e-cond: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
-  --e-text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* aceleași valori ca tema Noapte (o singură paletă: negru + roz), pentru paginile fără class="noapte" */
+  --e-bg: #09090b;
+  --e-ink: #f4f4f6;
+  --e-dim: #a3a3ad;
+  --e-line: rgba(255, 255, 255, .08);
+  --e-card: #131316;
+  --e-acc: #ff4fa3;
+  --e-acc-ink: #160410;
+  --e-warn: #fbbf24;
+  --e-bad: #f87171;
+  --n-font: "Archivo", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; background: var(--e-bg); color: var(--e-ink); font-family: var(--e-text); -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--e-bg); color: var(--e-ink); font-family: var(--n-font); -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }
-.cond { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .01em; line-height: .92; }
+.cond { font-family: var(--n-font); font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; line-height: 1; }
 .dim { color: var(--e-dim); }
 .acc { color: var(--e-acc); }
 button { font: inherit; color: var(--e-ink); background: var(--e-card); border: 1px solid var(--e-line); border-radius: 12px; padding: 12px 16px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
+/* .go / .danger: butoanele vechi, încă folosite de panou, demo și slide-uri; paginile de vot folosesc .n-btn din tema Noapte. */
 button.go { background: var(--e-acc); color: var(--e-acc-ink); border-color: var(--e-acc); font-weight: 700; }
 button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .tag { display: inline-block; font-size: 12px; padding: 3px 8px; border: 1px solid var(--e-line); border-radius: 999px; color: var(--e-dim); }
@@ -34,20 +38,19 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .ph-title { font-size: clamp(44px, 13vw, 68px); }
 .ph-sub { font-size: 16px; color: var(--e-dim); line-height: 1.4; }
 .opts { display: grid; gap: 12px; }
-.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; text-align: left; font-family: var(--e-cond); font-weight: 800; font-size: 28px; text-transform: uppercase; border-width: 2px; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; text-align: left; font-family: var(--n-font); font-weight: 800; font-size: 28px; text-transform: uppercase; border-width: 2px; }
 /* Nume lungi sau fără spații: se rup pe rânduri, butonul nu iese din ecran (altfel telefonul micșorează toată pagina). */
 .opts, .ph > section { min-width: 0; }
 .opt { min-width: 0; }
 .opt span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .ph-title, .ph-sub, .ph .dim { overflow-wrap: anywhere; }
-.opt[aria-pressed="true"] { border-color: var(--e-acc); color: var(--e-acc); }
-.opt small { font-family: var(--e-text); font-weight: 400; font-size: 14px; text-transform: none; color: var(--e-dim); }
+.opt small { font-family: var(--n-font); font-weight: 400; font-size: 14px; text-transform: none; color: var(--e-dim); }
 .ph-status { min-height: 24px; font-size: 15px; }
 .ph-foot { margin-top: auto; font-size: 14px; color: var(--e-dim); line-height: 1.5; }
 .countdown { font-size: 64px; }
-.lights { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; font-family: var(--e-cond); font-weight: 800; font-size: 40px; text-transform: uppercase; color: #000; }
+.lights { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; font-family: var(--n-font); font-weight: 800; font-size: 40px; text-transform: uppercase; color: #000; }
 .lights.on { display: grid; text-align: center; padding: 24px; }
-.lights-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; font-family: var(--e-text); font-size: 14px; font-weight: 600; text-transform: none; opacity: .55; }
+.lights-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; font-family: var(--n-font); font-size: 14px; font-weight: 600; text-transform: none; opacity: .55; }
 
 /* ---------- ecranul de scenă (lat, pentru proiector) ---------- */
 .st { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4vw; align-items: center; padding: 5vh 5vw; }
@@ -55,20 +58,20 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .st-title { font-size: clamp(64px, 9vw, 190px); }
 .st-count { font-size: clamp(28px, 3vw, 56px); margin-top: 3vh; }
 .st-count b { color: var(--e-acc); }
-.st-clock { font-family: var(--e-cond); font-weight: 800; font-size: clamp(90px, 14vw, 280px); line-height: .85; color: var(--e-acc); }
+.st-clock { font-family: var(--n-font); font-weight: 800; font-size: clamp(90px, 14vw, 280px); line-height: .85; color: var(--e-acc); }
 /* Codul QR: cât mai mare, dar încape și pe proiector 4:3 (biblioteca pune pe canvas o lățime fixă; o anulăm). */
 .st-qr { background: #fff; padding: 14px; border-radius: 16px; width: clamp(200px, min(30vw, 56vh), 460px); aspect-ratio: 1; display: grid; place-items: center; }
 .st-qr canvas, .st-qr img { width: 100% !important; height: auto !important; display: block; }
 .st-qr-cap { text-align: center; margin-top: 12px; font-size: clamp(14px, 1.2vw, 22px); color: var(--e-dim); }
 .st-status { position: fixed; left: 5vw; bottom: 3vh; font-size: clamp(14px, 1.3vw, 22px); color: var(--e-dim); }
 .reveal { display: grid; gap: 2.4vh; margin-top: 4vh; }
-.rv-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 1.2vw; align-items: baseline; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(32px, 4vw, 80px); opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s ease; }
+.rv-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 1.2vw; align-items: baseline; font-family: var(--n-font); font-weight: 800; text-transform: uppercase; font-size: clamp(32px, 4vw, 80px); opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s ease; }
 .rv-row.show { opacity: 1; transform: none; }
 .rv-row .pos { color: var(--e-dim); }
 .rv-row .pct { color: var(--e-dim); font-size: .6em; }
 .rv-row.win { color: var(--e-acc); font-size: clamp(48px, 6.5vw, 140px); }
 .rv-row.win .pct { color: var(--e-acc); }
-.big321 { font-family: var(--e-cond); font-weight: 800; font-size: clamp(160px, 30vw, 520px); color: var(--e-acc); line-height: .8; }
+.big321 { font-family: var(--n-font); font-weight: 800; font-size: clamp(160px, 30vw, 520px); color: var(--e-acc); line-height: .8; }
 
 /* ---------- panoul artistului ---------- */
 .ad { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
@@ -77,21 +80,18 @@ button.danger { border-color: var(--e-bad); color: var(--e-bad); }
 .ad-card h2 { font-size: 15px; color: var(--e-dim); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.song-btn { text-align: left; }
-.song-btn[aria-pressed="true"] { border-color: var(--e-acc); color: var(--e-acc); }
 .picked { display: grid; gap: 8px; }
 .picked li { display: flex; gap: 10px; align-items: baseline; }
-.big-go { font-family: var(--e-cond); font-weight: 800; font-size: 34px; text-transform: uppercase; padding: 18px 28px; }
 .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .live div { border: 1px solid var(--e-line); border-radius: 12px; padding: 12px; }
-.live b { display: block; font-size: 30px; font-family: var(--e-cond); }
+.live b { display: block; font-size: 30px; font-family: var(--n-font); }
 select, input[type=number] { font: inherit; color: var(--e-ink); background: var(--e-card); border: 1px solid var(--e-line); border-radius: 10px; padding: 10px; }
 
 /* ---------- clasamentul animat (js/encore/rank.js): scenă, panoul DJ-ului, telefon ---------- */
 /* Bara e un element separat care se lungește doar din transform (fără reflow); rândul alunecă la noul loc. */
 .rk { position: relative; isolation: isolate; }
 .rk > .bar { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(255, 255, 255, .1); transform-origin: left center; transform: scaleX(0); transition: transform 640ms cubic-bezier(.22, 1, .36, 1); will-change: transform; }
-.rk.first > .bar { background: rgba(0, 255, 0, .2); }
+.rk.first > .bar { background: color-mix(in srgb, var(--e-acc) 22%, transparent); }
 .rk-c { display: grid; align-items: baseline; min-width: 0; }
 .rk-in { animation: rk-in 320ms cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes rk-in { from { opacity: 0; } }
