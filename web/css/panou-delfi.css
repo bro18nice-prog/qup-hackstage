@@ -1,98 +1,101 @@
-/* Panoul lui Selly în stilul Delfi: sticlă albă pe cer lavandă, cerneală bleumarin,
-   un singur albastru-indigo pentru ce contează. Telefonul, scena și ecranele de zonă
-   rămân în stilul BP (negru + verde), pentru public. */
+/* Panourile organizatorului (panou, aprobare, demo) în tema „Noapte”: negru adânc, carduri gri închis,
+   rozul doar pe butonul principal, cifrele-cheie și fila activă. Culorile vin din css/tema-noapte.css
+   (variabilele --n-*), legat DUPĂ acest fișier, cu <body class="delfi noapte">.
+   Stările (bine / atenție / urgent) rămân verde / galben / roșu, distincte de roz.
+   Telefonul de vot, scena și ecranele de zonă rămân în stilul BP (negru + verde), pentru public. */
 @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
 @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 body.delfi {
-  --e-bg: #f1f2f9; --e-ink: #141a33; --e-dim: #5f6684; --e-line: #e8eaf3;
-  --e-card: rgba(255, 255, 255, .62); --e-acc: #4058e0; --e-acc-ink: #ffffff;
-  --e-warn: #9a6100; --e-bad: #c9372c;
   --e-cond: "Archivo", system-ui, sans-serif; --e-text: "Archivo", system-ui, sans-serif;
-  --navy: #161d40; --text-2: #525a78; --line-2: #d8dbea; --card-2: #f5f6fb;
-  --good: #17693a; --good-bg: #e2f4e9; --warn-bg: #fcf0d6; --bad-bg: #fde9e7; --acc-bg: rgba(64, 88, 224, .12);
-  --shadow: 0 1px 2px rgba(23, 30, 72, .05), 0 10px 28px -12px rgba(36, 48, 120, .08);
   --ease: cubic-bezier(.16, 1, .3, 1);
-  background: #f1f2f9 radial-gradient(900px 600px at 8% -10%, #e3e6ff 0%, transparent 60%) no-repeat,
-              radial-gradient(800px 560px at 100% 0%, #eee5ff 0%, transparent 60%) no-repeat;
-  background-attachment: fixed;
-  color: var(--e-ink); font-size: 15px; line-height: 1.5;
+  /* textul de pe fondurile de stare: aceeași nuanță, mai deschisă (contrast AA pe fondul ei) */
+  --n-good-ink: #86efac; --n-warn-ink: #fcd34d; --n-bad-ink: #fca5a5;
+  color: var(--n-ink); font-size: 15px; line-height: 1.5;
 }
-.delfi .cond { font-family: var(--e-text); font-weight: 600; text-transform: none; letter-spacing: -.03em; line-height: 1; }
-.delfi .acc { color: var(--e-acc); }
+.delfi .cond { font-family: var(--e-text); font-weight: 600; text-transform: none; letter-spacing: -.03em; line-height: 1.1; }
+.delfi .acc { color: var(--n-acc); }
 .delfi b, .delfi strong { font-weight: 600; }
 
-/* Antetul: sigla, ceasul, filele ca pastile; fila activă e bleumarin, ca butonul principal Delfi. */
-.delfi .pn { gap: 20px; padding-top: 24px; }
-.delfi .pn-top { background: var(--e-card); backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6); border: 1px solid rgba(23, 30, 72, .08); border-radius: 28px; padding: 16px 20px; box-shadow: var(--shadow); }
-.delfi .pn-top .cond.acc { font-weight: 700; letter-spacing: -.02em; color: var(--navy); }
-.delfi .pn-clock { font-family: var(--e-text); font-weight: 600; font-size: 44px; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-.delfi .tabs { background: var(--card-2); border-radius: 999px; padding: 4px; gap: 4px; }
-.delfi .tabs button { border: 0; background: none; border-radius: 999px; padding: 8px 16px; color: var(--text-2); font-weight: 500; min-height: 40px; transition: background .2s var(--ease), color .2s var(--ease); }
-.delfi .tabs button:hover { color: var(--e-ink); background: rgba(255, 255, 255, .8); }
-.delfi .tabs button[aria-selected="true"] { background: var(--navy); color: #fff; border: 0; }
+/* Cifrele: în tema-noapte orice [data-urca] devine roz, dar aici N() pune cifre și în tabele, bare și alerte.
+   Rozul rămâne doar pe cifrele mari (.tile .v, .enow) și pe .n-cifra; restul ia culoarea textului din jur. */
+body.delfi.noapte [data-urca] { color: inherit; }
+body.delfi.noapte .n-cifra { color: var(--n-acc); }
 
-/* Butoane: alb cu contur; principalul bleumarin; acțiunea „Aprob” rămâne bleumarin plin. */
-.delfi button { background: #fff; color: var(--e-ink); border: 1px solid var(--line-2); border-radius: 999px; padding: 8px 16px; font-weight: 500; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
-.delfi button:hover:not(:disabled) { box-shadow: 0 4px 12px -4px rgba(36, 48, 120, .25); }
+/* Antetul: sigla, ceasul, filele ca pastile; fila activă e roz. */
+.delfi .pn { gap: 20px; padding-top: 24px; }
+.delfi .pn-top { background: var(--n-card); border: 1px solid var(--n-line); border-radius: 28px; padding: 16px 20px; box-shadow: var(--n-shadow); }
+.delfi .pn-top .cond.acc { font-weight: 600; letter-spacing: -.02em; color: var(--n-ink); }
+.delfi .pn-clock { font-family: var(--e-text); font-weight: 600; font-size: 44px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.delfi .tabs { background: var(--n-bg); border: 1px solid var(--n-line); border-radius: 999px; padding: 4px; gap: 4px; }
+.delfi .tabs button { border: 0; background: none; border-radius: 999px; padding: 8px 16px; color: var(--n-dim); font-weight: 500; min-height: 40px; transition: background-color .2s var(--ease), color .2s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .delfi .tabs button:hover { color: var(--n-ink); background: var(--n-card-2); } }
+.delfi .tabs button[aria-selected="true"] { background: var(--n-acc); color: var(--n-acc-ink); border: 0; font-weight: 600; }
+
+/* Butoane: gri cu contur fin; principalul (.go) roz plin, text aproape negru. */
+.delfi button { background: var(--n-card-2); color: var(--n-ink); border: 1px solid var(--n-line-2); border-radius: 999px; padding: 8px 16px; font-weight: 500; transition: transform .16s var(--ease), border-color .2s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .delfi button:hover:not(:disabled) { border-color: rgba(255, 255, 255, .28); } }
 .delfi button:active:not(:disabled) { transform: scale(.97); }
 .delfi button:disabled { opacity: .5; }
-.delfi button.go { background: var(--navy); color: #fff; border-color: var(--navy); font-weight: 600; }
-.delfi button:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
-.delfi select, .delfi input { background: #fff !important; color: var(--e-ink) !important; border: 1px solid var(--line-2) !important; border-radius: 999px !important; padding: 8px 16px !important; font: inherit; }
-.delfi #q { border-radius: 14px !important; }
+.delfi button.go { background: var(--n-acc); color: var(--n-acc-ink); border-color: var(--n-acc); font-weight: 600; }
+.delfi button:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
+.delfi select, .delfi input { background: var(--n-card-2) !important; color: var(--n-ink) !important; border: 1px solid var(--n-line-2) !important; border-radius: 999px !important; padding: 8px 16px !important; font: inherit; }
+.delfi select option { background: var(--n-card-2); color: var(--n-ink); }
+.delfi input::placeholder { color: var(--n-faint); opacity: 1; }
+.delfi #q { border-radius: 16px !important; }
 
-/* Carduri de sticlă. */
-.delfi .ad-card, .delfi .tile { background: var(--e-card); backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6); border: 1px solid rgba(23, 30, 72, .08); border-radius: 28px; padding: 20px; box-shadow: var(--shadow); }
+/* Cardurile: gri închis opac, margine fină, lumină fină pe muchia de sus (fără sticlă). */
+.delfi .ad-card, .delfi .tile { background: var(--n-card); border: 1px solid var(--n-line); border-radius: 28px; padding: 20px; box-shadow: var(--n-shadow); }
 .delfi .tile { border-radius: 20px; padding: 16px 20px; }
-.delfi .ad-card h2 { font-size: 15px; color: var(--text-2); font-weight: 600; letter-spacing: 0; text-transform: none; }
-.delfi .tile .l { font-size: 14px; color: var(--text-2); }
-.delfi .tile .v { font-family: var(--e-text); font-weight: 600; font-size: 44px; letter-spacing: -.05em; line-height: .95; color: var(--e-ink); }
-.delfi .tile .v .acc { color: var(--e-acc); }
+.delfi .ad-card h2 { font-size: 15px; color: var(--n-dim); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.delfi .tile .l { font-size: 14px; color: var(--n-dim); }
+.delfi .tile .v { font-family: var(--e-text); font-weight: 600; font-size: 44px; letter-spacing: -.04em; line-height: 1.1; color: var(--n-acc); }
+.delfi .tile .v .acc { color: var(--n-acc); }
 
-/* Insignele REAL / SIMULAT: pastile; REAL în verdele „bine”, punctul clipește doar la REAL. */
-.delfi .badge { display: inline-block; border-radius: 999px; white-space: nowrap; border: 0; background: var(--card-2); color: var(--text-2); font-weight: 600; font-size: 14px; letter-spacing: .02em; padding: 4px 10px; }
-.delfi .badge.real { background: var(--good-bg); color: var(--good); }
-.delfi .badge.real::before { background: var(--good); }
-.delfi .tag { border-color: var(--line-2); color: var(--text-2); }
+/* Insignele REAL / SIMULAT: pastile gri; REAL în verdele „bine”, punctul clipește doar la REAL. */
+.delfi .badge { display: inline-block; border-radius: 999px; white-space: nowrap; border: 0; background: var(--n-card-2); color: var(--n-dim); font-weight: 600; font-size: 14px; letter-spacing: .02em; padding: 4px 12px; }
+.delfi .badge.real { background: var(--n-good-bg); color: var(--n-good); }
+.delfi .badge.real::before { background: var(--n-good); }
+.delfi .tag { border-color: var(--n-line-2); color: var(--n-dim); }
 
-/* Alertele: cardul alb cu bandă de culoare și fond de stare, mereu cu iconiță și etichetă. */
-.delfi .alert { background: #fff; border: 1px solid rgba(23, 30, 72, .08); border-radius: 20px; padding: 12px 16px; box-shadow: var(--shadow); }
-.delfi .alert.crit { background: linear-gradient(90deg, var(--bad-bg), #fff 40%); }
-.delfi .alert.warn { background: linear-gradient(90deg, var(--warn-bg), #fff 40%); }
-.delfi .alert .act { color: var(--text-2); }
-.delfi .ok { border: 1px dashed var(--line-2); border-radius: 20px; color: var(--text-2); background: rgba(255, 255, 255, .5); }
+/* Alertele: card cu fond de stare, mereu cu iconiță și etichetă. */
+.delfi .alert { background: var(--n-card); border: 1px solid var(--n-line); border-radius: 20px; padding: 12px 16px; }
+.delfi .alert.crit { background: linear-gradient(90deg, var(--n-bad-bg), var(--n-card) 60%); border-color: rgba(248, 113, 113, .32); }
+.delfi .alert.warn { background: linear-gradient(90deg, var(--n-warn-bg), var(--n-card) 60%); border-color: rgba(251, 191, 36, .28); }
+.delfi .alert .act { color: var(--n-dim); }
+.delfi .ok { border: 1px dashed var(--n-line-2); border-radius: 20px; color: var(--n-dim); background: transparent; }
 
-/* Bare orizontale: indigo pentru valoare, galben/roșu doar la praguri (stări rezervate). */
-.delfi .hb .track { background: var(--card-2); border-radius: 999px; height: 12px; }
-.delfi .hb .fill { background: var(--e-acc); border-radius: 999px; }
-.delfi .hb .fill.warn { background: #c98a22; }
-.delfi .hb .fill.crit { background: var(--e-bad); }
-.delfi .hb .mark { background: var(--navy); opacity: .35; }
-.delfi .warnTxt { color: var(--e-warn); } .delfi .badTxt { color: var(--e-bad); } .delfi .goodTxt { color: var(--good); }
+/* Bare orizontale: gri pentru context, galben/roșu doar la praguri, roz doar pe valoarea principală (.hot). */
+.delfi .hb .track { background: var(--n-card-2); border-radius: 999px; height: 12px; }
+.delfi .hb .fill { background: #6b6b76; border-radius: 999px; }
+.delfi .hb .fill.hot { background: var(--n-acc); }
+.delfi .hb .fill.warn { background: var(--n-warn); }
+.delfi .hb .fill.crit { background: var(--n-bad); }
+.delfi .hb .mark { background: var(--n-ink); opacity: .5; }
+.delfi .warnTxt { color: var(--n-warn); } .delfi .badTxt { color: var(--n-bad); } .delfi .goodTxt { color: var(--n-good); }
 
-/* Tabelele Delfi: antet gri (minimum 14px), linii fine, cifre aliniate la dreapta. */
+/* Tabelele: antet gri (minimum 14px), linii fine, cifre aliniate la dreapta. */
 .delfi table { font-size: 14px; }
-.delfi th { color: var(--text-2); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: .01em; border-bottom: 1px solid var(--line-2); padding: 8px 12px; }
-.delfi td { border-bottom: 1px solid var(--e-line); padding: 12px; }
-.delfi tbody tr { transition: background .15s var(--ease); }
-.delfi tbody tr:hover td { background: rgba(64, 88, 224, .04); }
-.delfi tr.real-row td { background: var(--good-bg); }
+.delfi th { color: var(--n-dim); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: .01em; border-bottom: 1px solid var(--n-line-2); padding: 8px 12px; }
+.delfi td { border-bottom: 1px solid var(--n-line); padding: 12px; }
+.delfi tbody tr { transition: background-color .15s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .delfi tbody tr:hover td { background: rgba(255, 255, 255, .03); } }
+.delfi tr.real-row td { background: var(--n-good-bg); }
 .delfi .heat div { border-radius: 8px; }
-.delfi .small { color: var(--text-2); }
-.delfi .dim { color: var(--e-dim); }
+.delfi .small { color: var(--n-dim); }
+.delfi .dim { color: var(--n-dim); }
 
-/* Cardurile agentului: bani = indigo, siguranță = roșu; „Aprob” bleumarin. */
-.delfi .pcard { background: #fff; border: 1px solid rgba(23, 30, 72, .08); border-top: 4px solid var(--e-acc); border-radius: 20px; padding: 16px; box-shadow: var(--shadow); }
-.delfi .pcard.safe { border-top-color: var(--e-bad); }
+/* Cardurile agentului: card în card, eticheta spune felul (bani / siguranță). */
+.delfi .pcard { background: var(--n-card-2); border: 1px solid var(--n-line); border-radius: 20px; padding: 16px; }
+.delfi .pcard.safe { border-color: rgba(248, 113, 113, .3); }
 .delfi .pcard .ce { font-weight: 600; letter-spacing: -.02em; }
 .delfi .answer { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
-.delfi details summary { color: var(--text-2); }
+.delfi details summary { color: var(--n-dim); }
 
 /* Fundalul și la tras peste margine (html are încă negrul BP din encore.css). */
-html:has(body.delfi) { background: #f1f2f9; }
+html:has(body.delfi) { background: #09090b; color-scheme: dark; }
 
-/* Spațiere pe grila de 4px (le rotunjește pe cele vechi de 6/7/9/10/14). */
+/* Spațiere pe grila de 4px. */
 .delfi .pn-top { gap: 16px; }
 .delfi .grid4 { gap: 12px; }
 .delfi .alerts, .delfi .bars { gap: 8px; }
@@ -109,48 +112,47 @@ html:has(body.delfi) { background: #f1f2f9; }
 .delfi .hb .r { white-space: nowrap; }
 .delfi .tile .v { overflow-wrap: anywhere; }
 .delfi .tile .v .sub { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* „anywhere” doar unde nu strică lățimea minimă a coloanelor; în tabele, coloanele au lățimi minime. */
 .delfi .pcard .ce, .delfi .alert .what { overflow-wrap: anywhere; }
 .delfi td { overflow-wrap: break-word; }
 .delfi #artT td:first-child, .delfi #posT td:first-child { min-width: 14ch; max-width: 28ch; overflow-wrap: anywhere; }
 .delfi #artT td.set { min-width: 16ch; }
 .delfi .heat .rl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Fără salturi: alertele țin locul a două rânduri, ca agentul și cifrele de dedesubt să nu sară la fiecare secundă. */
+/* Fără salturi: alertele țin locul a două rânduri. */
 .delfi .alerts { min-height: 112px; align-content: start; }
 
-/* Focus vizibil pe orice control, nu doar pe butoane (select, câmp, link, „Jurnalul agentului”). */
-.delfi :is(a, select, input, summary, [tabindex]):focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+/* Focus vizibil pe orice control. */
+.delfi :is(a, select, input, summary, [tabindex]):focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
 
 /* Stare goală: ce s-a întâmplat, apoi ce poți face. */
-.delfi .empty { display: grid; gap: 8px; justify-items: start; padding: 20px; border: 1px dashed var(--line-2); border-radius: 20px; background: rgba(255, 255, 255, .5); white-space: normal; }
-.delfi .empty b { font-size: 17px; font-weight: 600; color: var(--e-ink); line-height: 1.35; }
-.delfi .empty span { font-size: 15px; color: var(--text-2); line-height: 1.5; max-width: 60ch; }
+.delfi .empty { display: grid; gap: 8px; justify-items: start; padding: 20px; border: 1px dashed var(--n-line-2); border-radius: 20px; background: transparent; white-space: normal; }
+.delfi .empty b { font-size: 17px; font-weight: 600; color: var(--n-ink); line-height: 1.35; }
+.delfi .empty span { font-size: 15px; color: var(--n-dim); line-height: 1.5; max-width: 60ch; }
 .delfi .empty .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.delfi .btnlink { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 999px; background: rgba(255, 255, 255, .72); color: var(--navy); font-size: 15px; font-weight: 600; text-decoration: none;
-  box-shadow: inset 0 0 0 1px rgba(23, 30, 72, .14); transition: background-color .2s var(--ease), box-shadow .2s var(--ease); }
-@media (hover: hover) { .delfi .btnlink:hover { background: #fff; box-shadow: inset 0 0 0 1px rgba(23, 30, 72, .24), 0 6px 16px -10px rgba(36, 48, 120, .4); } }
+.delfi .btnlink { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: 999px; background: var(--n-card-2); color: var(--n-ink); font-size: 15px; font-weight: 600; text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--n-line-2); transition: box-shadow .2s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .delfi .btnlink:hover { box-shadow: inset 0 0 0 1px rgba(255, 79, 163, .5); } }
 .delfi .inrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; white-space: normal; }
-.delfi .inrow > span { flex: 1 1 260px; color: var(--ink-2, #2a3152); }
-.delfi .keywarn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; border-radius: 16px; background: var(--warn-bg); color: #5c3b00; font-size: 15px; line-height: 1.45; }
+.delfi .inrow > span { flex: 1 1 260px; color: var(--n-dim); }
+.delfi .keywarn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; border-radius: 16px; background: var(--n-warn-bg); color: var(--n-warn-ink); font-size: 15px; line-height: 1.45; }
 .delfi .keywarn span { flex: 1 1 280px; }
-.delfi .heat .later { background: #f5f6fb; min-height: 37px; }
+.delfi .heat .later { background: var(--n-bg); border: 1px dashed var(--n-line); min-height: 37px; }
 
 /* Schelet: invizibil primele 100 ms (încărcarea rapidă nu clipește), apoi o lucire lentă. */
-.delfi .sk { display: block; border-radius: 12px; background: linear-gradient(90deg, #e9ebf6 0%, #f6f7fc 50%, #e9ebf6 100%) 0 0 / 200% 100%;
+.delfi .sk { display: block; border-radius: 12px; background: linear-gradient(90deg, #1b1b20 0%, #26262c 50%, #1b1b20 100%) 0 0 / 200% 100%;
   opacity: 0; animation: sk-in .2s var(--ease) .1s forwards, sk-sheen 1.6s linear .1s infinite; }
 @keyframes sk-in { to { opacity: 1; } }
 @keyframes sk-sheen { to { background-position: -200% 0; } }
 .delfi .tile:has(.sk) { gap: 8px; }
 
-/* Mișcarea Delfi (css/miscare.css + js/miscare.js, legate doar în panou.html; aici nu schimbă nimic altundeva).
-   Strălucirea e indigo-ul Delfi (--e-acc); cardurile de alertă strălucesc în culoarea lor. */
-.delfi { --mx-glow: 64, 88, 224; }
-.delfi .alert.crit, .delfi .pcard.safe { --mx-glow: 201, 55, 44; }
-.delfi .alert.warn { --mx-glow: 201, 138, 34; }
+/* Mișcarea Delfi (css/miscare.css + js/miscare.js). Strălucirea e roz (--mx-glow din tema-noapte);
+   cardurile de alertă strălucesc în culoarea stării lor. */
+.delfi .alert.crit, .delfi .pcard.safe { --mx-glow: 248, 113, 113; }
+.delfi .alert.warn { --mx-glow: 251, 191, 36; }
 @media (hover: hover) and (pointer: fine) {
-  .delfi .stral:hover { box-shadow: 0 1px 2px rgba(23, 30, 72, .05), 0 14px 34px -14px rgba(var(--mx-glow), .45); }
-  .delfi button.go.raza:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 4px rgba(var(--mx-glow), .16), 0 10px 28px -8px rgba(var(--mx-glow), .55); }
+  .delfi .stral:hover { border-color: var(--n-line-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 18px 40px -18px rgba(var(--mx-glow), .35); }
+  .delfi button.go:hover:not(:disabled) { background: var(--n-acc-2); border-color: var(--n-acc-2); }
+  .delfi button.go.raza:hover:not(:disabled) { box-shadow: 0 0 0 4px rgba(var(--mx-glow), .16), 0 10px 28px -8px rgba(var(--mx-glow), .55); }
 }
 /* Cifra care urcă își ține lățimea (min-width merge doar pe inline-block), ca „min”, „%” să nu se miște. */
 .delfi .mx-cifra { display: inline-block; text-align: right; }
@@ -159,12 +161,12 @@ html:has(body.delfi) { background: #f1f2f9; }
 
 @media (max-width: 640px) {
   .delfi .pn { padding: 12px 12px 32px; }
-  .delfi .pn-top { border-radius: 22px; }
+  .delfi .pn-top { border-radius: 24px; }
   .delfi .ctl { margin-left: 0; }
   .delfi .tabs { overflow-x: auto; max-width: 100%; }
-  .delfi .ad-card { border-radius: 22px; padding: 16px; overflow-x: auto; }
+  .delfi .ad-card { border-radius: 24px; padding: 16px; overflow-x: auto; }
   .delfi .hb { grid-template-columns: 96px minmax(0, 1fr) 96px; font-size: 14px; }
-  .delfi .tile .v { font-size: 34px; }
+  .delfi .tile .v { font-size: 36px; }
   .delfi .alert { flex-wrap: wrap; }
   .delfi .alert .what { flex-basis: calc(100% - 40px); }
 }
