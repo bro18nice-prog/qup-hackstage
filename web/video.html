@@ -10,64 +10,109 @@
   <style>
     .vgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
     @media (max-width: 1000px) { .vgrid { grid-template-columns: 1fr; } }
-    .frame { position: relative; border-radius: 12px; overflow: hidden; background: #050814; aspect-ratio: 16 / 9; display: grid; place-items: center; }
+    .col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+    .frame { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; display: grid; place-items: center; }
+    .frame > img, .frame > .empty { grid-area: 1 / 1; }
     .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .frame .tag { position: absolute; left: 12px; bottom: 12px; }
-    .frame .empty { margin: 0; padding: 16px; text-align: center; }
-    .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; color: #fff; background: #c42d48; padding: 4px 10px; border-radius: 999px; }
-    .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s ease-in-out 3; /* clipește de 3 ori, apoi stă aprins: fără buclă infinită */ }
+    .frame .tag { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .frame .empty { margin: 0; padding: 16px; text-align: center; max-width: 46ch; line-height: 1.5; }
+    .frame .rec { position: absolute; right: 12px; top: 12px; font-size: 14px; padding: 4px 10px; border-radius: 999px; }
+    /* LIVE: punctul clipește de 3 ori la pornire, apoi stă aprins (fără buclă infinită). */
+    .frame .rec::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 1px; animation: blink 1.2s ease-in-out 3; }
     @keyframes blink { 50% { opacity: .2; } }
-    .zone { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    /* Încărcare: un singur rând de text care respiră încet (fără spinner), doar în primele secunde. */
+    .frame .empty.wait { animation: respira 1.6s ease-in-out infinite; }
+    @keyframes respira { 50% { opacity: .55; } }
+    .zone { padding: 10px 8px; margin: 0 -8px; border-bottom: 1px solid var(--line); border-radius: 10px; }
     .zone:last-child { border-bottom: 0; }
-    .zone-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
-    .zone-top strong { font-size: 22px; }
-    .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-    .cam { background: #050814; border: 2px solid transparent; border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; color: inherit; text-align: left; font: inherit; }
-    .cam.on { border-color: var(--accent, #2ee6a6); }
-    .cam img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
-    .cam div { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 13px; }
-    .cam strong { font-size: 15px; }
+    .zone-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 6px; }
+    .zone-top .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zone-top > span:last-child { flex: none; }
+    .zone-top strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .zone .st { font-size: 13px; margin-left: 6px; }
+    .zone .st:empty { display: none; }
     .help { font-size: 14px; line-height: 1.7; }
-    .help code { background: var(--panel); padding: 2px 6px; border-radius: 6px; }
     .help p + p { margin-top: 8px; }
+    .help code { padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
     .open-local { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; text-decoration: none; }
-    .open-local:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-    @media (prefers-reduced-motion: reduce) { .frame .rec::before { animation: none; } }
+    .help-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .help-acts .n-btn:not(.n-btn-2), .help-acts .n-btn:not(.n-btn-2):hover { color: var(--n-acc-ink); } /* text închis pe roz, și la hover */
+    .help-acts button { min-height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; }
+    .muted.note { margin-top: 8px; font-size: 14px; }
+
+    /* Miniaturile camerelor: aceeași ramă neagră ca imaginea mare; camera aleasă are marginea roz. */
+    .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    .cam { position: relative; background: var(--n-card-2); border: 1px solid var(--n-line-2); border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; color: var(--n-ink); text-align: left; font: inherit; min-height: 44px; transition: border-color .2s var(--mx-ease), transform .16s var(--mx-ease); }
+    .cam.on { border-color: var(--n-acc); box-shadow: 0 0 0 1px var(--n-acc); }
+    .cam:active { transform: scale(.98); }
+    @media (hover: hover) and (pointer: fine) { .cam:not(.on):hover { border-color: rgba(255, 255, 255, .3); } }
+    .cam:focus-visible { outline: 2px solid var(--n-ink); outline-offset: 2px; }
+    .cam .pic { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #000; }
+    .cam img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam.ph { cursor: default; }
+    .cam .pic > * { grid-area: 1 / 1; }
+    .cam .pic img:not([hidden]) + span { display: none; }
+    .cam .pic span { font-size: 13px; color: var(--n-dim); padding: 6px; text-align: center; line-height: 1.3; }
+    .cam .row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 6px 8px; font-size: 13px; }
+    .cam .row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--n-dim); }
+    .cam.on .row span { color: var(--n-ink); }
+    .cam strong { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .cam .key { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    .cam.off strong { color: var(--n-dim); font-weight: 500; font-size: 13px; }
+
+    /* Graficul: înălțime fixă (nu sare la încărcare); eticheta de la mouse stă deasupra. */
+    .chart-box { position: relative; height: 180px; }
+    .chart-box canvas { display: block; width: 100%; height: 180px; }
+    .tip { position: absolute; top: 0; pointer-events: none; background: var(--n-card-2); border: 1px solid var(--n-line-2); border-radius: 8px; padding: 6px 8px; font-size: 13px; line-height: 1.5; color: var(--n-ink); white-space: nowrap; box-shadow: var(--n-shadow); font-variant-numeric: tabular-nums; }
+    .tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    .tip b { font-weight: 600; margin-left: 8px; }
+    .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 14px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .frame .rec::before, .frame .empty.wait { animation: none; }
+      .cam, #zones .fill { transition: none; }
+      .cam:active { transform: none; }
+    }
 
     /* Mișcarea Delfi (css/miscare.css): lumina e roz din tema Noapte, zonele aglomerate în culoarea alertei. */
     .kpi .value { font-variant-numeric: tabular-nums; }
     .kpi.plin { --mx-glow: 248, 113, 113; border-color: rgba(248, 113, 113, .5); background: var(--n-bad-bg); }
     .kpi.plin .value { color: var(--red); }
     .kpi.cald { --mx-glow: 251, 191, 36; border-color: rgba(251, 191, 36, .45); }
-    .zone { border-radius: 10px; padding: 10px 8px; margin: 0 -8px; }
-    .zone strong { font-variant-numeric: tabular-nums; }
     /* Barele zonelor: transform în loc de lățime (fără relayout), culoarea trece lin. */
     #zones .fill { width: 100%; transform-origin: left center; transform: scaleX(0); transition: transform .7s var(--mx-ease), background-color .4s var(--mx-ease); }
-    @media (prefers-reduced-motion: reduce) { #zones .fill { transition: none; } }
     /* Tema Noapte (css/tema-noapte.css): variabilele din css/style.css trec pe paleta comună; fără violet. */
     body.noapte { --bg: var(--n-bg); --panel: var(--n-card); --panel-2: var(--n-card); --line: var(--n-line); --text: var(--n-ink); --muted: var(--n-dim); --violet: var(--n-acc); --green: var(--n-good); --amber: var(--n-warn); --red: var(--n-bad); }
     .top { border-bottom-color: var(--n-line); }
     .logo { background: var(--n-acc); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
     .privacy { color: var(--n-good); border-color: rgba(74, 222, 128, .35); }
-    .card { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 16px; }
-    .card h3 { color: var(--n-ink); }
-    .kpi { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 12px 16px; }
-    .kpi .value { color: var(--n-ink); font-size: 28px; }
+    .card { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 16px; min-width: 0; }
+    .card h3 { color: var(--n-ink); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+    .card h3 .muted { font-weight: 400; font-size: 14px; }
+    .kpi { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 12px 16px; min-width: 0; }
+    .kpi .value { color: var(--n-ink); font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kpi .label, .kpi .sub { color: var(--n-dim); }
+    /* Subtitlurile pe un singur rând: un nume lung de zonă nu mai împinge rândul de carduri de dedesubt. */
+    .kpi .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Imaginea camerei pe negru curat; eticheta detectorului neutră, LIVE în roșu (stare, nu accent). */
     .frame { background: #000; border: 1px solid var(--n-line); }
     .frame .tag { background: rgba(9, 9, 11, .78); color: var(--n-ink); border: 1px solid var(--n-line-2); text-transform: none; }
     .frame .rec { background: #b4232f; color: #fff; }
+    .frame .rec.vechi { background: var(--n-card-2); color: var(--n-dim); border: 1px solid var(--n-line-2); }
+    .frame .rec.vechi::before { background: var(--n-dim); animation: none; }
     .zone { border-bottom-color: var(--n-line); }
     .zone-top { color: var(--n-dim); }
-    .zone-top .n { color: var(--n-ink); }
-    .zone-top strong { color: var(--n-ink); }
+    .zone-top .n, .zone-top strong { color: var(--n-ink); }
+    .zone .st.cald { color: var(--n-warn-ink); }
+    .zone .st.plin { color: var(--n-bad-ink); }
     .track { height: 8px; background: var(--n-card-2); }
     .legend { color: var(--n-dim); }
     .legend i { height: 4px; }
     .help code { background: var(--n-card-2); border: 1px solid var(--n-line); color: var(--n-ink); }
     .open-local { color: var(--n-acc-ink); border-radius: 12px; }
     .open-local:focus-visible { outline: 2px solid var(--n-ink); outline-offset: 2px; }
+    #clock { min-width: 8ch; } /* „–” → „16:52:29” nu mai împinge eticheta de confidențialitate */
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
 </head>
 <body class="noapte">
@@ -83,32 +128,37 @@
       <span class="privacy">Imagine estompată · fără fețe · nimic salvat</span>
       <div>
         <div class="time" id="clock">–</div>
-        <div class="muted" id="status">Aștept camera…</div>
+        <div class="muted" id="status" role="status">Caut analiza video…</div>
       </div>
     </div>
   </header>
 
   <main>
     <section class="vgrid">
-      <div style="display:grid;gap:16px;align-content:start">
+      <div class="col">
         <div class="card stral stral-acc mx-apare">
-          <h3>Ce vede sistemul <span class="muted" id="source">–</span></h3>
+          <h3>Ce vede sistemul <span class="muted" id="source"></span></h3>
           <div class="frame">
             <img id="frame" alt="Imagine estompată din camera de analiză, cu un punct pe fiecare persoană detectată" hidden>
-            <p class="empty muted" id="empty">Aștept imaginea de la cameră…</p>
-            <span class="pill live tag" id="det" hidden>–</span>
+            <p class="empty muted wait" id="empty">Caut analiza video pe laptop…</p>
+            <span class="pill live tag" id="det" hidden></span>
             <span class="rec" id="rec" hidden>LIVE</span>
           </div>
-          <div class="cams" id="cams" hidden></div>
-          <p class="muted" style="margin-top:8px">Imaginea e micșorată și estompată intenționat. Pentru fiecare persoană păstrăm doar un punct și numărul din zonă.</p>
+          <div class="cams" id="cams" role="group" aria-label="Camerele" hidden></div>
+          <p class="muted note">Imaginea e micșorată și estompată intenționat. Pentru fiecare persoană păstrăm doar un punct și numărul din zonă.</p>
         </div>
         <div class="card stral mx-apare">
           <h3 id="chartTitle">Oameni pe zone, ultimele 3 minute</h3>
-          <canvas id="chart"></canvas>
+          <div class="chart-box" id="chartBox">
+            <canvas id="chart" role="img" aria-label="Graficul oamenilor din ultimele 3 minute"></canvas>
+            <p class="chart-empty muted" id="chartEmpty">Graficul apare după primele secunde de analiză.</p>
+            <div class="tip" id="tip" hidden></div>
+          </div>
           <div class="legend" id="legend"></div>
+          <p class="sr" id="chartText" aria-live="off"></p>
         </div>
       </div>
-      <div style="display:grid;gap:16px;align-content:start">
+      <div class="col">
         <div class="kpis">
           <div class="kpi stral mx-apare"><div class="label">Persoane detectate acum</div><div class="value n-cifra" id="kNow">–</div><div class="sub" id="kNowSub">în tot cadrul</div></div>
           <div class="kpi stral mx-apare"><div class="label">Cea mai plină zonă</div><div class="value" id="kTop">–</div><div class="sub" id="kTopSub">–</div></div>
@@ -117,22 +167,21 @@
         </div>
         <div class="card stral mx-apare">
           <h3>Zonele</h3>
-          <div id="zones"></div>
+          <div id="zones"><p class="muted" id="zonesEmpty" style="margin:0;font-size:14px">Zonele apar când analiza trimite primele cifre.</p></div>
         </div>
-        <div class="card stral mx-apare" id="remote" hidden>
+        <div class="card stral" id="remote" hidden>
           <h3>Analiza video rulează pe laptopul de demo</h3>
           <div class="help">
-            <p>Imaginea nu pleacă din laptop, deci pe adresa online nu are ce să apară. Pe laptop: pornește scurtătura <strong>Crowd Analytics - Analiza video</strong>, apoi deschide pagina locală.</p>
-            <p><a class="open-local n-btn raza" href="http://localhost:5173/video.html">Deschide pe laptop (localhost:5173) →</a></p>
+            <p>Imaginea nu pleacă din laptop, deci pe adresa online nu are ce să apară. Pe laptop: pornește scurtătura <strong>Crowd Analytics - Analiza video</strong>; pagina se deschide singură.</p>
+            <p><a class="open-local n-btn raza" href="http://localhost:5174/video.html">Deschide pe laptop (localhost:5174) →</a></p>
           </div>
         </div>
-        <div class="card stral mx-apare" id="help" hidden>
-          <h3>Camera nu trimite date</h3>
-          <div class="help">
-            <p>Pornește analiza din scurtătura <strong>Crowd Analytics - Analiza video</strong> de pe desktop, sau dintr-un terminal:</p>
-            <p><code>py python\detect.py --source python\video\demo.mp4 --no-preview</code></p>
-            <p>Fără video, folosește camera laptopului: <code>--source 0</code>. Filmați doar membrii echipei.</p>
-            <p>Zonele se schimbă în <code>python/zones.json</code>.</p>
+        <div class="card stral" id="help" hidden>
+          <h3 id="helpTitle">Analiza video nu e pornită</h3>
+          <div class="help" id="helpBody"></div>
+          <div class="help-acts">
+            <button type="button" class="n-btn" id="retry">Verifică din nou</button>
+            <button type="button" class="n-btn n-btn-2" id="copy" hidden>Copiază detaliile</button>
           </div>
         </div>
       </div>
@@ -142,160 +191,361 @@
   <script type="module">
     import { SETTINGS } from './js/config.js';
     import { porneste, seteaza } from './js/miscare.js';
-    // Cifrele trec lin (prima dată urcă de la 0); zecimalele ca în date („12,5”).
-    const zec = (v) => (String(v).split('.')[1] || '').length;
-    const cifra = (el, v, opt = {}) => (v == null || v === '–' || isNaN(v) ? (el.textContent = '–') : seteaza(el, +v, { zec: zec(v), grupat: false, ...opt }));
-    // Zonele se păstrează între actualizări, ca barele și cifrele să crească lin în loc să fie redesenate.
-    function zoneRow(k) {
-      let row = $('zones').querySelector(`[data-k="${CSS.escape(k)}"]`);
-      if (row) return row;
-      row = document.createElement('div');
-      row.className = 'zone stral'; row.dataset.k = k;
-      row.innerHTML = '<div class="zone-top"><span class="n"></span><span><strong>0</strong> pers<span class="d"></span></span></div><div class="track"><div class="fill"></div></div>';
-      $('zones').append(row);
-      void row.offsetWidth; // bara pornește de la 0 și crește
-      return row;
-    }
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    // Zonele în ordine fixă (paleta verificată pe fundal închis: daltonism + contrast).
-    const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#ff4fa3', '#0aac23'];
-    // Barele: gri pentru context, roz pentru zona cea mai plină, galben/roșu doar la aglomerare.
-    const heat = (d, top) => (d > 2.5 ? '#f87171' : d > 1.5 ? '#fbbf24' : top ? '#ff4fa3' : '#5d5d68');
-    const chart = $('chart'), ctx = chart.getContext('2d');
-    let last = null;
-    let selected = null;
+    const fmt = (v) => Math.round(v).toLocaleString('ro-RO');
+    // Cifrele trec lin (prima dată urcă de la 0); zecimalele ca în date („12,5”). Estimările au „≈” în față.
+    const zec = (v) => (String(v).split('.')[1] || '').length;
+    function cifra(el, v, opt = {}) {
+      if (v == null || v === '–' || isNaN(v)) { el.textContent = '–'; el.dataset.v = ''; return; }
+      el.dataset.v = v;
+      seteaza(el, +v, { zec: zec(v), grupat: +v >= 1000, ...opt });
+    }
 
+    // Zonele în ordine fixă (paleta verificată pe fundal închis: daltonism + contrast, dataviz/validate_palette).
+    const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#ff4fa3', '#0aac23'];
+    // Densitate (oameni/m²): peste 2 e plin (planificarea evenimentelor), peste 4 e aglomerat (G. Keith Still).
+    const WARN = 2, BAD = 4;
+    const nivel = (d) => (d == null ? '' : d > BAD ? 'plin' : d > WARN ? 'cald' : '');
+    const heat = (d, top) => (d > BAD ? '#f87171' : d > WARN ? '#fbbf24' : top ? '#ff4fa3' : '#5d5d68');
+    const DET = { yolo: 'Detector YOLO', sus: 'Cameră de sus (OpenCV)', hog: 'Detector OpenCV (HOG)', densitate: 'Mulțime densă · estimare după suprafață' };
+
+    let last = null, selected = null, hover = null;
+    // Câte camere au fost data trecută: le ținem locul de la încărcare, ca graficul de dedesubt să nu sară.
+    const CAMS_KEY = 'qup.video.camere';
+    (() => {
+      let n = 0; try { n = +localStorage.getItem(CAMS_KEY) || 0; } catch {}
+      if (n < 2) return;
+      $('cams').innerHTML = '<div class="cam ph" aria-hidden="true"><div class="pic"></div><div class="row"><span>&nbsp;</span></div></div>'.repeat(Math.min(n, 12));
+      $('cams').hidden = false;
+    })();
+
+    // ---------- graficul ----------
+    const chart = $('chart'), ctx = chart.getContext('2d');
     function size() {
-      const w = chart.parentElement.clientWidth, d = window.devicePixelRatio || 1;
-      chart.width = w * d; chart.height = 180 * d; chart.style.height = '180px';
+      const w = $('chartBox').clientWidth, d = window.devicePixelRatio || 1;
+      chart.width = Math.round(w * d); chart.height = 180 * d;
       ctx.setTransform(d, 0, 0, d, 0, 0);
       if (last) drawChart(last);
     }
-    window.addEventListener('resize', size);
+    new ResizeObserver(size).observe($('chartBox'));
+
+    // Seriile: cu mai multe camere, o linie pe cameră (cele care merg); altfel o linie pe zonă.
+    function series(data) {
+      const cams = data.cameras || [], hist = data.history || [];
+      if (cams.length > 1) {
+        // culoarea ține de cameră (poziția ei în listă), nu de câte merg: o cameră lipsă nu le recolorează pe celelalte
+        return cams.map((c, i) => ({ k: c.id, name: c.name, color: COLORS[i % COLORS.length], get: (p) => (p.cams || {})[c.id] }))
+          .filter((s) => hist.some((p) => s.get(p) != null));
+      }
+      return Object.entries(data.zones || {}).map(([k, z], i) => ({ k, name: z.name, color: COLORS[i % COLORS.length], get: (p) => (p.zones || {})[k] }));
+    }
 
     function drawChart(data) {
       const d = window.devicePixelRatio || 1, w = chart.width / d, h = chart.height / d;
       ctx.clearRect(0, 0, w, h);
       const hist = data.history || [];
-      const multi = (data.cameras || []).length > 1;
-      const keys = multi ? data.cameras.map((c) => c.id) : Object.keys(data.zones || {});
-      const val = (p, k) => (multi ? (p.cams || {})[k] : p.zones[k]) || 0;
-      const max = Math.max(4, ...hist.flatMap((p) => keys.map((k) => val(p, k))));
-      const pl = 30, pb = 18, y = (v) => h - pb - (v / max) * (h - pb - 8);
-      ctx.font = '14px Inter, system-ui, sans-serif';
-      ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.fillStyle = '#a3a3ad';
-      for (let i = 0; i <= 4; i++) { const v = Math.round(max * i / 4); ctx.beginPath(); ctx.moveTo(pl, y(v)); ctx.lineTo(w, y(v)); ctx.stroke(); ctx.fillText(String(v), 4, y(v) + 4); }
-      if (hist.length < 2) return;
-      const dx = (w - pl) / Math.max(1, hist.length - 1);
-      keys.forEach((k, i) => {
-        ctx.strokeStyle = COLORS[i % COLORS.length]; ctx.lineWidth = 2; ctx.beginPath();
-        hist.forEach((p, j) => { const X = pl + j * dx, Y = y(val(p, k)); j ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+      const ser = series(data);
+      $('chartEmpty').hidden = hist.length >= 2 && ser.length > 0;
+      if (hist.length < 2 || !ser.length) { $('tip').hidden = true; return; }
+      const max = niceMax(Math.max(4, ...hist.flatMap((p) => ser.map((s) => s.get(p) || 0))));
+      const labels = ser.length <= 4; // etichete directe la capătul liniilor doar când sunt puține
+      ctx.font = '13px Inter, system-ui, sans-serif';
+      const gutter = Math.max(...[0, max].map((v) => ctx.measureText(fmt(v)).width)) + 8;
+      const pr = labels ? Math.min(120, w * 0.28) : 8;
+      const pl = gutter, pb = 20, pt = 8;
+      const y = (v) => h - pb - (v / max) * (h - pb - pt);
+      const t0 = hist[0].t, t1 = hist[hist.length - 1].t, span = Math.max(1, t1 - t0);
+      const x = (t) => pl + ((t - t0) / span) * (w - pl - pr);
+      // grila și axele: discrete
+      ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.fillStyle = '#8a8a95'; ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) { const v = max * i / 4; ctx.beginPath(); ctx.moveTo(pl, Math.round(y(v)) + .5); ctx.lineTo(w - pr, Math.round(y(v)) + .5); ctx.stroke(); ctx.fillText(fmt(v), pl - 6, y(v) + 4); }
+      ctx.textAlign = 'left'; ctx.fillText(`−${Math.max(1, Math.round(span / 60))} min`, pl, h - 4);
+      ctx.textAlign = 'right'; ctx.fillText('acum', w - pr, h - 4);
+      // liniile
+      ser.forEach((s) => {
+        ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath();
+        let on = false;
+        hist.forEach((p) => { const v = s.get(p); if (v == null) { on = false; return; } const X = x(p.t), Y = y(v); on ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); on = true; });
         ctx.stroke();
+      });
+      // eticheta de la capătul fiecărei linii (nume + valoare), împinse ca să nu se suprapună
+      if (labels) {
+        const end = hist[hist.length - 1];
+        const ends = ser.map((s) => ({ s, v: s.get(end), Y: y(s.get(end) || 0) })).filter((e) => e.v != null).sort((a, b) => a.Y - b.Y);
+        for (let i = 1; i < ends.length; i++) ends[i].Y = Math.max(ends[i].Y, ends[i - 1].Y + 15);
+        const over = ends.length ? ends[ends.length - 1].Y - (h - pb) : 0;
+        if (over > 0) ends.forEach((e) => { e.Y -= over; });
+        ctx.textAlign = 'left';
+        ends.forEach((e) => {
+          ctx.fillStyle = e.s.color; ctx.beginPath(); ctx.arc(w - pr, y(e.v), 3.5, 0, 7); ctx.fill();
+          ctx.fillStyle = '#f4f4f6';
+          // pe ecran îngust încape doar cifra; numele e în legendă
+          const room = pr - 16 - ctx.measureText(fmt(e.v) + ' ').width;
+          ctx.fillText(room >= 56 ? `${fmt(e.v)} ${shortName(e.s.name, room)}` : fmt(e.v), w - pr + 8, e.Y + 4);
+        });
+      }
+      // linia de la mouse
+      if (hover != null) {
+        const j = Math.round(((hover - pl) / Math.max(1, w - pl - pr)) * (hist.length - 1));
+        const p = hist[Math.max(0, Math.min(hist.length - 1, j))];
+        const X = x(p.t);
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(X + .5, pt); ctx.lineTo(X + .5, h - pb); ctx.stroke();
+        ser.forEach((s) => { const v = s.get(p); if (v == null) return; ctx.fillStyle = '#131316'; ctx.beginPath(); ctx.arc(X, y(v), 5, 0, 7); ctx.fill(); ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(X, y(v), 3.5, 0, 7); ctx.fill(); });
+        const ago = Math.round(t1 - p.t);
+        const tip = $('tip');
+        tip.innerHTML = `<div style="color:var(--n-dim)">${ago < 2 ? 'acum' : `acum ${ago} s`}</div>` +
+          ser.map((s) => `<div><i style="background:${s.color}"></i>${esc(s.name)}<b>${s.get(p) == null ? '–' : fmt(s.get(p))}</b></div>`).join('');
+        tip.hidden = false;
+        const tw = tip.offsetWidth;
+        tip.style.left = Math.max(0, Math.min(w - tw, X + 12 + tw > w ? X - tw - 12 : X + 12)) + 'px';
+      } else $('tip').hidden = true;
+      $('chartText').textContent = ser.map((s) => `${s.name}: ${s.get(hist[hist.length - 1]) ?? '–'}`).join(', ');
+    }
+    // Maximul axei = 4 pași „rotunzi” (1, 2, 2,5, 5 × 10ⁿ), ca liniile grilei să aibă cifre ușor de citit.
+    function niceMax(v) {
+      const raw = v / 4, m = 10 ** Math.floor(Math.log10(raw));
+      const step = [1, 2, 2.5, 5, 10].map((k) => k * m).find((s) => s >= raw);
+      return Math.max(4, step * 4);
+    }
+    function shortName(n, room) {
+      const s = n.replace(/^Cam\s*\d+\s*·\s*/, '');
+      if (ctx.measureText(s).width <= room) return s;
+      let t = s; while (t.length > 1 && ctx.measureText(t + '…').width > room) t = t.slice(0, -1);
+      return t + '…';
+    }
+    // Mouse-ul pe grafic: cel mult o redesenare pe cadru, oricât de des vin evenimentele.
+    let raf = 0;
+    const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (last) drawChart(last); }); };
+    chart.addEventListener('pointermove', (e) => { hover = e.offsetX; redraw(); }, { passive: true });
+    chart.addEventListener('pointerleave', () => { hover = null; redraw(); });
+
+    // ---------- zonele ----------
+    // Rândurile se păstrează între actualizări, ca barele și cifrele să crească lin în loc să fie redesenate.
+    function zoneRow(k) {
+      let row = $('zones').querySelector(`[data-k="${CSS.escape(k)}"]`);
+      if (row) return row;
+      row = document.createElement('div');
+      row.className = 'zone stral'; row.dataset.k = k;
+      row.innerHTML = '<div class="zone-top"><span class="n"></span><span><strong>0</strong> pers<span class="d"></span><span class="st"></span></span></div><div class="track"><div class="fill"></div></div>';
+      $('zones').append(row);
+      void row.offsetWidth; // bara pornește de la 0 și crește
+      return row;
+    }
+    function drawZones(data, est) {
+      const zs = Object.entries(data.zones || {});
+      $('zonesEmpty').hidden = zs.length > 0;
+      if (!zs.length) $('zonesEmpty').textContent = (data.cameras || []).some((c) => c.status === 'ok') ? 'Camerele nu au zone încă. Adaugă-le în python/cameras.json ca să vezi unde se aglomerează lumea.' : 'Zonele apar când o cameră trimite imagine.';
+      const maxPeople = Math.max(1, ...zs.map(([, z]) => z.people));
+      $('zones').querySelectorAll('.zone').forEach((row) => { if (!(data.zones || {})[row.dataset.k]) row.remove(); });
+      zs.forEach(([k, z], i) => {
+        const row = zoneRow(k), lv = nivel(z.density);
+        row.style.setProperty('--mx-glow', lv === 'plin' ? '248, 113, 113' : lv === 'cald' ? '251, 191, 36' : '255, 79, 163');
+        row.querySelector('.n').textContent = z.name;
+        row.querySelector('.n').title = z.name;
+        cifra(row.querySelector('strong'), z.people);
+        row.querySelector('.d').textContent = z.density != null ? ` · ${String(z.density).replace('.', ',')}/m²` : '';
+        const st = row.querySelector('.st');
+        st.className = 'st ' + lv; st.textContent = lv === 'plin' ? '· aglomerat' : lv === 'cald' ? '· plin' : '';
+        const fill = row.querySelector('.fill');
+        fill.style.transform = `scaleX(${z.people / maxPeople})`;
+        fill.style.backgroundColor = heat(z.density, z.people === maxPeople && z.people > 0);
+        // ordinea din date (după zonesEmpty); mutăm doar dacă e nevoie (mutarea ar opri tranziția barei)
+        const kids = [...$('zones').querySelectorAll('.zone')];
+        if (kids[i] !== row) $('zones').insertBefore(row, kids[i] || null);
       });
     }
 
-    // Datele vin de la python/detect.py pe laptop. Online (Vercel) nu există: acolo nu cerem nimic
-    // și arătăm unde rulează analiza.
-    const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)?$/.test(location.hostname);
-    // Cât timp camera nu trimite (fișierul lipsește: 404), întrebăm mai rar, ca să nu umplem consola.
-    const BASES = ['', 'http://localhost:5174/'];
-    let base = '';
-    let misses = 0;
-    async function poll() {
-      let ok = false;
-      try {
-        // Datele vin de la serverul paginii sau, dacă lipsesc aici, direct de la analiză (portul 5174).
-        let data = null;
-        for (const b of [base, ...BASES.filter((x) => x !== base)]) {
-          try {
-            const res = await fetch(b + SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
-            if (!res.ok) continue;
-            data = await res.json();
-            base = b;
-            break;
-          } catch {}
-        }
-        if (!data) throw new Error();
-        const age = Date.now() / 1000 - (data.timestamp || 0);
-        if (age > 30) throw new Error();
-        last = data;
-        $('help').hidden = true;
-        $('rec').hidden = false;
-        $('frame').hidden = false; $('empty').hidden = true; $('det').hidden = false;
-        const cams = data.cameras || [];
-        const multi = cams.length > 1;
-        if (!cams.some((c) => c.id === selected)) selected = cams[0]?.id ?? null;
-        const cur = cams.find((c) => c.id === selected);
-        $('frame').src = base + (cur ? cur.frame : 'data/live_frame.jpg') + '?t=' + Date.now();
-        $('cams').hidden = !multi;
-        if (multi) {
-          const box = $('cams');
-          if (box.children.length !== cams.length) {
-            box.innerHTML = cams.map((c) => `
-              <button class="cam" data-id="${esc(c.id)}"><img alt="${esc(c.name)}"><div><span>${esc(c.name)}</span><strong></strong></div></button>`).join('');
-          }
-          cams.forEach((c, i) => {
-            const b = box.children[i];
-            b.classList.toggle('on', c.id === selected);
-            b.querySelector('strong').textContent = c.people;
-            // Imaginea nouă se arată abia după ce s-a încărcat, ca miniaturile să nu clipească.
-            const img = new Image();
-            img.onload = () => { b.querySelector('img').src = img.src; };
-            img.src = base + c.frame + '?t=' + Date.now();
-          });
-        }
-        $('kNowSub').textContent = multi ? `în toate cele ${cams.length} camere` : 'în tot cadrul';
-        $('chartTitle').textContent = multi ? 'Oameni pe camere, ultimele 3 minute' : 'Oameni pe zone, ultimele 3 minute';
-        $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
-        $('status').textContent = 'Camera trimite date';
-        $('source').textContent = cur && multi ? cur.name : (data.source || '');
-        $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Cameră de sus (OpenCV)', hog: 'Detector OpenCV (HOG)' })[data.detector] || data.detector;
-        cifra($('kNow'), data.detected);
-        cifra($('kFps'), data.fps);
-        const zs = Object.entries(data.zones || {});
-        const top = zs.sort((a, b) => b[1].people - a[1].people)[0];
-        cifra($('kTop'), top ? top[1].people : null);
-        $('kTopSub').textContent = top ? top[1].name : '–';
-        const d = top?.[1].density;
-        const kpiTop = $('kTop').closest('.kpi');
-        kpiTop.classList.toggle('plin', d != null && d > 2.5);
-        kpiTop.classList.toggle('cald', d != null && d > 1.5 && d <= 2.5);
-        const hist = data.history || [];
-        cifra($('kPeak'), hist.length ? Math.max(...hist.map((p) => p.detected)) : null);
-        const maxPeople = Math.max(1, ...zs.map(([, z]) => z.people));
-        const keys = Object.keys(data.zones || {});
-        $('zones').querySelectorAll('.zone').forEach((row) => { if (!keys.includes(row.dataset.k)) row.remove(); });
-        Object.entries(data.zones || {}).forEach(([k, z], i) => {
-          const row = zoneRow(k), c = heat(z.density, z.people === maxPeople && z.people > 0);
-          row.style.setProperty('--mx-glow', z.density > 2.5 ? '248, 113, 113' : z.density > 1.5 ? '251, 191, 36' : '255, 79, 163');
-          row.querySelector('.n').textContent = z.name;
-          cifra(row.querySelector('strong'), z.people);
-          row.querySelector('.d').textContent = z.density != null ? ` · ${String(z.density).replace('.', ',')}/m²` : '';
-          const fill = row.querySelector('.fill');
-          fill.style.transform = `scaleX(${z.people / maxPeople})`;
-          fill.style.backgroundColor = c;
-          // ordinea din date; mutăm doar dacă e nevoie (mutarea ar opri tranziția barei)
-          if ($('zones').children[i] !== row) $('zones').insertBefore(row, $('zones').children[i] || null);
-        });
-        $('legend').innerHTML = (multi ? cams.map((c) => c.name) : Object.values(data.zones || {}).map((z) => z.name))
-          .map((n, i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(n)}</span>`).join('');
-        drawChart(data);
-        ok = true;
-      } catch {
-        $('help').hidden = false;
-        $('rec').hidden = true;
-        $('frame').hidden = true; $('empty').hidden = false; $('det').hidden = true;
-        $('status').textContent = 'Camera nu trimite date';
-      }
-      misses = ok ? 0 : misses + 1;
-      setTimeout(poll, ok ? 1000 : Math.min(10000, 2000 + misses * 1000));
+    // ---------- camerele ----------
+    // O imagine nouă se arată abia după ce s-a încărcat (nu clipește); dacă nu se încarcă, rămâne cea veche.
+    function swap(img, url, done) {
+      const n = new Image();
+      n.onload = () => { img.src = n.src; img.hidden = false; if (done) done(); };
+      n.src = url;
     }
-    $('cams').addEventListener('click', (e) => { const b = e.target.closest('.cam'); if (b) { selected = b.dataset.id; poll(); } });
+    function drawCams(data) {
+      const cams = data.cameras || [];
+      const multi = cams.length > 1;
+      const box = $('cams');
+      box.hidden = !multi;
+      try { localStorage.setItem(CAMS_KEY, String(cams.length)); } catch {}
+      if (!multi) { box.replaceChildren(); return; }
+      [...box.children].forEach((b) => { if (!cams.some((c) => c.id === b.dataset.id)) b.remove(); });
+      cams.forEach((c, i) => {
+        let b = box.querySelector(`[data-id="${CSS.escape(c.id)}"]`);
+        if (!b) {
+          b = document.createElement('button');
+          b.type = 'button'; b.className = 'cam'; b.dataset.id = c.id;
+          b.innerHTML = '<div class="pic"><img alt="" hidden><span></span></div><div class="row"><span><i class="key"></i><em></em></span><strong></strong></div>';
+          b.querySelector('em').style.fontStyle = 'normal';
+        }
+        if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
+        const ok = c.status === 'ok';
+        b.classList.toggle('on', c.id === selected);
+        b.classList.toggle('off', !ok);
+        b.setAttribute('aria-pressed', String(c.id === selected));
+        b.querySelector('em').textContent = c.name;
+        b.querySelector('.key').style.background = COLORS[i % COLORS.length];
+        b.querySelector('strong').textContent = ok ? (c.estimate ? '≈ ' : '') + fmt(c.people) : c.status === 'lipsa' ? 'lipsă' : 'oprită';
+        b.title = ok ? `${c.name}: ${c.estimate ? 'aproximativ ' : ''}${fmt(c.people)} persoane` : `${c.name}: ${c.message || 'fără imagine'}`;
+        const img = b.querySelector('img'), note = b.querySelector('.pic span');
+        if (ok) { note.textContent = 'Se încarcă…'; swap(img, base + c.frame + '?t=' + Date.now()); }
+        else { img.hidden = true; note.textContent = c.status === 'lipsa' ? 'Fără video pe acest laptop' : 'Oprită · revine singură'; }
+      });
+    }
+
+    function render(data) {
+      const cams = data.cameras || [];
+      const multi = cams.length > 1;
+      const okCams = cams.filter((c) => c.status === 'ok');
+      if (!cams.some((c) => c.id === selected)) selected = (okCams[0] || cams[0])?.id ?? null;
+      const cur = cams.find((c) => c.id === selected);
+      const curOk = !cur || cur.status === 'ok';
+      const est = cams.length ? okCams.some((c) => c.estimate) : !!data.estimate;
+
+      // imaginea mare: camera aleasă; o cameră fără video spune de ce, fără să arate o imagine veche
+      if (curOk && (cur || data.detected != null)) {
+        if ($('frame').hidden) { $('empty').hidden = false; $('empty').textContent = 'Se încarcă imaginea…'; }
+        swap($('frame'), base + (cur ? cur.frame : 'data/live_frame.jpg') + '?t=' + Date.now(), () => { $('empty').hidden = true; });
+      } else {
+        $('frame').hidden = true; $('empty').hidden = false;
+        $('empty').textContent = cur ? `${cur.name}: ${cur.message || 'fără imagine acum.'}` : 'Nicio cameră nu trimite imagine.';
+      }
+      $('empty').classList.remove('wait');
+      const curDet = cur?.detector || data.detector;
+      $('det').hidden = !(curOk && curDet); $('det').textContent = DET[curDet] || curDet || '';
+      $('rec').hidden = !curOk;
+      $('rec').classList.remove('vechi'); $('rec').textContent = 'LIVE';
+      $('source').textContent = multi ? (cur?.name || '') : (data.source || '');
+      drawCams(data);
+
+      // cifrele mari
+      const nCams = multi ? okCams.length : 0;
+      cifra($('kNow'), okCams.length || !cams.length ? data.detected : null);
+      $('kNowSub').textContent = !okCams.length && cams.length ? 'nicio cameră nu trimite imagine'
+        : (est ? 'estimare, ' : '') + (multi ? (nCams === cams.length ? `în toate cele ${cams.length} camere` : `în ${nCams} din ${cams.length} camere`) : 'în tot cadrul');
+      cifra($('kFps'), okCams.length || !cams.length ? data.fps : null);
+      const zs = Object.entries(data.zones || {});
+      const top = [...zs].sort((a, b) => b[1].people - a[1].people)[0];
+      cifra($('kTop'), top ? top[1].people : null);
+      $('kTopSub').textContent = top ? top[1].name : 'nicio zonă încă';
+      $('kTopSub').title = $('kTopSub').textContent;
+      const lv = nivel(top?.[1].density);
+      const kpiTop = $('kTop').closest('.kpi');
+      kpiTop.classList.toggle('plin', lv === 'plin');
+      kpiTop.classList.toggle('cald', lv === 'cald');
+      const hist = data.history || [];
+      const peak = hist.length && (okCams.length || !cams.length) ? hist.reduce((a, p) => (p.detected > a.detected ? p : a), hist[0]) : null;
+      cifra($('kPeak'), peak ? peak.detected : null);
+      const ago = peak ? Math.round(data.timestamp - peak.t) : 0;
+      $('kPeakSub').textContent = !peak ? 'persoane în cadru' : ago < 3 ? 'chiar acum' : ago < 60 ? `acum ${ago} s` : `acum ${Math.round(ago / 60)} min`;
+
+      drawZones(data, est);
+      const ser = series(data);
+      $('chartTitle').textContent = multi ? 'Oameni pe camere, ultimele 3 minute' : 'Oameni pe zone, ultimele 3 minute';
+      $('legend').innerHTML = ser.length > 1 ? ser.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('') : '';
+      drawChart(data);
+    }
+
+    // ---------- stările fără date ----------
+    function help(kind, extra = '') {
+      const t = {
+        nimic: ['Analiza video nu e pornită', `<p>Pornește scurtătura <strong>Crowd Analytics - Analiza video</strong> de pe desktop; pagina se umple singură în câteva secunde.</p>
+          <p>Din terminal, în dosarul proiectului: <code>py python\\detect.py --cameras python\\cameras.json --no-preview</code></p>
+          <p>Fără clipuri, camera laptopului: <code>--source 0</code>. Filmați doar membrii echipei.</p>`],
+        oprita: ['Analiza s-a oprit', `<p>Ultimele cifre au venit ${extra}. Analiza se repornește singură în câteva secunde.</p>
+          <p>Dacă nu revine într-un minut, pornește din nou scurtătura <strong>Crowd Analytics - Analiza video</strong>.</p>`],
+        lipsa: ['Clipurile camerelor nu sunt pe acest laptop', `<p>Analiza rulează, dar nu găsește video pentru nicio cameră:</p><ul style="margin:4px 0 0;padding-left:18px">${extra}</ul>
+          <p>Pune calea fiecărui clip în <code>python\\cameras.local.json</code> (o copie a lui <code>cameras.json</code>, doar pentru laptopul ăsta). Analiza le caută din nou la 10 secunde, fără repornire.</p>`],
+      }[kind];
+      $('helpTitle').textContent = t[0]; $('helpBody').innerHTML = t[1];
+      $('copy').hidden = kind !== 'lipsa';
+      $('help').hidden = false;
+    }
+
+    function noData(kind, extra) {
+      help(kind, extra);
+      $('rec').hidden = kind !== 'oprita';
+      $('rec').classList.add('vechi'); $('rec').textContent = 'OPRIT';
+      $('empty').classList.remove('wait');
+      if (kind === 'nimic') {
+        $('frame').hidden = true; $('empty').hidden = false; $('det').hidden = true;
+        $('empty').textContent = 'Nu primesc imagine de la analiză.';
+        if (!last) $('cams').hidden = true; // locurile ținute pentru miniaturi nu mai au ce aștepta
+        $('status').textContent = 'Analiza nu e pornită';
+      } else {
+        $('status').textContent = 'Analiza s-a oprit';
+        // fără o imagine de dinainte, spunem ce s-a întâmplat în locul ei
+        if ($('frame').hidden) { $('empty').hidden = false; $('empty').textContent = 'Analiza s-a oprit. Se repornește singură în câteva secunde.'; }
+      }
+    }
+
+    // ---------- citirea datelor ----------
+    // Datele vin de la python/detect.py pe laptop. Online (Vercel) nu există: acolo nu cerem nimic.
+    const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)?$/.test(location.hostname);
+    // Datele vin de la serverul paginii sau, dacă lipsesc aici, direct de la analiză (portul 5174).
+    const BASES = ['', 'http://localhost:5174/'];
+    let base = '', misses = 0, timer = 0;
+    async function fetchData() {
+      for (const b of [base, ...BASES.filter((x) => x !== base)]) {
+        try {
+          const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 2500);
+          const res = await fetch(b + SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
+          clearTimeout(to);
+          if (!res.ok) continue;
+          const data = await res.json();
+          base = b;
+          return data;
+        } catch {}
+      }
+      return null;
+    }
+    async function poll() {
+      clearTimeout(timer);
+      let ok = false;
+      const data = await fetchData();
+      const age = data ? Date.now() / 1000 - (data.timestamp || 0) : Infinity;
+      if (data && age <= 15) {
+        last = data; ok = true;
+        $('help').hidden = true;
+        $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
+        const cams = data.cameras || [];
+        const okN = cams.filter((c) => c.status === 'ok').length;
+        $('status').textContent = !cams.length || okN === cams.length ? 'Camera trimite date' : okN ? `${okN} din ${cams.length} camere trimit date` : 'Nicio cameră nu are imagine';
+        render(data);
+        if (cams.length && !okN) help('lipsa', cams.map((c) => `<li>${esc(c.message || c.name + ': fără imagine')}</li>`).join(''));
+      } else if (data) {
+        // fișierul există, dar e vechi: analiza s-a oprit. Păstrăm ultima imagine, marcată ca oprită.
+        const s = Math.round(age);
+        noData('oprita', s < 120 ? `acum ${s} secunde` : `la ${new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO')}`);
+      } else noData('nimic');
+      misses = ok ? 0 : misses + 1;
+      // Cât timp nu sunt date, întrebăm mai rar, ca să nu umplem consola; când revin, la fiecare secundă.
+      timer = setTimeout(poll, ok ? 1000 : Math.min(10000, 2000 + misses * 1000));
+    }
+    // Alegerea unei camere redesenează din datele avute, fără o cerere nouă.
+    $('cams').addEventListener('click', (e) => { const b = e.target.closest('.cam'); if (b && last) { selected = b.dataset.id; render(last); } });
+    // „Verifică din nou” cere datele imediat; „Copiază detaliile” pune starea camerelor în clipboard (pentru Onofrei).
+    $('retry').addEventListener('click', () => {
+      const b = $('retry'); b.disabled = true; b.setAttribute('aria-busy', 'true');
+      const t = setTimeout(() => { b.textContent = 'Verific…'; }, 100); // sub 100 ms nu clipește nimic
+      poll().finally(() => { clearTimeout(t); b.disabled = false; b.removeAttribute('aria-busy'); b.textContent = 'Verifică din nou'; });
+    });
+    $('copy').addEventListener('click', async () => {
+      const txt = JSON.stringify({ ora: new Date().toISOString(), pagina: location.href, camere: last?.cameras || [] }, null, 2);
+      try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copiat'; } catch { $('copy').textContent = 'Nu s-a putut copia'; }
+      setTimeout(() => { $('copy').textContent = 'Copiază detaliile'; }, 1600);
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && LOCAL) poll(); });
     size();
     porneste();
     if (LOCAL) poll();
-    else { $('remote').hidden = false; $('status').textContent = 'Rulează doar pe laptop'; $('empty').textContent = 'Imaginea rămâne pe laptopul de demo.'; }
+    else {
+      $('remote').hidden = false; $('status').textContent = 'Rulează doar pe laptop';
+      $('empty').classList.remove('wait'); $('empty').textContent = 'Imaginea rămâne pe laptopul de demo.';
+      $('chartEmpty').textContent = 'Graficul apare pe laptopul de demo.';
+      $('zonesEmpty').textContent = 'Zonele apar pe laptopul de demo.';
+    }
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>
