@@ -37,9 +37,7 @@
     .meta span { overflow-wrap: anywhere; }
     .pcard .ce { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
     .big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .big button { min-height: 56px; font-size: 18px; font-weight: 600; }
     .reasons { display: grid; gap: 8px; }
-    .reasons button { min-height: 48px; text-align: left; padding-inline: 20px; }
     .done { padding: 24px 16px; text-align: center; }
     .log { font-size: 14px; color: var(--text-2); display: grid; gap: 4px; padding-left: 20px; margin: 8px 0 0; }
 
@@ -49,12 +47,11 @@
     button, summary { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     summary { user-select: none; -webkit-user-select: none; }
     /* Pe telefon nu există hover: umbra de la panou ar rămâne „lipită” pe butonul atins. */
-    @media (hover: none) { .delfi button:hover:not(:disabled) { box-shadow: none; } }
     /* Ora și scorul își țin locul înainte să vină datele. */
     .ap-ora { min-width: 5ch; text-align: right; }
     /* Un cuvânt foarte lung (fără spații) nu mai lărgește pagina peste ecran: se rupe pe rânduri. */
     .ap > *, #cards > *, .pcard > *, .big > * { min-width: 0; }
-    .pcard .small, #score, .log li, .reasons button { overflow-wrap: anywhere; }
+    .pcard .small, #score, .log li, .reasons .n-btn-2 { overflow-wrap: anywhere; }
     .ap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); gap: 16px; }
     .ap-top.pn-top { padding: 12px 16px 12px 20px; border-radius: 24px; min-height: 64px; }
     .ap-top .dim { font-size: 15px; }
@@ -74,11 +71,10 @@
     .pcard .ce + .small { line-height: 1.45; text-wrap: pretty; }
     .pcard > .meta ~ .meta { gap: 4px 12px; font-size: 14px; padding-top: 12px; border-top: 1px solid var(--n-line); font-variant-numeric: tabular-nums; }
     .big { margin-top: 4px; }
-    .big button, .reasons button { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .big .n-btn, .big .n-btn-2, .reasons .n-btn-2 { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .reasons { margin-top: 4px; }
     .reasons .small { font-size: 14px; font-weight: 600; color: var(--n-ink); }
-    .reasons button { line-height: 1.3; padding-block: 10px; border-radius: 16px; }
-    .reasons [data-cancel] { background: transparent; border-color: transparent; color: var(--n-dim); text-align: center; }
+    .reasons .n-btn-2 { line-height: 1.3; padding-block: 10px; }
     .done { line-height: 1.5; }
     details { padding-inline: 4px; }
     details summary { padding-block: 12px; line-height: 20px; }
@@ -93,7 +89,6 @@
     .ack svg { width: 20px; height: 20px; flex: none; }
     @keyframes ap-ack { 0% { opacity: 0; transform: translateY(-6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
-      .delfi button:active:not(:disabled) { transform: none; }
       .pcard.in { animation: none; }
       @keyframes ap-ack { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
     }
@@ -180,8 +175,8 @@
           <ul class="parghii">${(p.parghii || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           ${p.lei || p.risc || p.predictie ? `<div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : p.risc ? `<span>${esc(p.risc)}</span>` : ''}${p.predictie ? `<span>Predicție: ${esc(p.predictie)}</span>` : ''}</div>` : ''}
           ${v === 'r'
-            ? `<div class="reasons" role="group" aria-label="De ce refuzi?"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel="${p.id}">Înapoi</button></div>`
-            : `<div class="big"><button class="go n-btn raza" data-ok="${p.id}">${p.tip === 'echilibreaza' ? 'Echilibrează' : 'Aprob'}</button><button data-no="${p.id}">Refuz…</button></div>`}
+            ? `<div class="reasons" role="group" aria-label="De ce refuzi?"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button class="n-btn-2" data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button class="n-btn-2" data-cancel="${p.id}">Înapoi</button></div>`
+            : `<div class="big"><button class="n-btn n-btn-mare raza" data-ok="${p.id}">${p.tip === 'echilibreaza' ? 'Echilibrează' : 'Aprob'}</button><button class="n-btn-2 n-btn-mare" data-no="${p.id}">Refuz…</button></div>`}
         </article>`;
     }
     // Un singur ascultător pe toate cardurile. Un deget pornit spre alt card nu aprobă din greșeală

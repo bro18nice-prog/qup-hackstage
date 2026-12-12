@@ -51,22 +51,18 @@
       body.delfi .ctl { grid-column: 1 / -1; justify-content: flex-start; }
     }
 
-    /* Butoane: gri închis cu margine fină, principalul (.go) roz plin. */
-    body.delfi button, body.delfi select { font: inherit; font-size: var(--t-sec); font-weight: 500; min-height: 44px; padding: 8px 18px !important; }
-    body.delfi button { background: var(--n-card-2); color: var(--n-ink); border: 0; box-shadow: inset 0 0 0 1px var(--n-line-2); transition: transform .16s var(--out), box-shadow .2s var(--out), background-color .2s var(--out); cursor: pointer; }
+    /* Butoanele vin din css/tema-noapte.css: .n-btn (roz, „Aprob”), .n-btn-2 (secundar), .n-btn-pericol („Reia”, cu a doua apăsare). */
+    body.delfi select { font: inherit; font-size: var(--t-sec); font-weight: 500; min-height: 44px; padding: 8px 18px !important; }
     @media (hover: hover) and (pointer: fine) {
-      body.delfi button:hover:not(:disabled) { background: #232329; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26); }
       body.delfi .tabs button:hover:not([aria-selected="true"]) { background: var(--n-card-2); color: var(--n-ink); box-shadow: none; }
-      body.delfi button.go:hover:not(:disabled) { background: var(--n-acc-2); }
     }
-    body.delfi button:active:not(:disabled) { transform: scale(.97); }
-    body.delfi button.go { background: var(--n-acc); color: var(--n-acc-ink); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
     /* „Simulează: Scena principală plină” își schimbă eticheta pe parcurs („se umple…”, „e plină”, „Demo gata…”):
        lățimea e a celei mai lungi, ca butoanele din antet să nu sară pe alt rând. */
     body.delfi #full { min-width: 33ch; }
     @media (max-width: 640px) { body.delfi #full { min-width: 0; } }
-    body.delfi #reset { color: var(--n-ink); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); }
-    body.delfi button:disabled { opacity: .55; cursor: default; }
+    /* „Reia” devine „Sigur? Apasă din nou” la prima apăsare: lățimea e a etichetei lungi, ca să nu sară rândul. */
+    body.delfi #reset { min-width: 23ch; }
+    @media (max-width: 640px) { body.delfi #reset { min-width: 0; } }
 
     /* Carduri și titluri */
     body.delfi .ad-card { padding: 24px; gap: 16px; }
@@ -125,7 +121,6 @@
     /* Aprob | Refuz pe primul rând, motivul refuzului pe rând întreg dedesubt, ca să se citească tot. */
     body.delfi .pcard .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-top: auto; padding-top: 8px; }
     body.delfi .pcard .btns select { grid-column: 1 / -1; grid-row: 2; }
-    body.delfi .pcard .btns .go { padding: 8px 24px !important; }
     body.delfi .pcard select { min-width: 0; width: 100%; padding: 8px 16px !important; }
     /* Propunerea care apare: urcă 8px și se aprinde (360 ms). Decizia: cardul se face verde sau gri,
        stă 1,8 s ca să se vadă de la proiector, apoi se stinge și trece în jurnal. */
@@ -172,7 +167,7 @@
     body.delfi td.n, body.delfi th.n { text-align: right; white-space: nowrap; }
     body.delfi #posT td:first-child, body.delfi #artT td:first-child { font-weight: 600; color: var(--n-ink); }
     body.delfi #posT td.badTxt { font-weight: 600; }
-    body.delfi td .go { white-space: normal; text-align: left; line-height: 1.3; }
+    body.delfi td .n-btn-2 { white-space: normal; text-align: left; line-height: 1.3; }
     body.delfi #artT .badge { margin-left: 8px; }
     body.delfi #artT svg { display: block; }
     /* „cântă acum”: text alb, doar punctul e roz (rozul nu merge pe etichete). */
@@ -206,9 +201,11 @@
       body.delfi .tabs button { flex: 1 1 0; min-width: 0; padding: 8px 4px !important; font-size: var(--t-sec); }
       body.delfi .scroll table { min-width: 680px; }
       body.delfi .scroll td { white-space: nowrap; }
-      body.delfi .scroll td .go { min-width: 220px; }
+      body.delfi .scroll td .n-btn-2 { min-width: 220px; }
       body.delfi .ctl { justify-content: stretch; }
       body.delfi .ctl > * { flex: 1 1 140px; }
+      /* Pastilele nu se rup pe 3 rânduri: cele două „Simulează” stau fiecare pe rândul lor. */
+      body.delfi #slow, body.delfi #full { flex-basis: 100%; }
       body.delfi .grid4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
       body.delfi .tile { padding: 16px; }
       body.delfi .tile .l { font-size: var(--t-sec); flex-wrap: wrap; justify-content: flex-start; line-height: 1.3; }
@@ -221,7 +218,7 @@
       body.delfi .alert .what { flex-basis: calc(100% - 48px); }
       body.delfi .heat { min-width: 560px; }
       body.delfi .answer { font-size: 20px; }
-      body.delfi #askF { flex-wrap: wrap; } body.delfi #q { flex-basis: 100%; } body.delfi #askF .go { flex: 1; }
+      body.delfi #askF { flex-wrap: wrap; } body.delfi #q { flex-basis: 100%; } body.delfi #askF .n-btn { flex: 1; }
     }
     @media (prefers-reduced-motion: reduce) {
       body.delfi .badge.real::before { animation: none; }
@@ -245,10 +242,10 @@
       </nav>
       <div class="ctl" aria-label="Ceasul simulării">
         <select id="speed" aria-label="Viteza"><option value="0">Pauză</option><option value="1" selected>1 min/s</option><option value="3">3 min/s</option><option value="8">8 min/s</option></select>
-        <button id="jump">Sari la 23:00</button>
-        <button id="slow">Simulează: Bar 4 cu 1 om</button>
-        <button id="full">Simulează: Scena principală plină</button>
-        <button id="reset">Reia (seed 42)</button>
+        <button id="jump" class="n-btn-2">Sari la 23:00</button>
+        <button id="slow" class="n-btn-2">Simulează: Bar 4 cu 1 om</button>
+        <button id="full" class="n-btn-2">Simulează: Scena principală plină</button>
+        <button id="reset" class="n-btn-pericol">Reia (seed 42)</button>
       </div>
     </header>
 
@@ -296,11 +293,11 @@
       <div class="grid2">
         <div class="ad-card stral mx-apare">
           <h2>Întreabă datele</h2>
-          <form id="askF"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?"><button class="go raza">Întreabă</button></form>
+          <form id="askF"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?"><button class="n-btn raza">Întreabă</button></form>
           <div id="ready">
-            <button data-q="Unde pierdem bani acum?">Unde pierdem bani acum?</button>
-            <button data-q="Care artist a ținut lumea cel mai bine?">Care artist a ținut lumea cel mai bine?</button>
-            <button data-q="Când vine și când pleacă lumea?">Când vine și când pleacă lumea?</button>
+            <button class="n-btn-2" data-q="Unde pierdem bani acum?">Unde pierdem bani acum?</button>
+            <button class="n-btn-2" data-q="Care artist a ținut lumea cel mai bine?">Care artist a ținut lumea cel mai bine?</button>
+            <button class="n-btn-2" data-q="Când vine și când pleacă lumea?">Când vine și când pleacă lumea?</button>
           </div>
           <p id="aiState">Verific serverul de răspunsuri…</p>
           <ol id="hist"></ol>
@@ -334,7 +331,7 @@
 
     // Stare goală: ce s-a întâmplat + ce poți face, nu un card gol.
     const empty = (title, text, actions = '') => `<div class="empty"><b>${title}</b><span>${text}</span>${actions ? `<div class="btns">${actions}</div>` : ''}</div>`;
-    const startActions = () => `${speed === 0 ? '<button class="go raza" data-act="play">Pornește ceasul</button>' : ''}<button data-act="jump">Sari la 23:00</button>`;
+    const startActions = () => `${speed === 0 ? '<button class="n-btn raza" data-act="play">Pornește ceasul</button>' : ''}<button class="n-btn-2" data-act="jump">Sari la 23:00</button>`;
     // Panoul se redesenează o dată pe secundă: schimbăm HTML-ul doar când diferă și ducem focusul
     // înapoi pe același buton, ca să poți lucra din tastatură fără să pierzi locul.
     const drawn = new WeakMap();
@@ -466,7 +463,7 @@
     const focusNext = (el) => { const nx = [...document.querySelectorAll(`#t-${tab} [data-act=aprob]`)].find((b) => !el.contains(b)); (nx || (tab === 'acum' ? $('agTitle') : $('tab-' + tab))).focus(); };
     if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
     // „Resetează tot” din pagina „Înainte de pitch” (același browser): panoul o ia de la capăt.
-    addEventListener('storage', (e) => { if (e.key === 'qup-reset' && e.newValue) $('reset').click(); });
+    addEventListener('storage', (e) => { if (e.key === 'qup-reset' && e.newValue) doReset(); });
     addEventListener('storage', (e) => { if (e.key === 'qup-agent-decizie' && e.newValue) { const d = JSON.parse(e.newValue); decide(d.id, d.decizie, d.motiv); } });
     // Deciziile de pe telefoane, prin server: le citim pe cele noi o dată pe secundă.
     if (SRV) {
@@ -520,7 +517,14 @@
       render();
     };
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
-    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; for (const o of [decided]) for (const k in o) delete o[k]; verN = 0; verLast = null; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; fullReset(); intra($('t-' + tab), false); };
+    // „Reia” e buton de pericol: prima apăsare îl face galben („Sigur? Apasă din nou”), a doua reia; după 3 s revine singur.
+    let resetT = 0;
+    const resetIdle = () => { clearTimeout(resetT); $('reset').classList.remove('confirm'); $('reset').textContent = 'Reia (seed 42)'; };
+    $('reset').onclick = () => {
+      if (!$('reset').classList.contains('confirm')) { $('reset').classList.add('confirm'); $('reset').textContent = 'Sigur? Apasă din nou'; clearTimeout(resetT); resetT = setTimeout(resetIdle, 3000); return; }
+      resetIdle(); doReset();
+    };
+    function doReset() { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; for (const o of [decided]) for (const k in o) delete o[k]; verN = 0; verLast = null; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Simulează: Bar 4 cu 1 om'; fullReset(); intra($('t-' + tab), false); };
     // Acțiunile din stările goale și din alerte (un singur ascultător, butoanele se redesenează).
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
@@ -602,7 +606,7 @@
       net: 'Nu ajung la server, așa că telefonul juriului nu primește propunerile. Aici panoul merge mai departe și reîncerc singur la fiecare minut.',
     };
     function renderKey() {
-      swap($('agKey'), keyState ? `<span>${KEY_MSG[keyState]}</span>${keyState !== 'net' ? '<a class="btnlink" href="artist.html" target="_blank">Deschide panoul artistului ↗</a>' : ''}` : '');
+      swap($('agKey'), keyState ? `<span>${KEY_MSG[keyState]}</span>${keyState !== 'net' ? '<a class="n-btn-2" href="artist.html" target="_blank">Deschide panoul artistului ↗</a>' : ''}` : '');
       $('agKey').hidden = !keyState;
     }
     // Ultima predicție verificată stă 12 s sus în cardul agentului: „a nimerit” sau „a ratat”, cu cifrele.
@@ -640,7 +644,7 @@
           ${ech ? `<div class="pflux" role="group" aria-label="Fluxul propus">${fluxHtml(p.flux)}</div><ul class="parghii">${p.parghii.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           <div class="gain">${p.lei ? `~${fmt(p.lei)} lei/oră <span>estimat</span>` : esc(p.risc)}<span> · predicție: ${esc(p.pred.text)}</span></div>
           ${done ? `<div class="verdict" role="status">${p.status === 'aprobat' ? `${CHECK}Aprobat · executat la ${esc(d?.clock || p.ora)}` : `${p.status === 'refuzat' ? 'Refuzat' : ST[p.status] || 'Închis'}${p.motiv ? ': ' + esc(p.motiv) : ''}`}</div>`
-            : `<div class="btns"><button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">${ech ? 'Echilibrează' : 'Aprob'}</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div>`}</div>` };
+            : `<div class="btns"><button class="n-btn raza" data-act="aprob" data-id="${p.id}" data-k="ok${p.id}">${ech ? 'Echilibrează' : 'Aprob'}</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button class="n-btn-2" data-act="refuz" data-id="${p.id}" data-k="no${p.id}">Refuz</button></div>`}</div>` };
       });
       keyed($('agCards'), items, '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut și scrie aici când găsește o coadă de peste 10 minute, o zonă plină sau o zonă plină lângă una goală.</div>',
         { enter: 'in', flip: true, onReplace: (el, nu) => focusNext(el) });
@@ -652,7 +656,7 @@
     function renderAcum(now, st) {
       renderAgent();
       const al = alerts(now, st);
-      patch($('alerts'), al.length ? al.map((a, i) => `<div class="alert stral mx-apare ${a.sev === 2 ? 'crit' : 'warn'}">${ico(a.sev)}<span class="what"><b role="img" aria-label="${esc(plain(`${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}`))}">${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.real ? badge(true) : ''}${a.go ? `<button data-act="tab" data-tab="${a.go}" data-k="al${i}">Deschide Tarabe</button>` : ''}</div>`).join('')
+      patch($('alerts'), al.length ? al.map((a, i) => `<div class="alert stral mx-apare ${a.sev === 2 ? 'crit' : 'warn'}">${ico(a.sev)}<span class="what"><b role="img" aria-label="${esc(plain(`${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}`))}">${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${a.what}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.real ? badge(true) : ''}${a.go ? `<button class="n-btn-2" data-act="tab" data-tab="${a.go}" data-k="al${i}">Deschide Tarabe</button>` : ''}</div>`).join('')
         : '<div class="ok">Nimic de rezolvat acum. Cozile sunt sub 10 minute și zonele sub 80%.</div>');
 
       const arrived = f.minutes.slice(-60).reduce((s, x) => s + x.arrived, 0);
@@ -676,7 +680,7 @@
     }
 
     function renderEnergyLine() {
-      if (!energyLive()) { patch($('eline'), empty('Energometrul e oprit', energy.length ? 'Ultima măsurătoare a venit acum peste 10 secunde. Verifică laptopul îndreptat spre sală.' : 'Nicio măsurătoare încă. Pornește energometrul pe laptopul îndreptat spre sală (Edge sau Chrome).', '<a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a>')); return; }
+      if (!energyLive()) { patch($('eline'), empty('Energometrul e oprit', energy.length ? 'Ultima măsurătoare a venit acum peste 10 secunde. Verifică laptopul îndreptat spre sală.' : 'Nicio măsurătoare încă. Pornește energometrul pe laptopul îndreptat spre sală (Edge sau Chrome).', '<a class="n-btn-2" href="energometru.html" target="_blank">Deschide energometrul ↗</a>')); return; }
       const Wd = 600, Hd = 120, t1 = Date.now(), t0 = t1 - 600000;
       const pts = energy.map((e) => `${((e.t - t0) / 600000 * Wd).toFixed(1)},${(Hd - 4 - e.v / 100 * (Hd - 8)).toFixed(1)}`).join(' ');
       const last = energy[energy.length - 1];
@@ -696,7 +700,7 @@
       patch($('posT'), rows.map((p) => {
         const pr = agent.proposals.find((x) => x.status === 'asteapta' && (x.key === 'muta:' + p.id || x.key === 'oferta:' + p.id));
         const w = Math.round(p.wait), wc = p.wait > 20 ? 'badTxt' : p.wait > 10 ? 'warnTxt' : '';
-        const what = pr ? `<button class="go raza" data-act="aprob" data-id="${pr.id}" data-k="ap${pr.id}">Aprob: ${esc(pr.ce)}</button>` : p.wait > 10 ? '<span class="dim">agentul caută o soluție</span>' : '<span class="dim">nimic, coada e mică</span>';
+        const what = pr ? `<button class="n-btn-2" data-act="aprob" data-id="${pr.id}" data-k="ap${pr.id}">Aprob: ${esc(pr.ce)}</button>` : p.wait > 10 ? '<span class="dim">agentul caută o soluție</span>' : '<span class="dim">nimic, coada e mică</span>';
         return `<tr><td>${esc(p.n)}</td><td class="n">${p.staff}</td><td class="n">${N(p.perHour)}</td><td class="n ${wc}">${N(w)} min${mark(wc === 'badTxt' ? 'crit' : wc ? 'warn' : '')}</td><td class="n ${p.lostHour > 0 ? 'badTxt' : 'dim'}">${N(Math.max(0, p.lostHour))}</td><td>${what}</td></tr>`;
       }).join(''));
       $('formula').textContent = `Pierdut = oamenii care renunță la coadă (peste ${ASSUMED.balkMin} min) × coșul mediu presupus: ${ASSUMED.basket.bar} lei la bar, ${ASSUMED.basket.food} la mâncare, ${ASSUMED.basket.st} la tarabe. Cu datele de la casele festivalului, cifrele devin reale.`;
@@ -721,7 +725,7 @@
       const vot = encore === null ? (votesErr ? '<span class="dim">nu ajung la vot</span>' : '<span class="sk" style="height:20px;width:48px;display:inline-block" aria-label="se încarcă"></span>') : N(encore.total || 0);
       const noReal = !realE.length && encore !== null && !(encore.total > 0);
       const real = noReal
-        ? `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td colspan="7"><div class="inrow"><span>Nicio măsurătoare încă: energometrul e oprit și nimeni n-a votat pentru DJ de pe telefon.</span><a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a><a class="btnlink" href="artist.html" target="_blank">Pornește un vot ↗</a></div></td></tr>`
+        ? `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td colspan="7"><div class="inrow"><span>Nicio măsurătoare încă: energometrul e oprit și nimeni n-a votat pentru DJ de pe telefon.</span><a class="n-btn-2" href="energometru.html" target="_blank">Deschide energometrul ↗</a><a class="n-btn-2" href="artist.html" target="_blank">Pornește un vot ↗</a></div></td></tr>`
         : `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td class="dim">acum</td><td>${realE.length ? spark(realE.slice(-60), true) : '<span class="dim">energometrul e oprit</span>'}</td><td class="n">${realAvg == null ? '—' : N(realAvg)}</td><td class="n dim">—</td><td class="n">${vot}</td><td class="n dim">—</td><td class="n dim">—</td></tr>`;
       const rows = f.artists().map((a) => a.state === 'urmeaza'
         ? `<tr><td>${esc(a.artist.name)} ${badge(false)}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td colspan="6" class="dim">urmează la ${a.at}: cifrele apar din primul minut al setului</td></tr>`
@@ -774,7 +778,7 @@
       return `<div class="zstart open" role="group" aria-label="Ce pornești în zonă">
         <button class="n-btn-2" data-act="startgo" data-kind="meet" data-z="${esc(z)}" data-k="sm${esc(z)}"${meetOk ? '' : ' disabled'}>Pornește meet & greet</button>
         <button class="n-btn-2" data-act="startgo" data-kind="reducere" data-z="${esc(z)}" data-k="sr${esc(z)}"${pos ? '' : ' disabled'}>Pune -${DISCOUNT * 100}%${pos ? ` la ${esc(pos.n)}` : ''}</button>
-        <button data-act="startx" data-k="sx${esc(z)}">Renunță</button>
+        <button class="n-btn-2" data-act="startx" data-k="sx${esc(z)}">Renunță</button>
         <span class="zhint">${!meetOk ? `Meet & greet: o dată pe oră (ultimul la ${clock(f.lastMeet())}). ` : ''}${!pos ? 'Aici nu e bar sau tarabă de redus.' : `Reducerea ține ${DISCOUNT_MIN} min, fără alcool.`}</span></div>`;
     }
 
@@ -789,7 +793,7 @@
         ...(startMsg && Date.now() - startMsg.t < 6000 ? [{ k: 'msg' + startMsg.t, html: `<p class="fx-msg ${startMsg.ok ? 'ok' : 'no'}" role="status">${esc(startMsg.text)}</p>` }] : []),
         ...pend.map((p) => {
           const row = fluxHtml(p.flux, true), t = `<b>${LEVER_TXT[p.parghie] || 'Echilibrare'}</b> · propus la ${esc(p.ora)} · ~${N(p.flux.move)} oameni · ${p.flux.walk} min pe jos${p.real ? ' · REAL' : ''}`;
-          return { k: p.id, parts: { '.fx-row': row, '.fx-t': t }, html: `<div class="flux stral propus"><div class="fx-row">${row}</div><div class="fx-info">${info(t)}<button class="go n-btn raza" data-act="aprob" data-id="${p.id}" data-k="fx${p.id}">Echilibrează</button></div></div>` };
+          return { k: p.id, parts: { '.fx-row': row, '.fx-t': t }, html: `<div class="flux stral propus"><div class="fx-row">${row}</div><div class="fx-info">${info(t)}<button class="n-btn raza" data-act="aprob" data-id="${p.id}" data-k="fx${p.id}">Echilibrează</button></div></div>` };
         }),
         ...runs.map((b) => {
           const row = fluxHtml({ ...b, sageata: '→' }, true), t = `<b>${LEVER_TXT[b.kind] || 'Echilibrare'}</b> · în curs din ${esc(b.at)} · au pornit ${N(b.flow.moved * SCALE)} oameni · se oprește singur când zonele s-au echilibrat`;
