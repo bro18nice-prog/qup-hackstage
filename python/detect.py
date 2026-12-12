@@ -115,23 +115,25 @@ class Detector:
         k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(ps * 0.35)),) * 2)
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k_open)  # scoate balustrade și umbre subțiri
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k_close)
-        n, _, stats, cents = cv2.connectedComponentsWithStats(mask)
+        n, labels, stats, cents = cv2.connectedComponentsWithStats(mask)
         typical = ps * ps * 0.55
         pts = []
+        crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 10, 1.0)
         for i in range(1, n):
             area = stats[i, cv2.CC_STAT_AREA]
             if area < typical * 0.25:
                 continue
             people = max(1, round(area / typical))
+            if people == 1:
+                pts.append((cents[i][0] / s, cents[i][1] / s))
+                continue
+            # Un grup de mai mulți oameni: împărțim pata în tot atâtea bucăți (k-means pe pixelii ei)
             x0, y0, bw, bh = stats[i, :4]
-            cx, cy = cents[i]
-            for j in range(people):  # punctele unui grup, împrăștiate pe lungimea lui
-                f = (j + 0.5) / people
-                if bw >= bh:
-                    px, py = x0 + f * bw, cy
-                else:
-                    px, py = cx, y0 + f * bh
-                pts.append((px / s, py / s))
+            ys, xs = np.nonzero(labels[y0:y0 + bh, x0:x0 + bw] == i)
+            sample = np.column_stack([xs + x0, ys + y0]).astype(np.float32)[:: max(1, len(xs) // 600)]
+            k = min(people, len(sample))
+            _, _, centers = cv2.kmeans(sample, k, None, crit, 1, cv2.KMEANS_PP_CENTERS)
+            pts.extend((float(cx) / s, float(cy) / s) for cx, cy in centers)
         return pts
 
 
