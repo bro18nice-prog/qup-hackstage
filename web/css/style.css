@@ -144,3 +144,8 @@ canvas.placing { cursor: crosshair; }
 .poi-tools button { font-size: 12px; padding: 5px 10px; }
 .measure-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
 @media (max-width: 700px) { .measure-grid { grid-template-columns: 1fr; } }
+
+details.manual { margin-left: auto; }
+details.manual summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; list-style: none; }
+details.manual[open] { flex-basis: 100%; }
+details.manual[open] summary { margin-bottom: 10px; display: inline-block; }

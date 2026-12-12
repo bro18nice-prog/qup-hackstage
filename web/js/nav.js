@@ -1,29 +1,15 @@
 // Meniul „Ecrane”: un buton mic în colț, pe toate paginile, ca să treci repede dintr-un ecran în altul la demo.
 const SCREENS = [
   ['Pitch', [
-    ['demo.html', 'Înainte de pitch · verifică și resetează'],
-    ['slides.html', 'Slide-urile'],
+    ['slides.html', 'Slide-uri'],
+    ['start.html', 'Start'],
   ]],
-  ['Crowd Analytics', [
-    ['start.html', 'Start · toate ecranele'],
-    ['slides.html', 'Slide-urile pitch-ului'],
-    ['index.html', 'Simulare și măsuri'],
-    ['video.html', 'Analiză pe video'],
-  ]],
-  ['Organizator', [
-    ['panou.html', 'Panoul lui Selly'],
-    ['aprobare.html', 'Aprobare pe telefon'],
-    ['zona.html', 'Cozi acum'],
-  ]],
-  ['ENCORE', [
-    ['artist.html', 'Panoul artistului'],
-    ['scena.html', 'Ecranul de scenă'],
-    ['encore.html', 'Telefonul publicului'],
-    ['energometru.html', 'Energometrul'],
-  ]],
-  ['Vot piese', [
-    ['vote.html', 'Vot pe telefon'],
-    ['screen.html', 'Ecranul mare'],
+  ['Demo', [
+    ['index.html', '1 · Camere: simulare și măsuri'],
+    ['video.html', '2 · Camere: video real'],
+    ['panou.html', '3 · Organizator: panoul lui Selly'],
+    ['scena.html', '4 · ENCORE: ecranul de scenă'],
+    ['encore.html', '4 · ENCORE: telefonul publicului'],
   ]],
 ];
 

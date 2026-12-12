@@ -11,7 +11,11 @@ O singură dată: dublu-click pe `start\creeaza-scurtaturi.bat`. Pe desktop apar
 - **Crowd Analytics - Simulare**: dashboard-ul cu simularea și măsurile
 - **Crowd Analytics - Analiza video**: analiza pe video (`python\video\demo.mp4` sau camera laptopului)
 
-Fiecare pornește singur serverul paginilor (și serverul AI, dacă există `ai\.env`). Pe orice pagină, butonul „☰ Ecrane” din colțul din stânga jos duce la celelalte ecrane.
+Fiecare pornește singur serverul paginilor (și serverul AI, dacă există `ai\.env`). Pe orice pagină, butonul „☰ Ecrane” din colțul din stânga jos duce la ecranele de demo.
+
+**Cheia Claude:** dublu-click pe `start\cheie-claude.bat`, lipești cheia în Notepad după `ANTHROPIC_API_KEY=`, salvezi. Fișierul `ai\.env` nu se urcă pe GitHub. Pentru demo-ul în fața juriului, schimbă `QUP_CONCLUZII_MODEL` în `claude-opus-5-5`.
+
+**Demo-ul, pe scurt:** Slide-uri → 1 Camere: simulare și măsuri → 2 Camere: video real → 3 Panoul organizatorului → 4 ENCORE.
 
 ## Pornire rapidă (2 minute)
 
