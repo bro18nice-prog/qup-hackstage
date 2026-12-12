@@ -48,17 +48,28 @@ def load_zones(path, width, height):
     return zones
 
 
+def _replace(tmp, path):
+    """Pe Windows, un fișier citit chiar acum de server nu poate fi înlocuit: mai încercăm puțin, apoi sărim cadrul."""
+    for _ in range(5):
+        try:
+            os.replace(tmp, path)
+            return True
+        except PermissionError:
+            time.sleep(0.02)
+    return False
+
+
 def write_atomic_json(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    _replace(tmp, path)
 
 
 def write_atomic_jpg(path, img):
     tmp = path + ".tmp.jpg"
     cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 86])
-    os.replace(tmp, path)
+    _replace(tmp, path)
 
 
 class Detector:
@@ -356,7 +367,7 @@ def iou(a, b):
     return inter / max(1e-6, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
 
 
-def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None, boxes=None):
+def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=False, sharp=False, near=None, boxes=None, pad=0.0):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
     s = width / w
@@ -369,8 +380,8 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None, enhance=F
     if boxes:  # fețele: pixeli mari peste fiecare, înainte de orice altceva
         small = small.copy()
         for x, y, bw, bh in boxes:
-            x0, y0 = max(0, int((x - bw * 0.15) * s)), max(0, int((y - bh * 0.25) * s))
-            x1, y1 = min(small.shape[1], int((x + bw * 1.15) * s)), min(small.shape[0], int((y + bh * 1.2) * s))
+            x0, y0 = max(0, int((x - bw * (0.15 + pad)) * s)), max(0, int((y - bh * (0.25 + pad)) * s))
+            x1, y1 = min(small.shape[1], int((x + bw * (1.15 + pad)) * s)), min(small.shape[0], int((y + bh * (1.2 + pad)) * s))
             if x1 > x0 and y1 > y0:
                 roi = small[y0:y1, x0:x1]
                 tiny = cv2.resize(roi, (max(1, (x1 - x0) // 7), max(1, (y1 - y0) // 7)), interpolation=cv2.INTER_AREA)
@@ -426,18 +437,8 @@ class Camera:
         self.source = int(source) if str(source).isdigit() else source
         self.is_live = isinstance(self.source, int) or source == "telefon"
         self.last_ok = 0.0
-        if source == "telefon":
-            self.cap = PhoneCapture(PHONE_IN)
-        elif isinstance(self.source, int) and os.name == "nt":
-            self.cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW)  # camera laptopului pornește mai repede așa
-        else:
-            self.cap = cv2.VideoCapture(self.source)
+        self.open_cap()
         self.mirror = bool(zcfg.get("mirror"))
-        if isinstance(self.source, int):  # camera laptopului: imagine mai mare și mai clară, cu întârziere mică
-            self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
-            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-            self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         if not self.cap.isOpened():
             raise RuntimeError(f"Nu pot deschide sursa: {source}")
         self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
@@ -456,11 +457,25 @@ class Camera:
         self.enhance = bool(zcfg.get("clahe"))
         self.sharp = bool(zcfg.get("sharp"))  # imagine clară, doar zona din apropiere estompată
         self.near = zcfg.get("privacy_near")  # zona cu oameni aproape de cameră: estompată mai tare
-        self.out_width = min(960, self.width)
+        self.out_width = min(1280 if self.is_live else 960, self.width)
         # Unele fișiere opresc OpenCV fără eroare la ultimul cadru, așa că reluăm clipul puțin înainte de final.
         self.total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT)) if isinstance(self.source, str) else 0
         self.read_in_clip, self.frames = 0, 0
         self.frame, self.feet, self.counts = None, [], {z["key"]: 0 for z in self.zones}
+        self.dots, self.boxes, self.heat = [], [], None
+
+    def open_cap(self):
+        if self.source == "telefon":
+            self.cap = PhoneCapture()
+        elif isinstance(self.source, int):
+            # camera laptopului: DirectShow pe Windows (pornește repede), imagine mare, întârziere mică
+            self.cap = cv2.VideoCapture(self.source, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(self.source)
+            self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+            self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        else:
+            self.cap = cv2.VideoCapture(self.source)
 
     def reopen(self):
         self.cap.release()
@@ -468,25 +483,38 @@ class Camera:
         self.read_in_clip = 0
 
     def step(self):
+        frame = self.grab()
+        if frame is None:
+            return False
+        self.analyze(frame)
+        return True
+
+    def grab(self):
+        """Doar citește următorul cadru (fără detectare)."""
         if not self.is_live and self.total > 10 and self.read_in_clip >= self.total - 5:
             self.reopen()
         ok, frame = self.cap.read()
         self.read_in_clip += 1
         if not ok:
             if self.is_live or not isinstance(self.source, str):
-                return False
+                return None
             self.reopen()
             ok, frame = self.cap.read()
             if not ok:
-                return False
+                return None
         self.frames += 1
         self.last_ok = time.time()
         if (frame.shape[1], frame.shape[0]) != (self.width, self.height):  # telefonul se poate roti
             self.width, self.height = frame.shape[1], frame.shape[0]
-            self.out_width = min(960, self.width)
+            self.out_width = min(1280 if self.is_live else 960, self.width)
             self.zones = zones_from_cfg(self.zcfg, self.width, self.height)
         if self.mirror:
             frame = cv2.flip(frame, 1)  # camera laptopului: ca într-o oglindă
+        self.frame = frame
+        return frame
+
+    def analyze(self, frame):
+        """Detectarea pe un cadru; rezultatele se schimbă toate deodată."""
         feet, dots, heat, boxes = [], [], None, []
         for det, show in self.regions:
             pts = det.feet(frame)
@@ -502,8 +530,7 @@ class Camera:
                 if cv2.pointPolygonTest(z["pts"], p, False) >= 0:
                     counts[z["key"]] += 1
         # totul deodată, ca firul care scrie pagina să nu vadă o stare pe jumătate
-        self.frame, self.feet, self.dots, self.heat, self.boxes, self.counts = frame, feet, dots, heat, boxes, counts
-        return True
+        self.feet, self.dots, self.heat, self.boxes, self.counts = feet, dots, heat, boxes, counts
 
 
 def zones_from_cfg(cfg, width, height):
@@ -576,19 +603,71 @@ def main():
     live = [c for c in cams if c.is_live]
     rest = [c for c in cams if not c.is_live]
 
-    def live_loop(c):
-        """Camera laptopului merge pe firul ei: imaginea se actualizează des, oricât de grele sunt clipurile."""
-        import threading
-        last = 0.0
+    control = {"activ": "live"}
+
+    def control_loop():
+        """Ce cameră live e pornită (butoanele din pagină), citit de la serverul paginii."""
+        import urllib.request
         while True:
-            if not c.step():
-                time.sleep(0.05); continue
-            if time.time() - last >= 0.1:
-                last = time.time()
-                write_atomic_jpg(os.path.join(WEB_DATA, f"cam_{c.id}.jpg"),
-                                 privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur,
-                                               enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:5174/api/control", timeout=2) as r:
+                    control["activ"] = json.loads(r.read())["activ"]
+            except Exception:
+                pass
+            time.sleep(0.4)
+
+    def push_live(cid, img):
+        """Imaginea live merge în memoria serverului paginii (nu printr-un fișier): fluidă și fără blocaje pe Windows."""
+        import urllib.request
+        ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 82])
+        if not ok:
+            return
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:5174/api/frame/{cid}", data=jpg.tobytes(),
+                                                          headers={"Content-Type": "image/jpeg"}, method="POST"), timeout=2).read()
+        except Exception:
+            write_atomic_jpg(os.path.join(WEB_DATA, f"cam_{cid}.jpg"), img)  # fără server: măcar fișierul
+
+    def live_loop(c):
+        """Camerele live: imaginea se afișează la fiecare cadru, iar detectarea merge în paralel, cât de repede poate.
+        Bulinele și capetele acoperite vin din ultima detectare (casetele sunt mărite, ca să acopere și mișcarea)."""
+        import threading
+        latest = {"f": None, "n": 0}
+
+        def detect_loop():
+            done = 0
+            while True:
+                try:
+                    if latest["n"] == done or latest["f"] is None:
+                        time.sleep(0.01); continue
+                    done = latest["n"]
+                    c.analyze(latest["f"])
+                except Exception as e:
+                    print(f"{c.name}: detectarea a dat eroare ({e}), continui", flush=True)
+                    time.sleep(0.2)
+        threading.Thread(target=detect_loop, daemon=True).start()
+        closed = False
+        while True:
+            try:
+                if control["activ"] != c.id:  # oprită din pagină: camera laptopului se eliberează (se stinge ledul)
+                    if isinstance(c.source, int) and not closed:
+                        c.cap.release(); closed = True
+                    c.last_ok = 0.0
+                    time.sleep(0.2); continue
+                if closed:
+                    c.open_cap(); closed = False
+                f = c.grab()
+                if f is None:
+                    time.sleep(0.03); continue
+                latest["f"], latest["n"] = f, latest["n"] + 1
+                push_live(c.id, privacy_frame(f, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur,
+                                              enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes, pad=0.35))
+            except Exception as e:  # nimic nu oprește camera live
+                print(f"{c.name}: eroare ({e}), continui", flush=True)
+                time.sleep(0.2)
+
     import threading
+    threading.Thread(target=control_loop, daemon=True).start()
     for c in live:
         threading.Thread(target=live_loop, args=(c,), daemon=True).start()
     turn = 0
@@ -608,7 +687,7 @@ def main():
                 c.frames = 0
             t0, last_write = now, now
             # pe pagină: camerele care au imagine; cele live doar dacă au trimis ceva în ultimele 3 secunde
-            shown = [c for c in cams if c.frame is not None and (not c.is_live or now - c.last_ok < 3)]
+            shown = [c for c in cams if c.frame is not None and (not c.is_live or (now - c.last_ok < 3 and control["activ"] == c.id))]
             if not shown:
                 continue
             # Zonele tuturor camerelor; cu mai multe camere, cheia și numele au și camera.
@@ -634,7 +713,7 @@ def main():
                   write_atomic_jpg(os.path.join(WEB_DATA, jpg), privacy_frame(c.frame, c.zones, c.dots, width=c.out_width, heat=c.heat, blur=c.blur, enhance=c.enhance, sharp=c.sharp, near=c.near, boxes=c.boxes))
                 cameras.append({"id": c.id, "name": c.name, "people": len(c.feet), "fps": round(fps[c.id], 1), "detector": c.det.kind,
                                 "source": "telefon" if c.source == "telefon" else (os.path.basename(str(c.source)) if isinstance(c.source, str) else f"camera {c.source}"),
-                                "frame": f"data/{jpg}"})
+                                "frame": f"live/{c.id}.jpg" if c.is_live else f"data/{jpg}"})
             f0 = shown[0]
             write_atomic_jpg(os.path.join(WEB_DATA, "live_frame.jpg"), privacy_frame(f0.frame, f0.zones, f0.dots, width=f0.out_width, heat=f0.heat, blur=f0.blur, enhance=f0.enhance, sharp=f0.sharp, near=f0.near, boxes=f0.boxes))
             data = {
@@ -645,13 +724,18 @@ def main():
                 "detected": detected,
                 "zones": zones,
                 "cameras": cameras,
+                "activ": control["activ"],
                 "history": list(history),
             }
             # camerele live apar mereu pe pagină (ca să poți reveni la ele), chiar dacă acum nu trimit imagine
             for c in cams:
                 if c.is_live and c not in shown:
-                    why = ("Scanează codul QR cu telefonul și apasă „Pornește camera”." if c.source == "telefon"
-                           else "Camera laptopului nu trimite imagine (e folosită de altă aplicație?).")
+                    if control["activ"] != c.id:
+                        why = "Oprită. Pornește-o din butoanele de deasupra."
+                    elif c.source == "telefon":
+                        why = "Scanează codul QR cu telefonul și apasă „Pornește camera”."
+                    else:
+                        why = "Camera laptopului nu trimite imagine (e folosită de altă aplicație?)."
                     data["cameras"].insert(0, {"id": c.id, "name": c.name, "people": 0, "status": "off", "reason": why, "detector": c.det.kind,
                                             "source": "telefon" if c.source == "telefon" else "camera", "frame": None})
             for sk in reversed(SKIPPED):
@@ -685,18 +769,16 @@ def cloud_result_pusher(code):
     """Trimite înapoi la telefon imaginea analizată (cu punctele), ca s-o vadă și pe ecranul lui."""
     import base64
     import urllib.request
-    path = os.path.join(WEB_DATA, "cam_telefon.jpg")
     url = f"{CLOUD['url']}/rest/v1/qup_camera?on_conflict=id"
     hdr = {"apikey": CLOUD["key"], "Authorization": f"Bearer {CLOUD['key']}", "Content-Type": "application/json",
            "Prefer": "resolution=merge-duplicates,return=minimal"}
     last = 0.0
     while True:
         try:
-            m = os.path.getmtime(path)
-            if m > last and time.time() - m < 3:
-                last = m
-                with open(path, "rb") as f:
-                    b64 = base64.b64encode(f.read()).decode()
+            img = Store.live.get("telefon")
+            if img and id(img) != last and Store.activ == "telefon":
+                last = id(img)
+                b64 = base64.b64encode(img).decode()
                 body = json.dumps({"id": code + "r", "img": b64, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}).encode()
                 urllib.request.urlopen(urllib.request.Request(url, data=body, headers=hdr, method="POST"), timeout=5).read()
             time.sleep(0.25)
@@ -718,11 +800,8 @@ def cloud_poller(code):
             if rows and rows[0]["at"] != last:
                 last = rows[0]["at"]
                 data = base64.b64decode(rows[0]["img"].split(",")[-1])
-                if data[:2] == b"\xff\xd8":
-                    tmp = PHONE_IN + ".tmp"
-                    with open(tmp, "wb") as f:
-                        f.write(data)
-                    os.replace(tmp, PHONE_IN)
+                if data[:2] == b"\xff\xd8" and (Store.activ == "telefon" or time.time() - Store.phone[2] > 5):
+                    Store.put_phone(data)
             time.sleep(0.12)
         except Exception:
             time.sleep(1.0)  # fără internet: încercăm din nou
@@ -760,6 +839,24 @@ def lan_ip():
     return lan_ips()[0]
 
 
+class Store:
+    """Memoria serverului paginii: ultimul cadru de la telefon, imaginile live analizate și ce cameră live e pornită."""
+    import threading as _t
+    cond = _t.Condition()
+    phone = (0, b"", 0.0)       # (număr, JPEG, când)
+    live = {}                   # id cameră -> JPEG analizat
+    activ = "live"              # camera live pornită: "live" (laptopul), "telefon" sau "" (niciuna)
+
+    @classmethod
+    def put_phone(cls, data):
+        with cls.cond:
+            n, _, last = cls.phone
+            if time.time() - last > 5 and cls.activ != "telefon":
+                cls.activ = "telefon"  # telefonul tocmai a pornit: el devine camera live, laptopul se oprește
+            cls.phone = (n + 1, data, time.time())
+            cls.cond.notify_all()
+
+
 def serve_pages(port=5174, phone_port=5175):
     """Paginile din web/ pe portul analizei (5174, doar pe laptop) și, pentru telefon, pe HTTPS (5175, în rețeaua locală).
     Telefonul trimite imaginile camerei prin POST /api/telefon; analiza le citește din web/data/telefon_in.jpg."""
@@ -785,7 +882,29 @@ def serve_pages(port=5174, phone_port=5175):
             self.end_headers()
             self.wfile.write(body)
 
+        def send_bytes(self, data, ctype="image/jpeg", extra=None):
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(data)
+
         def do_GET(self):
+            if self.path.startswith("/live/"):  # imaginea live analizată, din memorie
+                data = Store.live.get(self.path[6:].split(".jpg")[0].split("?")[0])
+                return self.send_bytes(data) if data else self.send_json({"eroare": "fără imagine"}, 404)
+            if self.path.startswith("/api/control"):
+                return self.send_json({"activ": Store.activ})
+            if self.path.startswith("/api/telefon/next"):  # analiza cere următorul cadru de la telefon
+                after = int((self.path.split("after=") + ["0"])[1].split("&")[0] or 0)
+                with Store.cond:
+                    Store.cond.wait_for(lambda: Store.phone[0] > after, timeout=1.5)
+                    n, data, _ = Store.phone
+                if n <= after or not data:
+                    self.send_response(204); self.end_headers(); return
+                return self.send_bytes(data, extra={"X-Seq": str(n)})
             if self.path.startswith("/api/lan"):
                 ips = lan_ips()
                 return self.send_json({"ip": ips[0], "url": f"https://{ips[0]}:{phone_port}/telefon.html",
@@ -793,20 +912,34 @@ def serve_pages(port=5174, phone_port=5175):
                                        "cloud": f"{PHONE_PAGE}?c={self.code}"})
             return super().do_GET()
 
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.end_headers()
+
         def do_POST(self):
-            if not self.path.startswith("/api/telefon"):
-                return self.send_json({"eroare": "nu există"}, 404)
+            local = self.client_address[0] in ("127.0.0.1", "::1")
+            if self.path.startswith("/api/control"):  # butoanele din pagină: ce cameră live e pornită
+                want = (self.path.split("activ=") + [""])[1].split("&")[0]
+                if want in ("live", "telefon", ""):
+                    Store.activ = want
+                return self.send_json({"activ": Store.activ})
             n = int(self.headers.get("Content-Length") or 0)
             if n <= 0 or n > 6_000_000:
                 return self.send_json({"eroare": "imagine prea mare"}, 413)
             data = self.rfile.read(n)
             if data[:2] != b"\xff\xd8":  # doar JPEG
                 return self.send_json({"eroare": "nu e JPEG"}, 415)
-            tmp = PHONE_IN + ".tmp"
-            with open(tmp, "wb") as f:
-                f.write(data)
-            os.replace(tmp, PHONE_IN)
-            return self.send_json({"ok": True})
+            if self.path.startswith("/api/frame/") and local:  # analiza trimite imaginea live gata desenată
+                Store.live[self.path[11:]] = data
+                return self.send_json({"ok": True})
+            if self.path.startswith("/api/telefon"):
+                if Store.activ != "telefon" and time.time() - Store.phone[2] < 5:
+                    return self.send_json({"stop": True})  # telefonul a fost oprit din pagină
+                Store.put_phone(data)
+                return self.send_json({"ok": True})
+            return self.send_json({"eroare": "nu există"}, 404)
 
     import secrets
     code = secrets.token_hex(5)  # codul sesiunii: doar telefonul care a scanat codul QR trimite la laptopul ăsta
@@ -833,10 +966,10 @@ def serve_pages(port=5174, phone_port=5175):
 
 
 class PhoneCapture:
-    """Ca o cameră OpenCV, dar citește ultima imagine trimisă de telefon."""
+    """Ca o cameră OpenCV, dar ia cadrele trimise de telefon din memoria serverului paginii."""
 
-    def __init__(self, path):
-        self.path, self.mtime = path, 0.0
+    def __init__(self, path=None):
+        self.seq = 0
 
     def isOpened(self):
         return True
@@ -851,18 +984,17 @@ class PhoneCapture:
         pass
 
     def read(self):
-        for _ in range(40):  # așteaptă o imagine nouă cel mult 2 secunde
-            try:
-                m = os.path.getmtime(self.path)
-            except OSError:
-                m = 0
-            if m > self.mtime:
-                img = cv2.imread(self.path)
-                if img is not None:
-                    self.mtime = m
-                    return True, img
-            time.sleep(0.05)
-        return False, None
+        import urllib.request
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:5174/api/telefon/next?after={self.seq}", timeout=3) as r:
+                if r.status != 200:
+                    return False, None
+                self.seq = int(r.headers.get("X-Seq", self.seq + 1))
+                img = cv2.imdecode(np.frombuffer(r.read(), np.uint8), cv2.IMREAD_COLOR)
+                return (img is not None), img
+        except Exception:
+            time.sleep(0.2)
+            return False, None
 
 
 def supervise():

@@ -25,6 +25,9 @@
     .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .cam { background: #000; border: 2px solid var(--n-line, transparent); border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; color: inherit; text-align: left; font: inherit; }
     .cam.on { border-color: var(--n-acc, #2ee6a6); }
+    .livectl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 14px; }
+    .livectl button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--n-line-2, #444); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .livectl button.on { background: var(--n-acc, #ff4fa3); color: var(--n-acc-ink, #160410); border-color: transparent; font-weight: 600; }
     .cam.off img { visibility: hidden; }
     .cam.off { background: repeating-linear-gradient(135deg, #111 0 10px, #161616 10px 20px); }
     .cam.off strong { font-size: 12px; opacity: .7; }
@@ -107,6 +110,12 @@
             <p class="empty muted" id="empty">Aștept imaginea de la cameră…</p>
             <span class="pill live tag" id="det" hidden>–</span>
             <span class="rec" id="rec" hidden>LIVE</span>
+          </div>
+          <div class="livectl" id="livectl">
+            <span>Camera live:</span>
+            <button type="button" data-a="live">Laptop</button>
+            <button type="button" data-a="telefon">Telefon</button>
+            <button type="button" data-a="">Oprită</button>
           </div>
           <div class="cams" id="cams" hidden></div>
           <p class="muted" style="margin-top:8px">Imaginea e micșorată și estompată intenționat. Pentru fiecare persoană păstrăm doar un punct și numărul din zonă.</p>
@@ -221,6 +230,8 @@
     const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)?$/.test(location.hostname);
     // Cât timp camera nu trimite (fișierul lipsește: 404), întrebăm mai rar, ca să nu umplem consola.
     const BASES = ['', 'http://127.0.0.1:5174/'];
+    // imaginile live vin din memoria analizei (portul 5174), celelalte de unde vin și datele
+    const src = (f) => (f.startsWith('live/') ? 'http://127.0.0.1:5174/' : base) + f + '?t=' + Date.now();
     let base = '';
     let misses = 0;
     async function poll() {
@@ -253,7 +264,7 @@
         if (cur && !cur.frame) {
           $('frame').hidden = true; $('empty').hidden = false; $('empty').textContent = cur.reason || 'Camera nu trimite imagine.';
         } else {
-          $('frame').src = base + (cur ? cur.frame : 'data/live_frame.jpg') + '?t=' + Date.now();
+          $('frame').src = src(cur ? cur.frame : 'data/live_frame.jpg');
         }
         $('cams').hidden = !multi;
         if (multi) {
@@ -272,10 +283,11 @@
             // Imaginea nouă se arată abia după ce s-a încărcat, ca miniaturile să nu clipească.
             const img = new Image();
             img.onload = () => { b.querySelector('img').src = img.src; };
-            img.src = base + c.frame + '?t=' + Date.now();
+            img.src = src(c.frame);
           });
         }
         const on = cams.filter((c) => c.frame).length;
+        for (const b of $('livectl').querySelectorAll('button')) b.classList.toggle('on', b.dataset.a === (data.activ ?? 'live'));
         $('kNowSub').textContent = multi ? `în toate cele ${on} camere active` : 'în tot cadrul';
         $('chartTitle').textContent = multi ? 'Oameni pe camere, ultimele 3 minute' : 'Oameni pe zone, ultimele 3 minute';
         $('clock').textContent = new Date(data.timestamp * 1000).toLocaleTimeString('ro-RO');
@@ -352,12 +364,19 @@
       const img = new Image();
       img.onload = () => { $('frame').src = img.src; liveBusy = false; };
       img.onerror = () => { liveBusy = false; };
-      img.src = base + cam.frame + '?t=' + Date.now();
-    }, 150);
+      img.src = src(cam.frame);
+    }, 80);
     // Imagine pe verticală (telefonul ținut drept): cadrul mare devine înalt, ca imaginea să nu fie o fâșie îngustă.
     $('frame').addEventListener('load', () => {
       const im = $('frame');
       im.closest('.frame').classList.toggle('tall', im.naturalHeight > im.naturalWidth * 1.05);
+    });
+    // Butoanele camerei live: una singură pornită (laptopul sau telefonul), ca să nu se suprapună.
+    $('livectl').addEventListener('click', async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      for (const x of $('livectl').querySelectorAll('button')) x.classList.toggle('on', x === b);
+      try { await fetch('http://127.0.0.1:5174/api/control?activ=' + encodeURIComponent(b.dataset.a), { method: 'POST' }); } catch {}
+      if (b.dataset.a) selected = b.dataset.a;
     });
     $('cams').addEventListener('click', (e) => { const b = e.target.closest('.cam'); if (b) { selected = b.dataset.id; } });
     size();

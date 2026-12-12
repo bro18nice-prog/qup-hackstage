@@ -57,6 +57,8 @@
     if (!cloud) {
       const res = await fetch('/api/telefon', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
       if (!res.ok) throw new Error(res.status);
+      const j = await res.json().catch(() => ({}));
+      if (j.stop) throw Object.assign(new Error('oprit'), { stop: true });
       return;
     }
     const res = await fetch(`${SB.url}/rest/v1/qup_camera?on_conflict=id`, {
@@ -80,20 +82,21 @@
   async function loop() {
     while (running) {
       if (!v.videoWidth) { await new Promise((r) => setTimeout(r, 100)); continue; }
-      const k = Math.min(1, (cloud ? 720 : 960) / Math.max(v.videoWidth, v.videoHeight));
+      const k = Math.min(1, (cloud ? 720 : 1280) / Math.max(v.videoWidth, v.videoHeight));
       canvas.width = Math.round(v.videoWidth * k); canvas.height = Math.round(v.videoHeight * k);
       canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', cloud ? 0.62 : 0.72));
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', cloud ? 0.62 : 0.78));
       try {
         await send(blob);
         sent++;
         const dt = (performance.now() - t0) / 1000;
         if (dt > 1) { say(`Trimit imaginea la laptop · ${(sent / dt).toFixed(1)} cadre/s`, 'ok'); sent = 0; t0 = performance.now(); }
       } catch (e) {
+        if (e.stop) { stopCam('Camera telefonului a fost oprită din pagina de analiză. Apasă „Pornește camera” ca s-o pornești din nou.'); break; }
         say(cloud ? 'Nu pot trimite imaginea: verifică internetul telefonului.' : 'Laptopul nu răspunde. E pornită analiza (Qup DEMO)? Sunteți în aceeași rețea?', 'err');
         await new Promise((r) => setTimeout(r, 1000));
       }
-      await new Promise((r) => setTimeout(r, 40));
+      await new Promise((r) => setTimeout(r, 10));
     }
   }
 
@@ -109,7 +112,7 @@
         const rows = r.ok ? await r.json() : [];
         if (rows[0] && rows[0].at !== lastAt) { lastAt = rows[0].at; src = 'data:image/jpeg;base64,' + rows[0].img; }
       } else {
-        src = '/data/cam_telefon.jpg?t=' + Date.now();
+        src = '/live/telefon.jpg?t=' + Date.now();
       }
       if (src) {
         await new Promise((ok, bad) => { const im = new Image(); im.onload = () => { an.src = im.src; ok(); }; im.onerror = bad; im.src = src; });
@@ -120,11 +123,12 @@
   }
   pullAnalysis();
 
+  function stopCam(msg) {
+    running = false; stream?.getTracks().forEach((t) => t.stop()); stream = null;
+    btn.textContent = 'Pornește camera'; flip.hidden = true; say(msg);
+  }
   btn.addEventListener('click', async () => {
-    if (running) {
-      running = false; stream?.getTracks().forEach((t) => t.stop()); stream = null;
-      btn.textContent = 'Pornește camera'; flip.hidden = true; say('Camera e oprită.'); return;
-    }
+    if (running) { stopCam('Camera e oprită.'); return; }
     if (!navigator.mediaDevices?.getUserMedia) { say('Browserul nu permite camera aici. Deschide linkul cu https:// (din codul QR).', 'err'); return; }
     try {
       await openCam();
