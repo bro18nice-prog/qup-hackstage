@@ -31,14 +31,17 @@ function anim(el, de, la, { zec = 0, grupat = true, durata = 700, inainte = '', 
   valori.set(el, la);
   const final = inainte + scrie(la, zec, grupat) + dupa;
   if (REDUS() || de === la || !el.isConnected) { el.textContent = final; return; }
-  // lățimea fixă cât urcă, ca textul din jur să nu se miște
+  // lățimea fixă cât urcă, ca textul din jur să nu se miște (min-width cere inline-block la un <span>)
+  const inline = getComputedStyle(el).display === 'inline';
+  if (inline) el.style.display = 'inline-block';
   el.style.minWidth = el.getBoundingClientRect().width + 'px';
+  el.textContent = inainte + scrie(de, zec, grupat) + dupa; // fără cadrul cu valoarea finală înainte de pornire
   const t0 = performance.now();
   const pas = (t) => {
     const p = Math.min(1, (t - t0) / durata);
     el.textContent = p < 1 ? inainte + scrie(de + (la - de) * ease(p), zec, grupat) + dupa : final;
     if (p < 1) cadre.set(el, requestAnimationFrame(pas));
-    else el.style.minWidth = '';
+    else { el.style.minWidth = ''; if (inline) el.style.display = ''; }
   };
   cadre.set(el, requestAnimationFrame(pas));
 }
@@ -54,6 +57,8 @@ export function urca(el, opt = {}) {
 /** Pune valoarea nouă și o face să treacă lin de la cea veche (prima dată: de la 0). */
 export function seteaza(el, valoare, opt = {}) {
   if (!el) return;
+  // aceeași țintă cât cifra încă urcă: o lăsăm să termine, nu sare la final
+  if (valori.has(el) && valori.get(el) === (Number(valoare) || 0)) return;
   const veche = valori.has(el) ? valori.get(el) : (opt.dinZero === false ? valoare : 0);
   anim(el, veche, Number(valoare) || 0, { durata: valori.has(el) ? 450 : 700, ...opt });
 }
