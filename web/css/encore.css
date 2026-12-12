@@ -1,0 +1,85 @@
+/* Stilul momentului encore: negru dominant, verde doar ca accent, titluri condensate. */
+:root {
+  --e-bg: #000;
+  --e-ink: #f4f4f0;
+  --e-dim: #9a9a92;
+  --e-line: #2a2a26;
+  --e-card: #0d0d0c;
+  --e-acc: #00ff00;
+  --e-acc-ink: #001a00;
+  --e-warn: #ffd400;
+  --e-bad: #ff3b30;
+  --e-cond: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --e-text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--e-bg); color: var(--e-ink); font-family: var(--e-text); -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.cond { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .01em; line-height: .92; }
+.dim { color: var(--e-dim); }
+.acc { color: var(--e-acc); }
+button { font: inherit; color: var(--e-ink); background: var(--e-card); border: 1px solid var(--e-line); border-radius: 12px; padding: 12px 16px; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.go { background: var(--e-acc); color: var(--e-acc-ink); border-color: var(--e-acc); font-weight: 700; }
+button.danger { border-color: var(--e-bad); color: var(--e-bad); }
+.tag { display: inline-block; font-size: 12px; padding: 3px 8px; border: 1px solid var(--e-line); border-radius: 999px; color: var(--e-dim); }
+.tag.real { border-color: var(--e-acc); color: var(--e-acc); }
+
+/* ---------- telefonul ---------- */
+.ph { min-height: 100dvh; display: flex; flex-direction: column; gap: 18px; padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; }
+.ph-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.ph-title { font-size: clamp(44px, 13vw, 68px); }
+.ph-sub { font-size: 16px; color: var(--e-dim); line-height: 1.4; }
+.opts { display: grid; gap: 12px; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; text-align: left; font-family: var(--e-cond); font-weight: 800; font-size: 28px; text-transform: uppercase; border-width: 2px; }
+.opt[aria-pressed="true"] { border-color: var(--e-acc); color: var(--e-acc); }
+.opt small { font-family: var(--e-text); font-weight: 400; font-size: 13px; text-transform: none; color: var(--e-dim); }
+.ph-status { min-height: 24px; font-size: 15px; }
+.ph-foot { margin-top: auto; font-size: 12px; color: var(--e-dim); line-height: 1.5; }
+.countdown { font-size: 64px; }
+.lights { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; font-family: var(--e-cond); font-weight: 800; font-size: 40px; text-transform: uppercase; color: #000; }
+.lights.on { display: grid; text-align: center; padding: 24px; }
+.lights-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; font-family: var(--e-text); font-size: 13px; font-weight: 600; text-transform: none; opacity: .55; }
+
+/* ---------- ecranul de scenă (lat, pentru proiector) ---------- */
+.st { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4vw; align-items: center; padding: 5vh 5vw; }
+.st-kicker { font-size: clamp(16px, 1.6vw, 28px); color: var(--e-dim); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1.5vh; }
+.st-title { font-size: clamp(64px, 9vw, 190px); }
+.st-count { font-size: clamp(28px, 3vw, 56px); margin-top: 3vh; }
+.st-count b { color: var(--e-acc); }
+.st-clock { font-family: var(--e-cond); font-weight: 800; font-size: clamp(90px, 14vw, 280px); line-height: .85; color: var(--e-acc); }
+.st-qr { background: #fff; padding: 14px; border-radius: 16px; width: clamp(200px, 20vw, 380px); aspect-ratio: 1; display: grid; place-items: center; }
+.st-qr canvas, .st-qr img { width: 100%; height: auto; display: block; }
+.st-qr-cap { text-align: center; margin-top: 12px; font-size: clamp(14px, 1.2vw, 22px); color: var(--e-dim); }
+.st-status { position: fixed; left: 5vw; bottom: 3vh; font-size: clamp(14px, 1.3vw, 22px); color: var(--e-dim); }
+.st-sponsor { position: fixed; right: 5vw; bottom: 3vh; font-size: clamp(14px, 1.3vw, 22px); color: var(--e-dim); }
+.reveal { display: grid; gap: 2.4vh; margin-top: 4vh; }
+.rv-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 1.2vw; align-items: baseline; font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(32px, 4vw, 80px); opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s ease; }
+.rv-row.show { opacity: 1; transform: none; }
+.rv-row .pos { color: var(--e-dim); }
+.rv-row .pct { color: var(--e-dim); font-size: .6em; }
+.rv-row.win { color: var(--e-acc); font-size: clamp(48px, 6.5vw, 140px); }
+.rv-row.win .pct { color: var(--e-acc); }
+.big321 { font-family: var(--e-cond); font-weight: 800; font-size: clamp(160px, 30vw, 520px); color: var(--e-acc); line-height: .8; }
+
+/* ---------- panoul artistului ---------- */
+.ad { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
+.ad-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ad-card { background: var(--e-card); border: 1px solid var(--e-line); border-radius: 16px; padding: 18px; display: grid; gap: 14px; }
+.ad-card h2 { font-size: 15px; color: var(--e-dim); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.song-btn { text-align: left; }
+.song-btn[aria-pressed="true"] { border-color: var(--e-acc); color: var(--e-acc); }
+.picked { display: grid; gap: 8px; }
+.picked li { display: flex; gap: 10px; align-items: baseline; }
+.big-go { font-family: var(--e-cond); font-weight: 800; font-size: 34px; text-transform: uppercase; padding: 18px 28px; }
+.live { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.live div { border: 1px solid var(--e-line); border-radius: 12px; padding: 12px; }
+.live b { display: block; font-size: 30px; font-family: var(--e-cond); }
+select, input[type=number] { font: inherit; color: var(--e-ink); background: var(--e-card); border: 1px solid var(--e-line); border-radius: 10px; padding: 10px; }
+
+@media (prefers-reduced-motion: reduce) { .rv-row { transition: none; } }

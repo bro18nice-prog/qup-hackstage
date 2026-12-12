@@ -1,0 +1,12 @@
+{
+  "name": "qup-intreaba",
+  "private": true,
+  "type": "module",
+  "description": "Serverul care ține cheia Claude pentru „Întreabă” din panoul lui Selly.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

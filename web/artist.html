@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panoul artistului · QUP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="stylesheet" href="css/encore.css">
+</head>
+<body>
+  <main class="ad">
+    <div class="ad-top">
+      <div><span class="cond acc" style="font-size:30px">QUP</span> <span class="dim">· panoul artistului</span></div>
+      <div class="row"><span class="tag" id="mode"></span><a class="dim" href="scena.html" target="_blank">ecranul de scenă ↗</a><a class="dim" href="encore.html" target="_blank">telefonul ↗</a></div>
+    </div>
+
+    <section class="ad-card" id="keyCard" hidden>
+      <h2>Cheia de admin (doar în această filă)</h2>
+      <div class="row"><input id="key" type="password" autocomplete="off" placeholder="cheia de la partener"><button id="saveKey">Salvează</button></div>
+    </section>
+
+    <section class="ad-card">
+      <h2>1 · Encore: alegi 3 piese deja programate în show</h2>
+      <div class="row"><label for="artist" class="dim">Artist</label><select id="artist"></select>
+        <button id="suggest">Propune variantele</button><span class="dim" id="read"></span></div>
+      <div class="songs" id="songs"></div>
+      <ol class="picked" id="picked"></ol>
+      <div class="row"><label class="dim" for="secs">Secunde de vot</label><input id="secs" type="number" min="10" max="120" step="5" style="width:90px">
+        <button id="prep" class="go">Aprob variantele</button></div>
+    </section>
+
+    <section class="ad-card">
+      <h2>2 · Pe scenă</h2>
+      <div class="row">
+        <button id="start" class="go big-go">Pornește encore-ul</button>
+        <button id="stop">Oprește votul</button>
+        <button id="reveal" class="go">Dezvăluie</button>
+        <select id="pattern" aria-label="Efectul luminilor"><option value="val">Val (sclipiri)</option><option value="pulse">Puls lent</option><option value="win">Câștigătorul</option></select><button id="lights">Lumini acum</button>
+      </div>
+      <div class="live" id="live"></div>
+    </section>
+
+    <section class="ad-card">
+      <h2>Planul B · un artist nu mai ajunge</h2>
+      <div class="row"><label class="dim" for="gone">Cine a anulat</label><select id="gone"></select>
+        <button id="planB">Publicul alege cine urcă</button></div>
+      <p class="dim">Publicul alege dintre artiștii deja pe afiș. Pornești votul tot din „Pe scenă”.</p>
+    </section>
+
+    <section class="ad-card">
+      <h2>Demo</h2>
+      <div class="row"><button id="sim">Simulează 200 de voturi</button><button id="reset" class="danger">Resetează demo-ul</button></div>
+      <p class="dim" id="msg" role="status"></p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { ARTISTS, SETTINGS } from './js/config.js';
+    import { createVotes, topSongs } from './js/votes.js';
+    import { createLink, phaseOf } from './js/encore/link.js';
+    import { ENCORE } from './js/encore/settings.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const link = createLink({ live: true });
+    const preVotes = await createVotes(SETTINGS); // voturile de dinainte de concert (pagina vote.html)
+    let artist = ARTISTS[0], picked = [], reasons = {}, res = { state: null, counts: {}, total: 0 };
+
+    $('mode').textContent = link.mode === 'local' ? 'mod local (taburi)' : 'server';
+    if (link.mode === 'local') $('mode').classList.add('real');
+    $('keyCard').hidden = link.mode === 'local';
+    $('key').value = sessionStorage.getItem('qup-admin-key') || '';
+    $('saveKey').onclick = () => { sessionStorage.setItem('qup-admin-key', $('key').value); say('Cheie salvată în această filă.'); };
+    $('secs').value = ENCORE.voteSeconds;
+    $('artist').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('gone').innerHTML = ARTISTS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('artist').onchange = () => { artist = ARTISTS.find((a) => a.id === $('artist').value); picked = []; reasons = {}; $('read').textContent = ''; drawSongs(); };
+    const say = (t) => { $('msg').textContent = t; };
+
+    function drawSongs() {
+      $('songs').innerHTML = artist.songs.map((s) => `<button class="song-btn" data-s="${esc(s)}" aria-pressed="${picked.includes(s)}">${esc(s)}</button>`).join('');
+      $('songs').querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const s = b.dataset.s;
+        picked = picked.includes(s) ? picked.filter((x) => x !== s) : picked.length < 3 ? [...picked, s] : picked;
+        drawSongs();
+      });
+      $('picked').innerHTML = picked.map((s) => `<li><b>${esc(s)}</b><span class="dim">${esc(reasons[s] || '')}</span></li>`).join('') || '<li class="dim">Alege 3 piese sau apasă „Propune variantele”.</li>';
+      $('prep').disabled = picked.length < 2;
+    }
+
+    // Variantele: cu serverul, le propune AI-ul (cu motive). Fără server: regula simplă din voturile de dinainte.
+    $('suggest').onclick = async () => {
+      $('suggest').disabled = true;
+      try {
+        if (link.mode === 'server') {
+          const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 4000);
+          const r = await fetch(ENCORE.serverUrl.replace(/\/$/, '') + '/api/ai/variante', { method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ artist: artist.id, piese: artist.songs }) }).then((x) => x.json());
+          picked = r.variante.map((v) => v.piesa).filter((p) => artist.songs.includes(p)).slice(0, 3);
+          reasons = Object.fromEntries(r.variante.map((v) => [v.piesa, v.motiv]));
+          $('read').textContent = r.citit || '';
+        } else throw new Error('local');
+      } catch {
+        const top = topSongs(await preVotes.tally(), artist, artist.songs.length);
+        const n = top.reduce((a, t) => a + t.votes, 0);
+        picked = top.slice(0, 3).map((t) => t.song);
+        reasons = Object.fromEntries(top.slice(0, 3).map((t, i) => [t.song, n ? `${t.votes} voturi înainte de concert` : i === 0 ? 'favorita din repertoriu' : 'din repertoriul de turneu']));
+        $('read').textContent = `Am citit ${n} voturi de dinainte · regulă simplă (fără AI)`;
+      }
+      $('suggest').disabled = false;
+      drawSongs();
+    };
+
+    const act = async (a, p) => { const r = await link.admin(a, p); if (r && r.ok === false) say(r.error || 'Nu a mers.'); else say(''); refresh(); };
+    $('prep').onclick = () => act('pregateste', { kind: 'encore', artist: artist.name, options: picked, reasons, seconds: +$('secs').value || ENCORE.voteSeconds });
+    $('start').onclick = () => act('porneste', { seconds: +$('secs').value || undefined });
+    $('stop').onclick = () => act('opreste');
+    $('reveal').onclick = () => act('dezvaluie');
+    $('lights').onclick = () => act('lumini', { pattern: $('pattern').value });
+    $('sim').onclick = () => act('simuleaza', { n: 200 });
+    $('reset').onclick = () => { if (confirm('Resetez runda și voturile de encore?')) act('reset'); };
+    $('planB').onclick = () => {
+      const gone = ARTISTS.find((a) => a.id === $('gone').value);
+      const opts = ARTISTS.filter((a) => a.id !== gone.id).map((a) => a.name);
+      act('pregateste', { kind: 'planB', artist: 'Planul B', title: `${gone.name} nu mai ajunge. Cine urcă?`, options: opts, seconds: +$('secs').value || ENCORE.voteSeconds });
+    };
+
+    function drawLive() {
+      const s = res.state, ph = phaseOf(s);
+      const names = { gol: 'nimic pregătit', pregatit: 'pregătit', vot: 'vot deschis', inchis: 'vot închis', dezvaluit: 'dezvăluit' };
+      const left = ph === 'vot' ? Math.max(0, Math.ceil((s.endsAt - Date.now()) / 1000)) + ' s' : '-';
+      $('live').innerHTML = `<div><span class="dim">Stare</span><b>${names[ph] || ph}</b></div><div><span class="dim">Timp rămas</span><b class="num">${left}</b></div><div><span class="dim">Voturi</span><b class="num">${res.total}</b></div>`
+        + Object.entries(res.counts || {}).map(([o, n]) => `<div><span class="dim">${esc(o)}</span><b class="num">${n}</b></div>`).join('');
+      $('start').disabled = !(ph === 'pregatit' || ph === 'inchis' || ph === 'dezvaluit');
+      $('stop').disabled = ph !== 'vot';
+      $('reveal').disabled = ph !== 'inchis';
+      $('lights').disabled = !s;
+      $('sim').disabled = !s;
+    }
+    async function refresh() { try { res = await link.results(); } catch { } drawLive(); }
+    link.on(refresh);
+    setInterval(drawLive, 500);
+    drawSongs(); refresh();
+  </script>
+</body>
+</html>

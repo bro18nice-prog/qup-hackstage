@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ecranul de scenă · QUP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="stylesheet" href="css/encore.css">
+</head>
+<body>
+  <main class="st">
+    <section id="main" aria-live="polite"></section>
+    <aside id="side">
+      <div class="st-qr" id="qr" aria-label="Cod QR pentru vot"></div>
+      <p class="st-qr-cap">Scanează · fără aplicație</p>
+    </aside>
+  </main>
+  <p class="st-status" id="status" role="status"></p>
+  <p class="st-sponsor" id="sponsor"></p>
+
+  <script type="module">
+    import QRCode from 'https://esm.sh/qrcode@1.5.4';
+    import { createLink, phaseOf } from './js/encore/link.js';
+    import { ENCORE } from './js/encore/settings.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const zona = new URLSearchParams(location.search).get('z') || 'sala';
+    const link = createLink({ live: true });
+    let res = { state: null, counts: {}, total: 0 }, offset = 0;
+    try { offset = (await link.serverNow()) - Date.now(); } catch { }
+    const now = () => Date.now() + offset;
+
+    // Codul QR: în modul server se schimbă la 30 s (dovedește că ești în sală); local e fix.
+    let lastUrl = '';
+    async function drawQr() {
+      let url = new URL('encore.html', location.href);
+      url.searchParams.set('z', zona);
+      if (ENCORE.serverUrl) {
+        try { const r = await fetch(ENCORE.serverUrl.replace(/\/$/, '') + '/api/qr?zona=' + encodeURIComponent(zona)).then((x) => x.json()); url.searchParams.set('c', r.cod); } catch { }
+      }
+      if (url.href === lastUrl) return;
+      lastUrl = url.href;
+      const c = document.createElement('canvas');
+      await QRCode.toCanvas(c, url.href, { margin: 1, width: 600, color: { dark: '#000000', light: '#ffffff' } });
+      $('qr').replaceChildren(c);
+    }
+
+    let revealKey = null;
+    function render() {
+      const s = res.state, ph = phaseOf(s, now());
+      $('side').style.display = (ph === 'dezvaluit') ? 'none' : '';
+      $('sponsor').textContent = s?.sponsor ? `Encore oferit de ${s.sponsor}` : '';
+      let html = '', status = '';
+      if (!s || ph === 'gol' || ph === 'pregatit') {
+        html = `<p class="st-kicker">${esc(s?.artist || 'În curând')}</p><h1 class="cond st-title">Ultima piesă<br>o alegeți <span class="acc">voi</span></h1>`;
+        status = s ? `Pregătit: ${s.options.length} variante aprobate de artist.` : 'Așteptăm artistul.';
+      } else if (ph === 'vot') {
+        const left = Math.max(0, Math.ceil((s.endsAt - now()) / 1000));
+        const title = s.kind === 'planB' ? (s.title || 'Cine urcă în locul lui?') : 'Alegeți ultima piesă';
+        html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">${esc(title)}</h1>
+          <div class="row" style="gap:4vw;margin-top:3vh;align-items:flex-end"><div class="st-clock num" aria-label="Secunde rămase">${left}</div>
+          <p class="st-count num"><b>${res.total}</b> au votat</p></div>`;
+        status = `Votul e deschis. Rezultatele apar la final.`;
+      } else if (ph === 'inchis') {
+        html = `<p class="st-kicker">${esc(s.artist || '')}</p><h1 class="cond st-title">Votul<br>s-a închis</h1><p class="st-count num"><b>${res.total}</b> voturi</p>`;
+        status = 'Urmează dezvăluirea.';
+      } else if (ph === 'dezvaluit') {
+        const t = (s.revealAt || 0) - now();
+        if (t > 0) {
+          html = `<div class="big321 num">${Math.ceil(t / 1000)}</div>`;
+          status = 'Rezultatul vine…';
+        } else {
+          if (revealKey !== s.id) { revealKey = s.id; showReveal(s); }
+          return finish(status);
+        }
+      }
+      revealKey = ph === 'dezvaluit' ? revealKey : null;
+      $('main').innerHTML = html;
+      finish(status);
+    }
+    function finish(status) { $('status').textContent = status + (res.state?.kind === 'planB' ? ' · Planul B' : ''); }
+
+    // Dezvăluirea: de la ultima la prima, ca la Eurovision; câștigătoarea la final, mare.
+    function showReveal(s) {
+      const rows = Object.entries(res.counts).sort((a, b) => b[1] - a[1]);
+      const total = Math.max(1, res.total);
+      const label = s.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă';
+      $('main').innerHTML = `<p class="st-kicker">${esc(s.artist || '')} · ${label}</p><div class="reveal" id="rv">${rows.slice().reverse().map(([o, n]) => {
+        const pos = rows.findIndex((r) => r[0] === o) + 1;
+        return `<div class="rv-row ${pos === 1 ? 'win' : ''}"><span class="pos num">${pos}.</span><span>${esc(o)}</span><span class="pct num">${Math.round(n / total * 100)}%</span></div>`;
+      }).join('')}</div><p class="st-count num" style="margin-top:3vh"><b>${res.total}</b> voturi</p>`;
+      const els = [...document.querySelectorAll('.rv-row')];
+      els.forEach((el, i) => setTimeout(() => el.classList.add('show'), 300 + i * 1100));
+      $('status').textContent = `Câștigă: ${rows[0]?.[0] || '-'}. Telefoanele se aprind.`;
+    }
+
+    async function refresh() {
+      try { res = await link.results(); } catch { }
+      render();
+    }
+    link.on(refresh);
+    setInterval(render, 250);
+    setInterval(drawQr, 5000);
+    drawQr(); refresh();
+  </script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Alege ultima piesă · QUP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="stylesheet" href="css/encore.css">
+</head>
+<body>
+  <main class="ph">
+    <div class="ph-top"><span class="cond acc" style="font-size:22px">QUP</span><span class="dim" id="net"></span></div>
+    <section id="view" aria-live="polite"></section>
+    <p class="ph-status" id="status" role="status"></p>
+    <p class="ph-foot">Votul e anonim: păstrăm doar piesa aleasă și un cod aleator al telefonului, ca să numărăm un vot pe telefon. Fără cont, fără nume.</p>
+  </main>
+  <div class="lights" id="lights" aria-hidden="true"></div>
+
+  <script type="module">
+    import { createLink, createOutbox, phaseOf, deviceId } from './js/encore/link.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const MINE = 'qup-encore-mine';
+    const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '{}'); } catch { return {}; } };
+
+    const link = createLink();
+    let state = null, ticket = null, offset = 0;
+    const outbox = createOutbox(link, (u) => {
+      if (u.status === 'respins') { const m = mine(); for (const k in m) if (m[k].voteId === u.voteId) m[k].rejected = u.error; localStorage.setItem(MINE, JSON.stringify(m)); }
+      render();
+    });
+    try { offset = (await link.serverNow()) - Date.now(); } catch { offset = 0; }
+    const now = () => Date.now() + offset;
+
+    // Ecranul nu se stinge cât e votul sau luminile.
+    let lock = null;
+    async function keepAwake(on) {
+      try {
+        if (on && !lock && 'wakeLock' in navigator) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
+        if (!on && lock) { await lock.release(); lock = null; }
+      } catch { /* refuzat: rămâne textul de mai jos */ }
+    }
+    // Telefonul eliberează Wake Lock când pagina e ascunsă: îl cerem din nou la revenire.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (lock === null && (state?.phase === 'vot' || state?.lights)) keepAwake(true); render(); } });
+
+    function updateNet() {
+      const p = outbox.pending();
+      $('net').textContent = !navigator.onLine ? 'fără semnal' : '';
+      $('status').textContent = p ? `${p === 1 ? 'Votul tău e salvat' : p + ' voturi salvate'} pe telefon și pleacă singur când revine semnalul.` : '';
+    }
+
+    async function cast(option) {
+      const m = mine();
+      if (m[state.id]) return;
+      if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
+      const v = await outbox.cast(state.id, option, ticket?.bilet || ticket?.round || null);
+      m[state.id] = { option, voteId: v.voteId };
+      localStorage.setItem(MINE, JSON.stringify(m));
+      if (navigator.vibrate) navigator.vibrate(30);
+      render();
+    }
+
+    // Acordul pentru vești: doar 16+ (vârsta de consimțământ digital în România). Stă pe telefon;
+    // cu serverul, se trimite ca eveniment fără nume, doar cu codul aleator al telefonului.
+    const FAN = 'qup-fan';
+    const fan = () => { try { return JSON.parse(localStorage.getItem(FAN) || '{}'); } catch { return {}; } };
+    const setFan = (f) => localStorage.setItem(FAN, JSON.stringify(f));
+
+    // Seria: câte runde la rând ai ales câștigătoarea (rundele dezvăluite, în ordine).
+    const HIST = 'qup-encore-hist';
+    function record() {
+      if (!state?.winner) return;
+      const h = JSON.parse(localStorage.getItem(HIST) || '[]');
+      const my = mine()[state.id];
+      if (!my || h.some((x) => x.id === state.id)) return;
+      h.push({ id: state.id, hit: my.option === state.winner });
+      localStorage.setItem(HIST, JSON.stringify(h));
+    }
+    function streak() {
+      const h = JSON.parse(localStorage.getItem(HIST) || '[]');
+      let n = 0; for (let i = h.length - 1; i >= 0 && h[i].hit; i--) n++;
+      return n;
+    }
+
+    // Cardul pentru story: 1080 x 1920, desenat pe telefon (nu pleacă nimic la server).
+    async function shareCard() {
+      const my = mine()[state.id];
+      const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+      const g = c.getContext('2d');
+      await document.fonts.ready;
+      const cond = '"Barlow Condensed", "Arial Narrow", sans-serif';
+      g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 1920);
+      g.fillStyle = '#00ff00'; g.font = `800 120px ${cond}`; g.fillText('QUP', 90, 220);
+      g.fillStyle = '#f4f4f0'; g.font = `800 150px ${cond}`;
+      ['EU AM ALES', state.kind === 'planB' ? 'CINE URCĂ' : 'ENCORE-UL'].forEach((t, i) => g.fillText(t, 90, 560 + i * 150));
+      g.fillStyle = '#9a9a92'; g.font = '400 46px Inter, system-ui, sans-serif';
+      g.fillText(state.artist || '', 90, 930);
+      g.fillStyle = '#00ff00'; g.font = `800 130px ${cond}`;
+      g.fillText((my?.option || '').toUpperCase(), 90, 1100);
+      g.fillStyle = '#f4f4f0'; g.font = '400 46px Inter, system-ui, sans-serif';
+      g.fillText(my?.option === state.winner ? 'Am ghicit câștigătoarea ✓' : `A câștigat: ${state.winner}`, 90, 1230);
+      g.fillText(`Seria mea: ${streak()} la rând`, 90, 1310);
+      g.fillStyle = '#9a9a92'; g.font = '400 36px Inter, system-ui, sans-serif';
+      g.fillText(new Date().toLocaleDateString('ro-RO'), 90, 1780);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const file = new File([blob], 'qup-encore.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Eu am ales encore-ul' }); return; } catch { } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'qup-encore.png'; a.click();
+    }
+
+    let lastHtml = '';
+    function render() {
+      updateNet();
+      const ph = phaseOf(state, now());
+      const my = state ? mine()[state.id] : null;
+      let html = '';
+      if (!state || ph === 'gol' || ph === 'pregatit') {
+        html = `<h1 class="cond ph-title">Rămâi aproape</h1><p class="ph-sub" style="margin-top:12px">Ultima piesă o alegeți voi. Când pornește votul, butoanele apar aici.</p>`;
+        keepAwake(false);
+      } else if (ph === 'vot') {
+        const left = Math.max(0, Math.ceil((state.endsAt - now()) / 1000));
+        const title = state.kind === 'planB' ? (state.title || 'Cine urcă în locul lui?') : 'Alege ultima piesă';
+        html = `<p class="dim">${esc(state.artist || '')}</p><h1 class="cond ph-title">${esc(title)}</h1>
+          <div class="cond countdown num acc" id="cd" aria-label="Secunde rămase"></div>
+          <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="${my?.option === o}" ${my ? 'disabled' : ''}><span>${esc(o)}</span>${my?.option === o ? '<small>ai ales ✓</small>' : ''}</button>`).join('')}</div>
+          ${my ? `<p class="ph-sub">${my.rejected ? esc(my.rejected) : 'Ai votat. Ridică telefonul la final.'}</p>` : ''}`;
+        keepAwake(true);
+      } else if (ph === 'inchis') {
+        html = `<h1 class="cond ph-title">Votul s-a închis</h1><p class="ph-sub" style="margin-top:12px">Privește ecranul mare. ${my ? 'Ai votat: <b class="acc">' + esc(my.option) + '</b>.' : ''}</p>`;
+        keepAwake(true);
+      } else if (ph === 'dezvaluit') {
+        const shown = now() >= (state.revealAt || 0);
+        if (shown) record();
+        const hit = my && state.winner && my.option === state.winner;
+        html = shown
+          ? `<p class="dim">${state.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă'}</p><h1 class="cond ph-title acc">${esc(state.winner || '…')}</h1>
+             <p class="ph-sub" style="margin-top:12px">${my ? (hit ? 'Ai ales câștigătoarea. ' : `Ai ales ${esc(my.option)}. `) : ''}Ridică telefonul: ecranul se aprinde odată cu toată sala.</p>
+             ${my ? `<p class="ph-sub">Seria ta: <b class="acc num">${streak()}</b> ${streak() === 1 ? 'ghicire' : 'ghiciri'} la rând.</p><button class="go opt" id="card" style="justify-content:center">Cardul meu pentru story</button>` : ''}
+             <div class="ad-card" style="padding:14px;gap:10px;margin-top:6px">
+               <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
+               <label style="display:flex;gap:10px;align-items:center;${fan().age ? '' : 'opacity:.45'}"><input type="checkbox" id="news" ${fan().news ? 'checked' : ''} ${fan().age ? '' : 'disabled'}> Vreau să aflu când revine ${esc(state.kind === 'planB' ? 'artistul' : state.artist || 'artistul')}</label>
+               <p class="dim" style="font-size:12px">Opțional. Sub 16 ani votezi la fel, dar nu intri pe nicio listă.</p>
+             </div>`
+          : `<h1 class="cond ph-title">Urmăriți ecranul…</h1>`;
+        keepAwake(true);
+      }
+      // Butoanele se redesenează doar când se schimbă ceva (nu sub degetul omului).
+      if (html !== lastHtml) {
+        lastHtml = html;
+        $('view').innerHTML = html;
+        $('view').querySelectorAll('.opt[data-o]:not([disabled])').forEach((b) => b.onclick = () => cast(b.dataset.o));
+        if ($('card')) $('card').onclick = shareCard;
+        if ($('age')) $('age').onchange = () => { setFan({ age: $('age').checked, news: $('age').checked && fan().news }); lastHtml = ''; render(); };
+        if ($('news')) $('news').onchange = () => setFan({ ...fan(), news: $('news').checked, artist: state.artist });
+      }
+      if ($('cd') && state?.endsAt) $('cd').textContent = Math.max(0, Math.ceil((state.endsAt - now()) / 1000));
+      runLights();
+    }
+
+    // Luminile: pornesc toate odată (ora serverului), cu 4 s de numărătoare „ridică telefonul”.
+    // Maximum 3 schimbări bruște pe secundă (crize fotosensibile), oprire singură la 30 s,
+    // verde fix pentru cine cere mișcare redusă, iar o atingere le oprește pe telefonul tău.
+    const LEN = 30000, PRE = 4000;
+    const seed = [...deviceId()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const waveOff = (seed % 1000) / 1000 * 2000; // fiecare telefon pornește valul în alt moment
+    let lightTimer = null, lightKey = null, stoppedKey = null;
+    function lightColor(L, t, still) {
+      if (still) return { bg: '#00ff00', text: L.pattern === 'win' ? (state?.winner || '') : '' };
+      if (L.pattern === 'win') {
+        if (t < 12000) return { bg: Math.floor(t / 400) % 2 ? '#00ff00' : '#ffffff', text: state?.winner || '' }; // 2,5 schimbări/s
+        return { bg: '#00ff00', text: state?.winner || '' };
+      }
+      if (L.pattern === 'pulse') { // respirație lentă: fără schimbări bruște
+        const k = 0.5 + 0.5 * Math.sin(t / 2000 * Math.PI * 2);
+        return { bg: `rgb(0, ${Math.round(30 + 225 * k)}, 0)`, text: '' };
+      }
+      // „val”: aprins 0,7 s din fiecare 2 s, în alt moment pe fiecare telefon (1 schimbare/s)
+      return { bg: ((t + waveOff) % 2000) < 700 ? '#00ff00' : '#000000', text: '' };
+    }
+    function runLights() {
+      const L = state?.lights;
+      const el = $('lights');
+      const key = L ? L.pattern + ':' + L.startAt : null;
+      const t = L ? now() - L.startAt : 0;
+      const active = L && key !== stoppedKey && t > -PRE && t < LEN;
+      if (!active) { if (lightTimer) { clearInterval(lightTimer); lightTimer = null; } el.classList.remove('on'); lightKey = null; return; }
+      if (lightTimer && lightKey === key) return;
+      if (lightTimer) clearInterval(lightTimer);
+      lightKey = key;
+      keepAwake(true);
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.classList.add('on');
+      el.onclick = () => { stoppedKey = key; runLights(); };
+      const tick = () => {
+        const L2 = state?.lights, t2 = now() - L.startAt;
+        if (!L2 || L2.startAt !== L.startAt || t2 >= LEN || stoppedKey === key) { runLights(); return; }
+        if (t2 < 0) { el.style.background = '#000'; el.style.color = '#00ff00'; el.innerHTML = `<span>Ridică telefonul<br><span style="font-size:3em">${Math.ceil(-t2 / 1000)}</span></span>`; return; }
+        const c = lightColor(L, t2, still);
+        el.style.background = c.bg; el.style.color = '#000';
+        el.innerHTML = `<span>${c.text ? c.text.replace(/[&<>"']/g, '') : ''}</span><small class="lights-hint">Atinge ecranul ca să oprești</small>`;
+      };
+      tick();
+      lightTimer = setInterval(tick, 100);
+    }
+
+    async function refresh() {
+      try { const r = await link.results(); state = r.state; if (state && r.winner) state.winner = r.winner; }
+      catch { /* fără semnal: rămâne starea veche */ }
+      if (state && phaseOf(state, now()) === 'dezvaluit' && !state.winner) {
+        const r = await link.results().catch(() => null);
+        if (r) state.winner = Object.entries(r.counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+      }
+      render();
+    }
+    link.on(refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('offline', render);
+    setInterval(render, 500);
+    refresh();
+  </script>
+</body>
+</html>
