@@ -8,83 +8,88 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
   <link rel="stylesheet" href="css/miscare.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
-    .meter { height: 56px; border: 1px solid var(--e-line); border-radius: 14px; overflow: hidden; background: #0a0a09; }
-    .meter > div { height: 100%; width: 0; background: var(--e-acc); transition: width .15s linear; }
-    .meter.sm { height: 14px; border-radius: 8px; }
-    .pix { width: 256px; height: 192px; image-rendering: pixelated; border-radius: 10px; border: 1px solid var(--e-line); background: #111; }
-    .energy-num { font-size: clamp(90px, 14vw, 220px); color: var(--e-acc); }
+    /* Tema Noapte (css/tema-noapte.css): negru, gri închis pe carduri, roz doar pe pasul următor și pe cifra de energie. */
+    .ad { max-width: 1184px; padding: 24px 24px 88px; gap: 16px; }
+    .brand { display: flex; align-items: baseline; gap: 12px; }
+    .brand .cond { font-size: 32px; color: var(--n-ink); }
+    .brand span:last-child { font-size: 15px; color: var(--n-dim); }
+    .tag { font-size: 14px; padding: 4px 12px; }
+    .tag.real { border-color: var(--n-line-2); color: var(--n-dim); }
+    .ad-card { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 24px; gap: 16px; }
+    .ad-card h2 { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; letter-spacing: .06em; color: var(--n-dim); }
+    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--n-card-2); border: 1px solid var(--n-line-2); color: var(--n-ink); font-size: 14px; letter-spacing: 0; font-weight: 600; }
+    .ad-card p.dim { font-size: 14px; line-height: 1.5; max-width: 72ch; color: var(--n-dim); }
 
-    /* Finisaj: pașii în ordine (pornește → calibrează → măsoară), un singur buton verde aprins. */
-    .ad { max-width: 1180px; padding: 20px 24px 88px; gap: 16px; }
-    .brand { display: flex; align-items: baseline; gap: 10px; }
-    .brand .cond { font-size: 32px; }
-    .brand span:last-child { font-size: 15px; }
-    .tag { font-size: 14px; padding: 4px 10px; }
-    .ad-card { padding: 20px; gap: 16px; }
-    .ad-card h2 { display: flex; align-items: center; gap: 10px; font-size: 14px; letter-spacing: .06em; color: #c4c4bc; }
-    .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--e-acc); color: var(--e-acc-ink); font-size: 14px; letter-spacing: 0; font-weight: 800; }
-    .ad-card p.dim { font-size: 14px; line-height: 1.5; max-width: 80ch; }
+    .ctrl { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .field { display: grid; gap: 8px; margin-left: auto; }
+    .field label { font-size: 14px; color: var(--n-dim); }
+    #zona { width: 140px; min-height: 48px; font: inherit; color: var(--n-ink); background: var(--n-card-2); border: 1px solid var(--n-line-2); border-radius: 12px; padding: 12px; }
+    #zona:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
 
-    .ctrl { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
-    .field { display: grid; gap: 6px; margin-left: auto; }
-    .field label { font-size: 14px; color: var(--e-dim); }
-    #zona { width: 140px; min-height: 46px; font: inherit; color: var(--e-ink); background: #141412; border: 1px solid #3a3a35; border-radius: 10px; padding: 10px 12px; }
-    #zona:hover { border-color: #55554e; }
-    #zona:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 1px; }
-
-    button { min-height: 46px; font-weight: 600; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
-    button:hover:not(:disabled) { border-color: #6a6a62; }
+    button { min-height: 48px; font-weight: 600; border-radius: 12px; padding: 12px 16px; transition: background-color .18s var(--mx-ease), border-color .18s var(--mx-ease), color .18s var(--mx-ease), transform .14s var(--mx-ease); }
     button:active:not(:disabled) { transform: scale(.97); }
-    button.go:hover:not(:disabled) { background: #5cff5c; border-color: #5cff5c; }
-    button:disabled, button.go:disabled { opacity: 1; background: transparent; color: #5c5c56; border: 1px dashed #34342f; }
-    /* După pornire, calibrarea devine pasul următor. */
-    .ctrl:has(#go:disabled) #cal:not(:disabled) { background: var(--e-acc); color: var(--e-acc-ink); border-color: var(--e-acc); font-weight: 700; }
-    #go:disabled::before { content: "✓ "; }
-    #msg { font-size: 15px; color: var(--e-ink); }
-    #msg.err { color: #ffb4a8; font-weight: 600; }
+    @media (hover: hover) and (pointer: fine) {
+      #zona:hover { border-color: rgba(255, 255, 255, .24); }
+      button.n-btn-2:hover:not(:disabled) { border-color: rgba(255, 79, 163, .5); }
+    }
+    /* Butonul oprit: contur punctat, fără roz (pasul făcut sau încă nedisponibil). */
+    body.noapte button:disabled { opacity: 1; background: transparent; color: var(--n-faint); border: 1px dashed var(--n-line-2); box-shadow: none; cursor: not-allowed; }
+    /* După pornire, calibrarea devine pasul următor: ea primește rozul. */
+    .ctrl:has(#go:disabled) #cal:not(:disabled) { background: var(--n-acc); color: var(--n-acc-ink); border-color: var(--n-acc); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 24px -10px rgba(255, 79, 163, .6); }
+    @media (hover: hover) and (pointer: fine) { .ctrl:has(#go:disabled) #cal:not(:disabled):hover { background: var(--n-acc-2); border-color: var(--n-acc-2); } }
+    #go:disabled::before { content: "✓ "; color: var(--n-good); }
+    #msg { font-size: 15px; color: var(--n-ink); }
+    #msg.err { color: var(--n-bad); font-weight: 600; }
 
-    .energy { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 28px; align-items: center; }
-    .energy-num { font-size: clamp(96px, 12vw, 180px); line-height: .8; min-width: 2ch; text-align: right; }
+    .energy { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 32px; align-items: center; }
+    .energy-num { font-size: clamp(96px, 12vw, 180px); line-height: .8; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
     .bars { display: grid; gap: 12px; }
-    .bar-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; color: var(--e-dim); }
-    .meter { height: 48px; }
-    .meter.sm { height: 12px; background: #141412; }
-    .meter.sm > div { background: #b5ffb5; }
-    .pix-cap { font-size: 14px; line-height: 1.45; margin-top: 8px; max-width: 256px; }
+    .bar-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14px; color: var(--n-dim); }
+    /* Barele: roz pentru energie (valoarea principală), gri deschis pentru cele două surse (context). */
+    .meter { height: 48px; border: 1px solid var(--n-line); border-radius: 12px; overflow: hidden; background: var(--n-card-2); }
+    .meter > div { height: 100%; width: 100%; background: var(--n-acc); transform-origin: left center; transform: scaleX(0); transition: transform .15s linear; }
+    .meter.sm { height: 12px; border-radius: 8px; }
+    .meter.sm > div { background: #8a8a95; }
+    .pix { width: 256px; height: 192px; image-rendering: pixelated; border-radius: 12px; border: 1px solid var(--n-line-2); background: #000; }
+    .pix-cap { font-size: 14px; line-height: 1.45; margin-top: 8px; max-width: 256px; color: var(--n-dim); }
 
     /* Meniul „Ecrane” (din js/nav.js) trece în dreapta jos, ca să nu acopere butoanele. */
     body > div:has(> button[aria-expanded]) { left: auto !important; right: 16px !important; }
     body > div:has(> button[aria-expanded]) > nav { left: auto !important; right: 0 !important; }
 
     @media (max-width: 1000px) { .energy { grid-template-columns: auto minmax(0, 1fr); } .energy > :last-child { grid-column: 1 / -1; } }
-    @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } .meter > div { transition: none; } }
+    @media (max-width: 560px) {
+      .ad { padding: 16px 16px 88px; }
+      .ad-card { padding: 16px; }
+      .tag { border-radius: 12px; line-height: 1.4; }
+      .ctrl > button { flex: 1 1 100%; }
+      .field { margin-left: 0; width: 100%; } #zona { width: 100%; }
+      .energy { grid-template-columns: 1fr; gap: 16px; } .energy-num { text-align: left; }
+    }
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
     .lights-hint { font-size: 15px; }
 
-    /* Mișcarea Delfi (css/miscare.css): carduri care se aprind în verde la hover, apariție pe rând, rază pe butoanele principale. */
-    :root { --mx-glow: 0, 255, 0; }
+    /* Mișcarea Delfi (css/miscare.css): carduri care se aprind în roz la hover (din tema Noapte), rază pe butoane. */
     .ad-card.stral { transition: box-shadow .3s var(--mx-ease), border-color .3s var(--mx-ease); }
-    @media (hover: hover) and (pointer: fine) { .ad-card.stral:hover { border-color: #3d3d37; } }
-    /* Barele merg pe transform (fără relayout la ~15 cadre pe secundă). */
-    .meter > div { width: 100%; transform-origin: left center; transform: scaleX(0); transition: transform .15s linear; }
-    .energy-num { font-variant-numeric: tabular-nums; }
-    @media (prefers-reduced-motion: reduce) { .ad-card.stral { transition: none; } }
+    @media (hover: hover) and (pointer: fine) { .ad-card.stral:hover { border-color: var(--n-line-2); } }
+    @media (prefers-reduced-motion: reduce) { button, .ad-card.stral, .meter > div { transition: none; } button:active:not(:disabled) { transform: none; } }
   </style>
 </head>
-<body>
+<body class="noapte">
   <main class="ad">
     <div class="ad-top mx-apare">
-      <div class="brand"><span class="cond acc">QUP</span><span class="dim">Energometrul · laptop</span></div>
+      <div class="brand"><span class="cond">QUP</span><span class="dim">Energometrul · laptop</span></div>
       <span class="tag real">Imaginea nu pleacă din laptop · trimitem doar o cifră</span>
     </div>
 
     <section class="ad-card stral mx-apare">
       <h2><span class="step">1</span>Pornește și calibrează</h2>
       <div class="ctrl">
-        <button id="go" class="go raza">Pornește camera și microfonul</button>
-        <button id="cal" class="raza" disabled>Calibrează 10 s (liniște)</button>
+        <button id="go" class="n-btn raza">Pornește camera și microfonul</button>
+        <button id="cal" class="n-btn-2 raza" disabled>Calibrează 10 s (liniște)</button>
         <div class="field"><label for="zona">Zona</label><input id="zona" value="sala"></div>
       </div>
       <p class="dim" id="msg" role="status">Pune laptopul cu fața spre public. Pentru microfon: fără muzică cât măsori.</p>
@@ -93,7 +98,7 @@
     <section class="ad-card stral stral-acc mx-apare">
       <h2><span class="step">2</span>Energia publicului</h2>
       <div class="energy">
-        <div class="cond energy-num num" id="num">0</div>
+        <div class="cond energy-num num n-cifra" id="num">0</div>
         <div class="bars">
           <div class="meter"><div id="bar"></div></div>
           <div class="bar-row"><span>Mișcare</span><div class="meter sm"><div id="mBar"></div></div></div>
