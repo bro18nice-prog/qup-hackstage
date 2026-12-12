@@ -27,7 +27,7 @@ const here = location.pathname.split('/').pop() || 'index.html';
 // Stilul meniului: pastilă de sticlă închisă, neutră, ca să meargă și pe paginile negre (BP), și pe cele luminoase (Delfi).
 const css = document.createElement('style');
 css.textContent = `
-.qnav{position:fixed;left:16px;bottom:16px;z-index:9999;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.qnav{position:fixed;left:16px;bottom:16px;z-index:9999;font-family:"Archivo",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .qnav .qnav-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:0;border-radius:999px;cursor:pointer;
   font-family:inherit;font-size:15px;font-weight:600;line-height:1;color:#f4f4f2;background:rgba(18,18,20,.82);
   -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
@@ -36,7 +36,7 @@ css.textContent = `
 .qnav .qnav-btn svg{flex:none}
 .qnav .qnav-btn:active:not(:disabled){transform:scale(.97)}
 .qnav .qnav-btn[aria-expanded="true"]{background:rgba(40,40,44,.92)}
-.qnav .qnav-btn:focus-visible,.qnav .qnav-panel a:focus-visible{outline:3px solid #7aa2ff;outline-offset:2px}
+.qnav .qnav-btn:focus-visible,.qnav .qnav-panel a:focus-visible{outline:2px solid #ff4fa3;outline-offset:2px}
 @media (hover:hover){.qnav .qnav-btn:hover:not(:disabled){background:rgba(40,40,44,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px -6px rgba(0,0,0,.45)}.qnav .qnav-panel a:hover{background:rgba(255,255,255,.08)}}
 .qnav .qnav-panel{position:absolute;left:0;bottom:56px;width:min(300px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;
   padding:8px;border-radius:20px;background:#121214;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 16px 40px -12px rgba(0,0,0,.6);
@@ -52,13 +52,16 @@ const wrap = document.createElement('div');
 wrap.className = 'qnav';
 const btn = document.createElement('button');
 btn.type = 'button';
-btn.className = 'qnav-btn';
+// Pe paginile cu tema Noapte butonul e butonul secundar comun (.n-btn-2); pe celelalte rămâne pastila de sticlă.
+btn.className = 'qnav-btn n-btn-2';
 btn.setAttribute('aria-expanded', 'false');
 btn.setAttribute('aria-controls', 'qnav-panel');
 btn.setAttribute('aria-label', 'Ecrane');
 // Pe telefon rămâne doar iconița, ca butonul să acopere cât mai puțin.
 btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="qnav-t">Ecrane</span>';
-css.textContent += '@media (max-width:700px){.qnav .qnav-t{display:none}.qnav .qnav-btn{padding:0;width:48px;height:48px;justify-content:center}.qnav-sp{height:72px}}';
+css.textContent += '@media (max-width:700px){.qnav .qnav-t{display:none}.qnav .qnav-btn,body.noapte .qnav .qnav-btn{padding:0;width:48px;height:48px;justify-content:center}.qnav-sp{height:72px}}';
+// Tema Noapte: fără sticlă și fără inelul propriu (conturul îl dă .n-btn-2), doar umbra care îl ridică peste pagină.
+css.textContent += 'body.noapte .qnav .qnav-btn{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.6)}body.noapte .qnav .qnav-panel{background:var(--n-card,#131316)}body.noapte .qnav .qnav-panel a[aria-current="page"]::after{background:var(--n-acc,#ff4fa3)}';
 const panel = document.createElement('nav');
 panel.hidden = true;
 panel.id = 'qnav-panel';
