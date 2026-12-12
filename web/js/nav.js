@@ -6,6 +6,7 @@ const SCREENS = [
   ]],
   ['Crowd Analytics', [
     ['start.html', 'Start · toate ecranele'],
+    ['slides.html', 'Slide-urile pitch-ului'],
     ['index.html', 'Simulare și măsuri'],
     ['video.html', 'Analiză pe video'],
   ]],

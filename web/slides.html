@@ -54,14 +54,13 @@
 </head>
 <body>
   <div class="stage" id="stage">
-
     <!-- 0:00–0:20 · deschiderea (ecranul pornește negru; titlul apare după 2 s) -->
     <section class="s" data-t="0:00" aria-label="Deschiderea">
-      <h1 class="h xl acc" id="open" style="opacity:0;transition:opacity .8s">Ultima piesă<br>o alegeți voi</h1>
+      <h1 class="h xl acc" id="open" style="opacity:0;transition:opacity .8s">Festivalul vede<br>ce face publicul</h1>
     </section>
 
-    <!-- 0:20–0:50 · problema, doar fapte -->
-    <section class="s" data-t="0:20" aria-label="Problema">
+    <!-- 0:15–0:40 · problema, doar fapte -->
+    <section class="s" data-t="0:15" aria-label="Problema">
       <p class="k">Beach, Please! 2026, în fapte</p>
       <ul class="facts">
         <li><span class="n">600.000</span><span class="t">de participări într-o ediție<small>155.000 într-o singură zi</small></span></li>
@@ -72,16 +71,22 @@
       </ul>
     </section>
 
-    <!-- 0:50–1:50 · demo publicul -->
-    <section class="s" data-t="0:50" aria-label="Demo: publicul alege">
-      <p class="k">Demo · 1 minut</p>
-      <h2 class="h l">Scanați codul.<br><span class="acc">Alegeți bis-ul.</span></h2>
-      <ol class="steps"><li>Codul QR</li><li>QUP propune 3 piese din voturi</li><li>Artistul aprobă</li><li>Vot de 15 secunde</li><li>Aplauzele la egalitate</li><li>Luminile</li></ol>
-      <a class="go" href="scena.html" target="qup-demo">Deschide ecranul de scenă →</a>
+    <!-- 0:40–1:40 · demo 1: camerele care doar numără (produsul principal) -->
+    <section class="s" data-t="0:40" aria-label="Demo: camerele care doar numără">
+      <p class="k">Demo · Crowd Analytics</p>
+      <h2 class="h l">Camerele numără.<br><span class="acc">AI-ul vede problema.</span></h2>
+      <ol class="steps"><li>Harta live: 7 camere, densitate pe zone</li><li>23:07: problemă de sunet, nimeni nu anunță AI-ul</li><li>Publicul pleacă spre bar, AI-ul o vede din cifre</li><li>+ Bar nou, + Umbrele: efectul, înainte de a cheltui</li></ol>
+      <a class="go" href="index.html?t=23:07" target="qup-demo">Deschide simularea →</a>
     </section>
-
-    <!-- 1:50–2:50 · panoul lui Selly -->
-    <section class="s" data-t="1:50" aria-label="Demo: panoul lui Selly">
+    <!-- 1:40–2:00 · demo 2: analiza pe video real -->
+    <section class="s" data-t="1:40" aria-label="Demo: analiză pe video">
+      <p class="k">Demo · video real</p>
+      <h2 class="h l">Imagine estompată.<br><span class="acc">Doar puncte și numere.</span></h2>
+      <p class="lead dim" style="max-width:1080px">Aceeași analiză pe o cameră adevărată. Nimic salvat, nimeni identificat.</p>
+      <a class="go" href="video.html" target="qup-demo">Deschide analiza video →</a>
+    </section>
+    <!-- 2:00–2:40 · panoul lui Selly -->
+    <section class="s" data-t="2:00" aria-label="Demo: panoul lui Selly">
       <p class="k">Aceleași date, pentru organizator</p>
       <h2 class="h l">Agentul propune.<br><span class="acc">Omul aprobă.</span></h2>
       <p class="lead dim" style="max-width:1080px">Energia sălii de azi, cozile, banii pierduți pe minut. Un jurat apasă „Aprob” și oferta apare pe telefoane.</p>
@@ -92,15 +97,23 @@
       </figure>
     </section>
 
-    <!-- 2:50–3:10 · Planul B + intimitatea -->
-    <section class="s" data-t="2:50" aria-label="Planul B și intimitatea">
-      <p class="k">Dacă pică netul, pică un ecran, nu concertul</p>
-      <h2 class="h m">Fără fețe.<br>Un copil de 14 ani votează,<br><span class="acc">dar nu intră pe nicio listă.</span></h2>
-      <p class="lead dim">Camera numără mișcare, nu oameni. Votul nu cere cont. Fanii noi intră în raport doar de la 16 ani, cu bifă.</p>
+    <!-- 2:40–3:15 · demo 3: publicul alege bis-ul -->
+    <section class="s" data-t="2:40" aria-label="Demo: publicul alege">
+      <p class="k">Demo · ENCORE</p>
+      <h2 class="h l">Scanați codul.<br><span class="acc">Alegeți bis-ul.</span></h2>
+      <ol class="steps"><li>Codul QR</li><li>3 piese propuse din voturi, artistul aprobă</li><li>Vot de 15 secunde</li><li>Luminile</li></ol>
+      <a class="go" href="scena.html" target="qup-demo">Deschide ecranul de scenă →</a>
     </section>
 
-    <!-- 3:10–3:45 · cine plătește -->
-    <section class="s" data-t="3:10" aria-label="Cine plătește">
+    <!-- 3:15–3:30 · Planul B + intimitatea -->
+    <section class="s" data-t="3:15" aria-label="Planul B și intimitatea">
+      <p class="k">Dacă pică netul, pică un ecran, nu concertul</p>
+      <h2 class="h m">Fără fețe.<br>Un copil de 14 ani votează,<br><span class="acc">dar nu intră pe nicio listă.</span></h2>
+      <p class="lead dim">Camerele numără oameni, nu îi recunosc: fără fețe, nimic salvat. Votul nu cere cont. Fanii noi intră în raport doar de la 16 ani, cu bifă.</p>
+    </section>
+
+    <!-- 3:30–3:50 · cine plătește -->
+    <section class="s" data-t="3:30" aria-label="Cine plătește">
       <p class="k">Cine plătește · estimări</p>
       <div class="price">
         <div><span class="w">Concert</span><b>~500 €</b><span>pe seară: vot, ecran de scenă, raport pentru artist și sponsor</span></div>
@@ -110,13 +123,14 @@
       <p class="math">350 de concerte NIBIRU în 2027 × ~500 € ≈ <b>175.000 €</b> + Beach, Please! ≈ 20.000 €.<br><span class="dim">Pentru comparație: Slido cere ~499 $ pentru 5.000 de oameni. Noi lucrăm cu 150.000.</span></p>
     </section>
 
-    <!-- 3:45–4:00 · închiderea -->
-    <section class="s" data-t="3:45" aria-label="Pilotul">
+    <!-- 3:50–4:00 · închiderea -->
+    <section class="s" data-t="3:50" aria-label="Pilotul">
       <p class="k">Primul pilot</p>
       <h2 class="h xl">Sezonul<br><span class="acc">NIBIRU 2027</span></h2>
       <p class="lead"><b class="acc">QUP</b> <span class="dim">· Publicul alege. Omul decide.</span></p>
       <div class="foot"><span>QUP · HackStage 2026 · Live &amp; Festivals</span><span>Mulțumim.</span></div>
     </section>
+
 
   </div>
   <div class="bar" id="bar"></div>
