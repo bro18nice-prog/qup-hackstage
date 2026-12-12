@@ -131,7 +131,7 @@ b,strong{font-weight:600}
 .raze i:nth-child(2){left:40%;--a:10deg;--b:-14deg;animation-duration:18s;background:linear-gradient(0deg,rgba(170,110,255,.18),transparent 80%)}
 .raze i:nth-child(3){left:70%;--a:16deg;--b:-6deg;animation-duration:22s}
 @keyframes raza{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
-.public{position:absolute;left:0;right:0;bottom:0;height:120px;z-index:-1;background:#050506;
+.public{position:absolute;left:0;right:0;bottom:0;height:120px;z-index:-1;background:var(--pinza);
   clip-path:polygon(0 100%,0 62%,2% 55%,4% 60%,6% 48%,8% 56%,10% 44%,12% 58%,14% 50%,16% 40%,18% 54%,20% 46%,22% 58%,24% 42%,26% 52%,28% 30%,29% 34%,30% 50%,32% 44%,34% 56%,36% 46%,38% 52%,40% 38%,42% 50%,44% 44%,46% 56%,48% 36%,50% 48%,52% 42%,54% 54%,56% 46%,58% 28%,59% 32%,60% 50%,62% 44%,64% 56%,66% 48%,68% 40%,70% 54%,72% 46%,74% 58%,76% 44%,78% 52%,80% 34%,82% 48%,84% 56%,86% 46%,88% 52%,90% 40%,92% 56%,94% 48%,96% 58%,98% 50%,100% 56%,100% 100%)}
 .puncte{position:absolute;inset:0;z-index:-1;pointer-events:none;
   background-image:radial-gradient(circle,rgba(255,255,255,.14) 1.2px,transparent 1.6px);background-size:28px 28px;
@@ -145,9 +145,6 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .lede{margin-top:24px;color:var(--text-2);font-size:clamp(1.0625rem,1.4vw,1.1875rem);max-width:34em;text-wrap:pretty}
 .lede strong{color:var(--text)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.bife{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:28px;color:var(--text-2);font-size:.9375rem}
-.bife li{display:flex;align-items:center;gap:8px}
-.bife svg{width:16px;height:16px;fill:none;stroke:var(--bine);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .intra{animation:intra .9s var(--ease) both}
 .intra.d1{animation-delay:.08s}.intra.d2{animation-delay:.16s}.intra.d3{animation-delay:.24s}.intra.d4{animation-delay:.36s}
 @keyframes intra{from{opacity:0;transform:translateY(16px)}}
@@ -188,7 +185,7 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .decizii span{flex:1;text-align:center;padding:10px;border-radius:999px;font-weight:600;font-size:.9375rem;border:1px solid var(--linie-2)}
 .decizii .da{background:var(--roz);color:var(--pe-roz);border-color:transparent;transition:transform .2s var(--ease),box-shadow .3s}
 .decizii .da.apasat{transform:scale(.95);box-shadow:0 0 0 6px rgba(255,79,163,.2)}
-.toast{position:absolute;left:50%;bottom:-18px;translate:-50% 0;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:999px;
+.toast{position:relative;width:fit-content;max-width:100%;margin:12px auto 0;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:999px;
   background:rgba(30,28,36,.72);-webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur);border:1px solid var(--sticla-margine);box-shadow:0 20px 40px -16px rgba(0,0,0,.9);white-space:nowrap;font-size:.875rem;
   opacity:0;transform:translateY(8px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
 .toast.on{opacity:1;transform:none}
@@ -209,7 +206,7 @@ h1{font-size:clamp(2.6rem,5.4vw,4.6rem);line-height:1.04;letter-spacing:-.04em;f
 .nota{font-size:.8125rem;color:var(--text-3);margin-top:12px}
 
 /* Banda de sub erou */
-.banda{border-block:1px solid var(--sticla-margine);overflow:hidden;padding:16px 0;background:rgba(255,255,255,.035);-webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur)}
+.banda{overflow:hidden;padding:8px 0 16px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .banda-sir{display:flex;gap:12px;width:max-content;animation:banda 40s linear infinite}
 .cip{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text-2);font-size:.9375rem;white-space:nowrap}
 .cip::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--roz);margin-right:10px;vertical-align:middle}
@@ -236,8 +233,6 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .cifra.inversat{background:linear-gradient(160deg,rgba(255,125,189,.96),rgba(255,79,163,.9));border-color:rgba(255,255,255,.35);color:var(--pe-roz)}
 .cifra.inversat p{color:rgba(22,4,16,.78)}
 .cifra.inversat .mare{color:var(--pe-roz);font-size:clamp(1.8rem,3vw,2.5rem);line-height:1.08;letter-spacing:-.035em}
-.sursa{font-size:.8125rem;color:var(--text-3);margin-top:auto}
-.cifra.inversat .sursa{color:rgba(22,4,16,.82)}
 
 .pasi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .pas{padding:clamp(24px,3vw,32px);display:flex;flex-direction:column;gap:12px}
@@ -245,7 +240,6 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .pas .ic svg{width:24px;height:24px;fill:none;stroke:var(--roz);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pas h3{font-size:clamp(1.3rem,2vw,1.6rem);letter-spacing:-.03em;line-height:1.15;font-weight:600}
 .pas p{color:var(--text-2)}
-.pas .sageata{display:none;display:grid;place-items:center;border:1px solid var(--linie-2)}
 
 /* Bloc: text + captură din produs */
 .bloc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:stretch}
@@ -268,7 +262,6 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .captura .cadru img{position:absolute;inset:0;opacity:0;transition:opacity .4s var(--ease);border:0;background:none}
 .captura .cadru.lat{aspect-ratio:1800/887;min-height:0;flex:none;margin-block:auto}
 .captura .cadru img.on{opacity:1}
-.captura .leg{font-size:.8125rem;color:var(--text-3);padding:0 8px 4px}
 
 /* Telefonul de vot */
 .telefon-loc{display:grid;place-items:center;padding:clamp(24px,4vw,48px);background:
@@ -284,16 +277,61 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .telefon .jos{margin-top:auto;font-size:.8125rem;color:var(--text-3);text-align:center}
 .cronometru{font-variant-numeric:tabular-nums;color:var(--roz);font-weight:600}
 
-/* Ecranele: toate paginile construite */
-.ecrane{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.ecr{padding:24px;display:flex;flex-direction:column;gap:8px;text-decoration:none;min-height:180px;transition:transform .3s var(--ease),border-color .3s var(--ease)}
-.ecr .cine{font-size:.8125rem;color:var(--text-3);font-weight:500}
-.ecr h3{font-size:1.1875rem;letter-spacing:-.02em;font-weight:600;line-height:1.25}
-.ecr p{color:var(--text-2);font-size:.9375rem}
-.ecr .du{margin-top:auto;display:flex;align-items:center;gap:6px;color:var(--roz);font-weight:500;font-size:.9375rem}
-.ecr .du svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--ease)}
-@media (hover:hover) and (pointer:fine){.ecr:hover{transform:translateY(-4px);border-color:rgba(255,79,163,.35)}.ecr:hover .du svg{transform:translateX(3px)}}
-.ecr.mare,.ecr.lat2{grid-column:span 2;background:linear-gradient(160deg,rgba(255,79,163,.16),transparent 60%),var(--sticla)}
+/* Ecranele: carusel ca la Kairos (frizerii), cel din mijloc mare, vecinii mici și gri; se plimbă singur */
+.carusel{--w:clamp(300px,54vw,780px);outline:none;overflow-x:clip}
+.ec-scena{position:relative;height:calc(var(--w) * .625);touch-action:pan-y}
+.ec-card{position:absolute;top:0;left:50%;width:var(--w);height:100%;margin-left:calc(var(--w) / -2);border-radius:var(--r);overflow:hidden;
+  border:1px solid var(--sticla-margine);background:var(--card);box-shadow:var(--sticla-umbra);cursor:pointer;
+  transition:transform .9s cubic-bezier(.22,1,.36,1),opacity .6s ease-out,filter .6s ease-out}
+.ec-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;transition:transform 1.4s cubic-bezier(.22,1,.36,1)}
+.ec-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(9,9,11,.97),rgba(9,9,11,.82) 34%,rgba(9,9,11,.3) 58%,rgba(9,9,11,0) 78%)}
+.ec-card[data-pos="0"]{transform:none;z-index:2;cursor:default}
+.ec-card[data-pos="-1"]{transform:translateX(calc(var(--w) * -.86)) scale(.72);opacity:.55;filter:grayscale(1) brightness(.75);z-index:1}
+.ec-card[data-pos="1"]{transform:translateX(calc(var(--w) * .86)) scale(.72);opacity:.55;filter:grayscale(1) brightness(.75);z-index:1}
+.ec-card:not([data-pos="0"]):not([data-pos="-1"]):not([data-pos="1"]){opacity:0;transform:scale(.6);pointer-events:none}
+@media (hover:hover) and (pointer:fine){
+  .ec-card[data-pos="-1"]:hover,.ec-card[data-pos="1"]:hover{opacity:.8;filter:grayscale(.4) brightness(.9)}
+  .ec-card[data-pos="0"]:hover img{transform:scale(1.03)}
+}
+.ec-txt{position:absolute;left:28px;right:28px;bottom:24px;z-index:1;display:grid;gap:6px;justify-items:start;
+  opacity:0;transform:translateY(14px);transition:opacity .4s ease-out,transform .6s cubic-bezier(.22,1,.36,1)}
+.ec-card[data-pos="0"] .ec-txt{opacity:1;transform:none;transition-delay:.35s}
+.ec-card:not([data-pos="0"]) .ec-txt{pointer-events:none}
+.ec-cine{font-size:.875rem;color:var(--roz-2);font-weight:500}
+.ec-txt h3{font-size:clamp(1.6rem,3vw,2.6rem);line-height:1;letter-spacing:-.04em;font-weight:600}
+.ec-d{color:var(--text-2);font-size:.9375rem}
+.ec-deschide{margin-top:10px}
+.ec-ctrl{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:28px}
+.ec-sag{width:52px;height:52px;display:grid;place-items:center;border-radius:999px;cursor:pointer;color:var(--text);
+  background:var(--sticla);border:1px solid var(--sticla-margine);box-shadow:var(--sticla-umbra);-webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur);
+  transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.ec-sag svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover) and (pointer:fine){.ec-sag:hover{transform:scale(1.08)}}
+.ec-sag:active{transform:scale(.94)}
+.ec-puncte{display:flex;gap:10px}
+.ec-punct{position:relative;width:8px;height:8px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.22);cursor:pointer;
+  transition:width .5s cubic-bezier(.22,1,.36,1),background-color .3s ease-out}
+.ec-punct::before{content:"";position:absolute;inset:-18px -5px}
+.ec-punct[aria-current=true]{width:28px;background:var(--roz)}
+
+/* Fereastra în care se deschide ecranul, fără să ieși din site */
+.fereastra{width:min(1360px,96vw);height:min(92dvh,920px);max-width:none;max-height:none;padding:0;border-radius:var(--r);overflow:hidden;color:var(--text);
+  border:1px solid var(--sticla-margine);background:rgba(14,13,17,.86);-webkit-backdrop-filter:var(--sticla-blur);backdrop-filter:var(--sticla-blur);box-shadow:0 40px 120px -20px rgba(0,0,0,.9)}
+.fereastra[open]{display:flex;flex-direction:column;animation:fer-in .35s var(--ease)}
+.fereastra::backdrop{background:rgba(5,5,7,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@keyframes fer-in{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.fer-bara{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--sticla-margine)}
+.fer-t{font-weight:600}
+.fereastra iframe{flex:1;width:100%;border:0;background:var(--pinza)}
+@media (max-width:760px){
+  .carusel{--w:84vw}
+  .ec-scena{height:min(118vw,520px)}
+  .ec-card[data-pos="-1"]{transform:translateX(-80vw) scale(.8)}
+  .ec-card[data-pos="1"]{transform:translateX(80vw) scale(.8)}
+  .ec-txt{left:18px;right:18px;bottom:18px}
+  .ec-deschide{width:100%}
+  .fereastra{width:100vw;height:100dvh;border-radius:0}
+}
 
 /* Intimitate */
 .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -302,32 +340,6 @@ h2{font-size:clamp(2rem,3.8vw,3.25rem);line-height:1.08;letter-spacing:-.035em;f
 .sig p{color:var(--text-2);font-size:.9375rem}
 .sig .ic{width:40px;height:40px;border-radius:14px;background:var(--bine-bg);display:grid;place-items:center}
 .sig .ic svg{width:20px;height:20px;fill:none;stroke:var(--bine);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-/* Preț */
-.preturi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
-.plan{padding:clamp(24px,3vw,32px);display:flex;flex-direction:column;gap:16px}
-.plan .nume{font-weight:600;color:var(--text-2)}
-.plan .suma{font-size:clamp(2.4rem,4.4vw,3.5rem);letter-spacing:-.05em;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
-.plan .suma small{font-size:1rem;letter-spacing:0;font-weight:400;color:var(--text-2);margin-left:6px}
-.plan ul{display:grid;gap:10px;color:var(--text-2);font-size:.9375rem}
-.plan li{display:grid;grid-template-columns:20px 1fr;gap:10px}
-.plan li svg{width:18px;height:18px;margin-top:3px;fill:none;stroke:var(--roz);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.plan.ales{border-color:rgba(255,79,163,.5);background:linear-gradient(180deg,rgba(255,79,163,.16),transparent 55%),var(--sticla)}
-.plan.ales .suma{color:var(--roz)}
-.plan .eticheta{align-self:flex-start;background:var(--roz);color:var(--pe-roz);font-size:.8125rem;font-weight:600;padding:4px 12px;border-radius:999px}
-.calcul{margin-top:16px;padding:clamp(20px,3vw,28px);display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px}
-.calcul .ec{font-size:clamp(1.2rem,2vw,1.6rem);letter-spacing:-.03em;font-weight:600;font-variant-numeric:tabular-nums}
-.calcul .ec .acc{white-space:nowrap}
-.calcul p{color:var(--text-2);font-size:.9375rem;flex:1;min-width:260px}
-
-/* Întrebări */
-.faq{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:start}
-.faq details{padding:0}
-.faq summary{list-style:none;cursor:pointer;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:600;font-size:1.0625rem;min-height:64px}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"";width:12px;height:12px;flex:none;border-right:2px solid var(--text-2);border-bottom:2px solid var(--text-2);transform:rotate(45deg) translate(-3px,-3px);transition:transform .25s var(--ease)}
-.faq details[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
-.faq details p{padding:0 24px 24px;color:var(--text-2)}
 
 /* Finalul */
 .final{margin-top:var(--sectiune);padding:clamp(40px,6vw,80px) clamp(24px,5vw,64px);text-align:center;display:grid;justify-items:center;gap:20px;
@@ -344,21 +356,18 @@ footer a:hover{color:var(--text)}
 @media (max-width:1060px){
   .hero .wrap,.bloc,.bloc.invers{grid-template-columns:1fr}
   .bloc.invers .bloc-text{order:0}
-  .ecrane{grid-template-columns:repeat(2,1fr)}
   .sig{grid-template-columns:repeat(2,1fr)}
-  .pas .sageata{display:none}
 }
 @media (max-width:760px){
   :root{--r:22px}
-  .cifre,.pasi,.preturi,.faq{grid-template-columns:1fr}
-  .ecrane,.sig{grid-template-columns:1fr}
-  .ecr.mare,.ecr.lat2{grid-column:auto}
+  .cifre,.pasi{grid-template-columns:1fr}
+  .sig{grid-template-columns:1fr}
   .mini-cifre{grid-template-columns:1fr 1fr}
   .mini-cifre .mc:nth-child(3){display:none}
   .mini-pastile button{padding:6px 10px}
   .zr{grid-template-columns:96px 1fr 40px}
   .captura .cadru{min-height:200px}
-  .toast{white-space:normal;width:calc(100% - 32px);bottom:-28px}
+  .toast{white-space:normal}
 }
 @media (max-width:340px){
   .marca .nume{display:none}
@@ -387,7 +396,6 @@ footer a:hover{color:var(--text)}
         <a href="#panou">Panoul</a>
         <a href="#vot">Vot DJ</a>
         <a href="#ecrane">Ecranele</a>
-        <a href="#pret">Preț</a>
       </nav>
       <details class="meniu">
         <summary aria-label="Secțiunile paginii"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
@@ -397,7 +405,6 @@ footer a:hover{color:var(--text)}
           <a href="#panou">Panoul</a>
           <a href="#vot">Vot DJ</a>
           <a href="#ecrane">Ecranele</a>
-          <a href="#pret">Preț</a>
         </nav>
       </details>
       <a class="btn btn-roz btn-mic" href="start.html">
@@ -424,11 +431,6 @@ footer a:hover{color:var(--text)}
             <svg class="sag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           <a class="btn btn-alb" href="film.html">Vezi filmul de un minut</a>
         </div>
-        <ul class="bife intra d4">
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Fără fețe, doar numere</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Votul fără cont</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Merge și pe date mobile</li>
-        </ul>
       </div>
 
       <div class="intra d2">
@@ -512,7 +514,6 @@ footer a:hover{color:var(--text)}
       <div class="card cifra inversat">
         <p class="mare">Aplicația festivalului e un ghid. Nu știe nimic despre ce simte sala.</p>
         <p>QUP e partea care lipsește: ce face publicul acum și ce poți face tu în următoarele 10 minute.</p>
-        <p class="sursa">Cifre publice despre ediția 2025.</p>
       </div>
     </div>
   </section>
@@ -562,7 +563,6 @@ footer a:hover{color:var(--text)}
         </div>
         <figure class="card captura">
           <div class="cadru lat"><img class="on" src="film/echipa-camere.webp" alt="Harta densității din fața scenei: cinci zone pe 75 de minute, Ringul ajunge aproape de plafonul de siguranță" loading="lazy" width="1800" height="887"></div>
-          <figcaption class="leg">Ce au văzut camerele în fața scenei, pe zone. Date simulate.</figcaption>
         </figure>
       </div>
     </div>
@@ -588,14 +588,13 @@ footer a:hover{color:var(--text)}
             <img src="film/panou-vreme.webp" alt="Vremea la Beach, Please! pe ore, cu alerta de căldură" loading="lazy">
             <img src="film/panou-bani.webp" alt="Încasările pe zone: baruri, mâncare, merch" loading="lazy">
           </div>
-          <figcaption class="leg">Capturi din panoul real. Cifrele de oameni sunt simulate; harta și vremea sunt reale.</figcaption>
         </figure>
         <div class="card bloc-text">
           <p class="idee">QUP propune. Un jurat aprobă de pe telefon.</p>
           <ul class="lista">
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Siguranță:</b> zona trece de capacitatea sigură, QUP propune oprirea accesului și culoarul lateral.</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Echilibru:</b> o scenă plină, alta goală, mută oamenii cu o ofertă, nu cu bodyguarzi.</span></li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Energia sălii:</b> cameră și microfon, o singură cifră. Marcată <span class="pastila real">REAL</span> în panou.</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Energia sălii:</b> cameră și microfon, o singură cifră.</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span><b>Istoricul deciziilor:</b> ce s-a propus, cine a aprobat, ce s-a întâmplat după.</span></li>
           </ul>
           <a class="btn btn-alb" href="panou.html">Deschide panoul
@@ -650,7 +649,6 @@ footer a:hover{color:var(--text)}
       <div class="bloc invers">
         <figure class="card captura">
           <div class="cadru"><img class="on" src="film/echipa-sus.webp" alt="Raportul echipei artistului: vârful de public, câți au rămas la final, energia și fanii noi" loading="lazy"></div>
-          <figcaption class="leg">Raportul pentru echipa artistului. Date simulate, aceleași ca în panoul lui Shelly.</figcaption>
         </figure>
         <div class="card bloc-text">
           <p class="idee">Nu „a fost lume multă”, ci cifre.</p>
@@ -667,28 +665,85 @@ footer a:hover{color:var(--text)}
     </div>
   </section>
 
-  <section class="sec" id="ecrane" aria-labelledby="ecrane-t">
-    <div class="wrap">
-      <div class="sec-cap">
-        <h2 id="ecrane-t">Tot ce am construit în două zile</h2>
-        <p>Fiecare ecran e viu și se deschide acum. Pe laptopul de demo, în Edge sau Chrome.</p>
+  <section class="sec" id="ecrane" aria-label="Ecranele QUP">
+    <div class="carusel" aria-roledescription="carusel" aria-label="Ecranele QUP">
+      <div class="ec-scena">
+        <article class="ec-card" data-href="slides.html" data-titlu="Slide-urile">
+          <img src="prezentare-ecrane/slides.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Pitch · 4 minute</p><h3>Slide-urile</h3><p class="ec-d">Problema, camerele, panoul, votul, pilotul.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="film.html" data-titlu="QUP într-un minut">
+          <img src="prezentare-ecrane/film.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Film · cu voce</p><h3>QUP într-un minut</h3><p class="ec-d">Rulează singur, în română sau engleză.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="index.html" data-titlu="Camere: simulare">
+          <img src="prezentare-ecrane/index.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Organizator</p><h3>Camere: simulare</h3><p class="ec-d">Harta, alertele, „Sari la 23:07”, „+ Bar nou”.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="video.html" data-titlu="Camere: video real">
+          <img src="prezentare-ecrane/video.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Organizator</p><h3>Camere: video real</h3><p class="ec-d">Mai multe camere deodată, doar puncte și numere.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="panou.html" data-titlu="Panoul lui Shelly">
+          <img src="prezentare-ecrane/panou.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Organizator</p><h3>Panoul lui Shelly</h3><p class="ec-d">Cozi, zone, energie, harta, vremea, propunerile.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="aprobare.html" data-titlu="Aprobare">
+          <img src="prezentare-ecrane/aprobare.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Juriu · telefon</p><h3>Aprobare</h3><p class="ec-d">Aprob sau refuz propunerile agentului.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="encore.html" data-titlu="Votul">
+          <img src="prezentare-ecrane/encore.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Public · telefon</p><h3>Votul</h3><p class="ec-d">Codul QR, piesele, lucky winner.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="scena.html" data-titlu="Ecranul scenei">
+          <img src="prezentare-ecrane/scena.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Proiector</p><h3>Ecranul scenei</h3><p class="ec-d">Clasamentul live și dezvăluirea.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="artist.html" data-titlu="Panoul DJ-ului">
+          <img src="prezentare-ecrane/artist.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">DJ</p><h3>Panoul DJ-ului</h3><p class="ec-d">Pune piesele, deschide votul, vede clasamentul.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="echipa.html" data-titlu="Raportul de după">
+          <img src="prezentare-ecrane/echipa.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Echipa artistului</p><h3>Raportul de după</h3><p class="ec-d">Public, piese, fani noi, export CSV.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="zona.html" data-titlu="Cozi acum">
+          <img src="prezentare-ecrane/zona.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Ecran de zonă</p><h3>Cozi acum</h3><p class="ec-d">Unde e coada cea mai scurtă.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
+        <article class="ec-card" data-href="energometru.html" data-titlu="Energometrul">
+          <img src="prezentare-ecrane/energometru.webp" alt="" width="1024" height="640" loading="lazy" decoding="async">
+          <div class="ec-txt"><p class="ec-cine">Sala</p><h3>Energometrul</h3><p class="ec-d">Cameră și microfon, o singură cifră.</p>
+            <button type="button" class="btn btn-roz ec-deschide">Deschide</button></div>
+        </article>
       </div>
-      <div class="ecrane">
-        <a class="card ecr mare lumina" href="slides.html"><span class="cine">Pitch · 4 minute</span><h3>Slide-urile</h3><p>Problema, camerele, panoul, votul, intimitatea, prețul, pilotul. F pentru tot ecranul, T pentru cronometru.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr mare lumina" href="film.html"><span class="cine">Film · cu voce</span><h3>QUP într-un minut</h3><p>Rulează singur, în română sau engleză. Spațiu pentru pauză, M fără sunet.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="index.html"><span class="cine">Organizator</span><h3>Camere: simulare</h3><p>Harta, alertele, „Sari la 23:07”, „+ Bar nou”.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="video.html"><span class="cine">Organizator</span><h3>Camere: video real</h3><p>Mai multe camere deodată, doar puncte și numere.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="panou.html"><span class="cine">Organizator</span><h3>Panoul lui Shelly</h3><p>Cozi, zone, energie, harta, vremea, propunerile.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="aprobare.html"><span class="cine">Juriu · telefon</span><h3>Aprobare</h3><p>Aprob sau refuz propunerile agentului.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="encore.html"><span class="cine">Public · telefon</span><h3>Votul</h3><p>Codul QR, piesele, lucky winner.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="scena.html"><span class="cine">Proiector</span><h3>Ecranul scenei</h3><p>Clasamentul live și dezvăluirea.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="artist.html"><span class="cine">DJ</span><h3>Panoul DJ-ului</h3><p>Pune piesele, deschide votul, vede clasamentul.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lumina" href="echipa.html"><span class="cine">Echipa artistului</span><h3>Raportul de după</h3><p>Public, piese, fani noi, export CSV.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lat2 lumina" href="zona.html"><span class="cine">Ecran de zonă</span><h3>Cozi acum</h3><p>Unde e coada cea mai scurtă.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="card ecr lat2 lumina" href="energometru.html"><span class="cine">Sala</span><h3>Energometrul</h3><p>Cameră și microfon, o singură cifră.</p><span class="du">Deschide <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      <div class="ec-ctrl">
+        <button type="button" class="ec-sag" data-pas="-1" aria-label="Ecranul anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="ec-puncte"><button type="button" class="ec-punct" aria-label="Arată Slide-urile"></button><button type="button" class="ec-punct" aria-label="Arată QUP într-un minut"></button><button type="button" class="ec-punct" aria-label="Arată Camere: simulare"></button><button type="button" class="ec-punct" aria-label="Arată Camere: video real"></button><button type="button" class="ec-punct" aria-label="Arată Panoul lui Shelly"></button><button type="button" class="ec-punct" aria-label="Arată Aprobare"></button><button type="button" class="ec-punct" aria-label="Arată Votul"></button><button type="button" class="ec-punct" aria-label="Arată Ecranul scenei"></button><button type="button" class="ec-punct" aria-label="Arată Panoul DJ-ului"></button><button type="button" class="ec-punct" aria-label="Arată Raportul de după"></button><button type="button" class="ec-punct" aria-label="Arată Cozi acum"></button><button type="button" class="ec-punct" aria-label="Arată Energometrul"></button></div>
+        <button type="button" class="ec-sag" data-pas="1" aria-label="Ecranul următor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
     </div>
   </section>
+
+  <dialog class="fereastra" aria-labelledby="fer-t">
+    <div class="fer-bara">
+      <p id="fer-t" class="fer-t">Ecran</p>
+      <button type="button" class="btn btn-alb btn-mic fer-inchide">Închide</button>
+    </div>
+    <iframe title="Ecranul QUP deschis" allow="camera; microphone; autoplay; fullscreen; clipboard-write"></iframe>
+  </dialog>
 
   <section class="sec" id="intimitate" aria-labelledby="sig-t">
     <div class="wrap">
@@ -700,62 +755,6 @@ footer a:hover{color:var(--text)}
         <div class="card lumina"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span><p class="mare">Votul nu cere cont</p><p>Nici email, nici telefon, nici aplicație instalată.</p></div>
         <div class="card lumina"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></span><p class="mare">Fanii noi doar de la 16 ani</p><p>Intră în raport doar cu bifă, ca să fie anunțați de concertul următor.</p></div>
         <div class="card lumina"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><p class="mare">Omul decide mereu</p><p>Agentul doar propune. Nicio ofertă nu pornește fără „Aprob”.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="pret" aria-labelledby="pret-t">
-    <div class="wrap">
-      <div class="sec-cap">
-        <h2 id="pret-t">Cine plătește</h2>
-        <p>Estimări pentru pilot. Concertul cumpără votul, festivalul cumpără tot, sponsorul plătește ofertele.</p>
-      </div>
-      <div class="preturi">
-        <div class="card plan">
-          <p class="nume">Concert</p>
-          <p class="suma">~500 €<small>pe seară</small></p>
-          <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Votul pentru setul DJ-ului</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Clasamentul pe ecranul mare</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Raportul pentru artist și sponsor</li>
-          </ul>
-        </div>
-        <div class="card plan ales">
-          <span class="eticheta">Pentru festivaluri</span>
-          <p class="nume">Festival</p>
-          <p class="suma">~20.000 €<small>pe ediție</small></p>
-          <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Tot ce are Concertul</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Panoul organizatorului și aprobarea de pe telefon</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Camerele fără fețe, pe zone</li>
-          </ul>
-        </div>
-        <div class="card plan">
-          <p class="nume">Ecrane de zonă</p>
-          <p class="suma">Sponsor</p>
-          <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Sponsorul plătește oferta care mută oamenii spre zona liberă</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Organizatorul câștigă de două ori: mai puțină aglomerație, mai mulți bani</li>
-          </ul>
-        </div>
-      </div>
-      <div class="card calcul">
-        <p class="ec">350 de concerte NIBIRU × ~500 € <span class="acc">≈ 175.000 €</span></p>
-        <p>Plus Beach, Please! ≈ 20.000 € pe ediție. Pentru comparație: Slido cere ~499 $ pentru 5.000 de oameni. Noi lucrăm cu 150.000.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="intrebari" aria-labelledby="faq-t">
-    <div class="wrap">
-      <div class="sec-cap"><h2 id="faq-t">Ce ne întreabă juriul</h2></div>
-      <div class="faq">
-        <details class="card"><summary>E AI?</summary><p>Nu la demo. Agentul QUP lucrează cu reguli scrise de noi: pragurile de siguranță, zonele pline lângă cele goale, cozile. De asta poate spune mereu de ce propune ceva.</p></details>
-        <details class="card"><summary>Ce e real și ce e simulat?</summary><p>Votul de pe telefoane, aprobarea juriului, energometrul, harta și vremea sunt reale. Oamenii din festival sunt simulați (aceeași simulare, seed 42), iar în panou fiecare cifră e marcată SIMULAT sau REAL.</p></details>
-        <details class="card"><summary>Ce se întâmplă dacă pică internetul?</summary><p>Wi-Fi-ul sălii izolează aparatele, așa că votăm pe date mobile. Dacă pică și ele, pică un ecran, nu concertul: există plan B cu piese alese de mână, testat.</p></details>
-        <details class="card"><summary>Camerele recunosc oameni?</summary><p>Nu. Imaginea e estompată, rezultatul sunt puncte și numere pe zone. Nimic nu se salvează și nimeni nu e identificat.</p></details>
-        <details class="card"><summary>Pe ce rulează?</summary><p>Pagini web simple, găzduite pe Vercel, cu Supabase pentru vot și aprobări. Merge pe orice telefon, fără aplicație instalată.</p></details>
-        <details class="card"><summary>Care e primul pilot?</summary><p>Sezonul NIBIRU 2027: votul pentru setul DJ-ului la concerte, apoi panoul complet la un festival.</p></details>
       </div>
     </div>
   </section>
@@ -875,6 +874,44 @@ footer a:hover{color:var(--text)}
     const oc = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { numara(e.target); oc.unobserve(e.target); } }), { threshold: .6 });
     document.querySelectorAll("[data-count]").forEach(el => oc.observe(el));
   }
+
+
+  // Caruselul ecranelor: săgeți, puncte, clic pe vecin, ← →, swipe; se plimbă singur la 5 s
+  const car = document.querySelector(".carusel");
+  const cards = [...car.querySelectorAll(".ec-card")], dots = [...car.querySelectorAll(".ec-punct")];
+  const fer = document.querySelector(".fereastra"), cadru = fer.querySelector("iframe");
+  let at = 0, pauza = false, vazut = false;
+  const n = cards.length;
+  const pune = () => cards.forEach((c, j) => {
+    let d = (j - at + n) % n; if (d > n / 2) d -= n;
+    c.dataset.pos = d; c.setAttribute("aria-hidden", d !== 0);
+    c.querySelector(".ec-deschide").tabIndex = d === 0 ? 0 : -1;
+    dots[j].setAttribute("aria-current", j === at);
+  });
+  const go = d => { at = (at + d + n) % n; pune(); };
+  pune();
+  car.querySelectorAll(".ec-sag").forEach(b => b.addEventListener("click", () => go(+b.dataset.pas)));
+  dots.forEach((b, j) => b.addEventListener("click", () => { at = j; pune(); }));
+  car.addEventListener("keydown", e => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); });
+  let x0 = null;
+  car.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") x0 = e.clientX; });
+  car.addEventListener("pointerup", e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); });
+  const deschide = c => {
+    fer.querySelector(".fer-t").textContent = c.dataset.titlu;
+    cadru.src = c.dataset.href; fer.showModal();
+  };
+  cards.forEach(c => c.addEventListener("click", e => {
+    const d = +c.dataset.pos;
+    if (d !== 0) { go(d); return; }
+    deschide(c);
+  }));
+  fer.querySelector(".fer-inchide").addEventListener("click", () => fer.close());
+  fer.addEventListener("click", e => { if (e.target === fer) fer.close(); });
+  fer.addEventListener("close", () => { cadru.src = "about:blank"; });
+  ["pointerenter", "focusin"].forEach(t => car.addEventListener(t, () => pauza = true));
+  ["pointerleave", "focusout"].forEach(t => car.addEventListener(t, () => pauza = false));
+  new IntersectionObserver(es => vazut = es[0].isIntersecting).observe(car);
+  if (misca) setInterval(() => { if (vazut && !pauza && !fer.open && !document.hidden) go(1); }, 5000);
 
   if (!misca) return; // fără bucle: totul rămâne la starea finală
 
