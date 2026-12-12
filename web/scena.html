@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Votul pentru DJ · ecranul de scenă · QUP</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
     /* Finisajul ecranului de proiector: lizibil din fundul sălii, pe 4:3 și pe 16:9.
        Mărimile folosesc min(vw, vh), ca să încapă pe ambele formate. Doar aspect; logica e mai jos. */
-    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+0218-021B, U+1E00-1E9F; }
-    @font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
-    :root { --st-text: "Archivo", system-ui, sans-serif; --st-soft: #c8c8c0; --st-ease: cubic-bezier(.16, 1, .3, 1); }
-    body[data-kiosk] { font-family: var(--st-text); min-height: 100vh; background: radial-gradient(110% 80% at 0% 100%, rgba(0, 255, 0, .07), transparent 60%), var(--e-bg); }
+    /* Tema Noapte (negru + roz, Archivo) din css/tema-noapte.css. Textul secundar e mai deschis decât în panouri
+       (#d4d4dc, 13:1), fiindcă proiectorul spală contrastul. */
+    :root { --st-text: "Archivo", system-ui, sans-serif; --st-soft: #d4d4dc; --st-ease: cubic-bezier(.16, 1, .3, 1); }
+    body[data-kiosk] { font-family: var(--st-text); min-height: 100vh; background: radial-gradient(110% 80% at 0% 100%, rgba(255, 79, 163, .09), transparent 60%), var(--e-bg); }
     ::selection { background: var(--e-acc); color: var(--e-acc-ink); }
     .st { gap: 5vw; padding: 7vh 6vw 13vh; }
     #main { min-width: 0; }
@@ -23,8 +23,8 @@
     .st-kicker::before { content: ""; flex: none; width: .55em; height: .55em; border-radius: 50%; background: var(--e-acc); }
 
     /* Titlul: mare pe ambele formate; rândurile mai aerisite, ca virgula din Ș/Ț să nu atingă rândul următor. */
-    .st-title { font-size: clamp(56px, min(10.5vw, 17vh), 230px); line-height: 1; letter-spacing: 0; text-wrap: balance; }
-    .st-count { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1; font-size: clamp(30px, min(3.8vw, 6.4vh), 80px); color: var(--st-soft); }
+    .st-title { font-size: clamp(52px, min(8.4vw, 15vh), 200px); line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; }
+    .st-count { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; font-size: clamp(28px, min(3.4vw, 6vh), 72px); color: var(--st-soft); }
     .st-count b { color: var(--e-acc); }
     .st-clock { font-size: clamp(110px, min(16vw, 30vh), 360px); letter-spacing: -.01em; }
     .st-clock::after { content: "s"; font-size: .3em; margin-left: .06em; color: var(--e-dim); letter-spacing: 0; }
@@ -48,7 +48,7 @@
     .rv-row.win { padding-block: .22em; }
     .rv-row.win span:nth-child(2) { font-size: min(1.4em, 5.4vw, 9.5vh); line-height: .95; }
     .rv-row.win .pct { font-size: 1em; }
-    .rv-row.win::before { background: rgba(0, 255, 0, .16); }
+    .rv-row.win::before { background: color-mix(in srgb, var(--e-acc) 18%, transparent); }
     .rv-row.win .pos { color: var(--e-acc); }
     .rv-row.win::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: .1em; background: var(--e-acc); opacity: 0; }
 
@@ -106,7 +106,7 @@
     }
   </style>
 </head>
-<body data-kiosk>
+<body class="noapte" data-kiosk>
   <main class="st">
     <section id="main" aria-live="polite"></section>
     <aside id="side">
@@ -201,7 +201,7 @@
         key = 'idle|' + (s?.artist || '');
         status = s ? `Lista e gata: ${s.options.length} piese. Votul se deschide în curând.` : 'Așteptăm lista DJ-ului.';
       } else if (ph === 'vot') {
-        html = `<p class="st-kicker"><span>${esc(s.artist || 'DJ')} · votul e deschis</span></p><h1 class="cond st-title" style="font-size:clamp(44px, min(6vw, 9.5vh), 150px)">Ce vreți<br>să <span class="acc">auziți?</span></h1>
+        html = `<p class="st-kicker"><span>${esc(s.artist || 'DJ')} · votul e deschis</span></p><h1 class="cond st-title" style="font-size:clamp(40px, min(5vw, 8.5vh), 130px)">Ce vreți<br>să <span class="acc">auziți?</span></h1>
           <p class="st-count num" data-live>${res.total ? people(res.total) : 'Fiți primii care votează'}</p>
           <div class="live-rank" id="lr"></div>
           <p class="lv-more" data-live>${(() => { const on = Math.min(MAX_LIVE, Object.values(res.counts).filter((n) => n > 0).length), rest = s.options.length - on; return res.total && rest > 0 ? `+ încă ${rest} ${rest === 1 ? 'piesă' : 'piese'} pe telefon · votul ține până începe setul` : `${s.options.length} piese din care DJ-ul poate cânta`; })()}</p>`;

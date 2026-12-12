@@ -3,21 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#09090b">
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="format-detection" content="telephone=no">
   <title>Votează piesele DJ-ului · QUP</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
   <style>
-    /* Până vine Barlow (date mobile lente), titlurile folosesc Arial strâns la aceeași lățime:
-       rândurile se rup la fel și nimic nu sare când apare fontul adevărat. */
-    @font-face { font-family: "Barlow Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"), local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Helvetica Neue Bold"), local("Helvetica"); font-weight: 100 900; size-adjust: 71%; }
-    :root { --e-cond: "Barlow Condensed", "Barlow Fallback", "Arial Narrow", sans-serif; }
+    /* Tema Noapte (negru + roz, Archivo) vine din css/tema-noapte.css; aici doar ce ține de telefon.
+       Fontul e local și preîncărcat: pe date mobile apare odată cu pagina, fără să sară textul. */
     /* Finisaj pentru telefon: doar aspect, peste css/encore.css. */
     html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
     /* Ca o aplicație: fără flash la atingere, fără meniul „copiază” la apăsare lungă pe butoane. */
@@ -34,17 +32,18 @@
     /* Ritmul ecranului: eticheta, titlul, lista. */
     #view { display: grid; gap: 14px; align-content: start; }
     .kick { font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--e-dim); overflow-wrap: anywhere; }
-    .ph-title { font-size: clamp(36px, 11vw, 56px); line-height: .98; text-wrap: balance; }
+    .ph-title { font-size: clamp(32px, 9.6vw, 48px); line-height: 1.02; text-wrap: balance; }
     .ph-sub { max-width: 36ch; text-wrap: pretty; }
     .ph-sub b { font-weight: 700; }
 
-    /* Lista DJ-ului: 10–20 piese, fiecare un buton ușor de nimerit; cea aleasă rămâne aprinsă. */
+    /* Lista DJ-ului: 10–20 piese. Butoanele comune (.n-btn-2 .n-btn-mare: culori, pastilă, „ales” = roz plin),
+       aici doar așezarea de listă: textul la stânga, nume lungi pe două rânduri. */
     .opts { gap: 10px; }
-    .opt { position: relative; min-height: 60px; padding: 12px 16px; border-radius: 14px; font-size: clamp(20px, 6.2vw, 24px); line-height: 1.1; }
-    .opt:disabled { opacity: .35; cursor: default; }
-    .opt[aria-pressed="true"] { opacity: 1; background: rgba(0, 255, 0, .08); border-color: var(--e-acc); color: var(--e-acc); }
-    .opt small { position: absolute; top: -11px; right: 14px; white-space: nowrap; line-height: 20px; padding: 0 10px; border-radius: 999px; }
-    .opt[aria-pressed="true"] small { background: var(--e-acc); color: var(--e-acc-ink); font-weight: 700; }
+    body.noapte .opt { width: 100%; justify-content: flex-start; text-align: left; min-height: 60px; padding: 14px 24px; border-width: 1px;
+      font: 700 clamp(18px, 5.2vw, 20px)/1.25 var(--n-font); text-transform: none; letter-spacing: -.01em; }
+    body.noapte .opt:disabled:not([aria-pressed="true"]) { opacity: .35; }
+    body.noapte .opt[aria-pressed="true"]:disabled { opacity: 1; }
+    body.noapte .retry { width: 100%; }
 
     /* Clasamentul (live după vot, final după start) */
     .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -66,7 +65,7 @@
     .ph-status:not(:empty) { color: var(--e-warn); line-height: 1.4; }
     /* Eroare care cere o acțiune: roșu, lângă lista unde se repară (nu jos, sub 20 de piese). */
     .ph-err { font-size: 16px; line-height: 1.4; color: var(--e-bad); padding: 10px 14px; border-radius: 12px; background: rgba(255, 59, 48, .08); box-shadow: inset 0 0 0 1px rgba(255, 59, 48, .35); }
-    .opt.retry { justify-content: center; text-align: center; border-color: var(--e-acc); color: var(--e-acc); }
+
     .ph-foot { padding-top: 14px; border-top: 1px solid var(--e-line); }
 
     /* Ecranul „scanează codul”: un semn clar, nu butoane care par stricate. */
@@ -81,10 +80,10 @@
       #view.enter > * { animation: ph-fade 150ms ease-out both; }
     }
     /* Fără scris mic: nimic sub 14px. */
-    .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
+    .tag, .ph-top, .ph-foot { font-size: 14px; }
   </style>
 </head>
-<body data-public>
+<body class="noapte" data-public>
   <main class="ph">
     <div class="ph-top"><span class="cond acc" style="font-size:22px">QUP</span><span class="dim" id="net"></span></div>
     <section id="view" aria-live="polite"><p class="kick">Votul pentru DJ</p><h1 class="cond ph-title">Se încarcă…</h1><p class="ph-sub">Aducem lista DJ-ului.</p></section>
@@ -205,7 +204,7 @@
         html = `<p class="kick">Votul pentru DJ</p><h1 class="cond ph-title">Se încarcă…</h1><p class="ph-sub">Aducem lista DJ-ului.</p>`; scr = 'load';
       } else if (!loaded) {
         html = `<p class="kick">Fără legătură</p><h1 class="cond ph-title">Încă o clipă</h1><p class="ph-sub">Nu ajungem la serverul votului. Pagina reîncearcă singură; dacă durează, pornește datele mobile (Wi-Fi-ul sălii poate bloca votul).</p>
-          <button class="opt retry" id="retry"><span>Încearcă din nou</span></button>`; scr = 'off';
+          <button class="n-btn n-btn-mare retry" id="retry"><span>Încearcă din nou</span></button>`; scr = 'off';
       } else if (ph !== 'inchis' && !my && needScan()) {
         html = kick + scanHtml(); scr = 'scan';
       } else if (!state || ph === 'gol' || ph === 'pregatit') {
@@ -216,7 +215,7 @@
           ${my ? `<p class="ph-sub">${my.option ? `Ai ales <b class="acc">${esc(my.option)}</b>. ` : ''}${sent} Clasamentul se mișcă live până începe setul.</p>${rankBox()}`
             : `<p class="ph-sub">Alege o piesă din lista DJ-ului. Un vot pe telefon.</p>
           ${voteError ? `<p class="ph-err" role="alert">${esc(voteError)} Alege din nou.</p>` : ''}
-          <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="false"><span>${esc(o)}</span></button>`).join('')}</div>`}`;
+          <div class="opts">${state.options.map((o) => `<button class="opt n-btn-2 n-btn-mare" data-o="${esc(o)}" aria-pressed="false"><span>${esc(o)}</span></button>`).join('')}</div>`}`;
         scr = 'vot|' + !!my;
       } else if (ph === 'inchis') {
         const win = ranked(res.counts, state)[0]?.[0];

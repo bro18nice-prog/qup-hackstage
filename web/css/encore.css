@@ -1,4 +1,7 @@
-/* Stilul momentului encore: negru dominant, verde doar ca accent, titluri condensate. */
+/* Stilul ecranelor de vot. Culorile de aici sunt doar rezerva: paginile cu <body class="noapte"> (tema din
+   css/tema-noapte.css) le înlocuiesc cu negru + roz. Fontul e Archivo peste tot (local, web/fonts/). */
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
   --e-bg: #000;
   --e-ink: #f4f4f0;
@@ -9,15 +12,15 @@
   --e-acc-ink: #001a00;
   --e-warn: #ffd400;
   --e-bad: #ff3b30;
-  --e-cond: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
-  --e-text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --e-cond: "Archivo", system-ui, sans-serif;
+  --e-text: "Archivo", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--e-bg); color: var(--e-ink); font-family: var(--e-text); -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }
-.cond { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: .01em; line-height: .92; }
+.cond { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; line-height: 1; }
 .dim { color: var(--e-dim); }
 .acc { color: var(--e-acc); }
 button { font: inherit; color: var(--e-ink); background: var(--e-card); border: 1px solid var(--e-line); border-radius: 12px; padding: 12px 16px; cursor: pointer; touch-action: manipulation; }
@@ -91,7 +94,7 @@ select, input[type=number] { font: inherit; color: var(--e-ink); background: var
 /* Bara e un element separat care se lungește doar din transform (fără reflow); rândul alunecă la noul loc. */
 .rk { position: relative; isolation: isolate; }
 .rk > .bar { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(255, 255, 255, .1); transform-origin: left center; transform: scaleX(0); transition: transform 640ms cubic-bezier(.22, 1, .36, 1); will-change: transform; }
-.rk.first > .bar { background: rgba(0, 255, 0, .2); }
+.rk.first > .bar { background: color-mix(in srgb, var(--e-acc) 22%, transparent); }
 .rk-c { display: grid; align-items: baseline; min-width: 0; }
 .rk-in { animation: rk-in 320ms cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes rk-in { from { opacity: 0; } }
