@@ -1,0 +1,12 @@
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.DS_Store
+*.pt
+*.mp4
+*.mov
+web/data/live_counts.json
+web/data/*.tmp

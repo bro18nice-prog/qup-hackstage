@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ecranul mare · Crowd Pulse</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Deschide cu ?artist=a, ?artist=b sau ?artist=c -->
+  <div class="stage-screen">
+    <div class="kicker" id="kicker">Publicul cere</div>
+    <div class="winner" id="winner">–</div>
+    <div class="bars" id="bars"></div>
+    <div class="muted" id="total"></div>
+  </div>
+  <script type="module">
+    import { ARTISTS, SETTINGS } from './js/config.js';
+    import { createVotes, topSongs } from './js/votes.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const id = new URLSearchParams(location.search).get('artist') || 'a';
+    const artist = ARTISTS.find((a) => a.id === id) || ARTISTS[0];
+    const votes = await createVotes(SETTINGS);
+    async function render() {
+      const top = topSongs(await votes.tally(), artist, 5);
+      const total = top.reduce((s, t) => s + t.votes, 0);
+      const max = Math.max(1, ...top.map((t) => t.votes));
+      $('kicker').textContent = `${artist.name} · publicul cere`;
+      $('winner').textContent = total ? top[0].song : 'Votați piesele!';
+      $('bars').innerHTML = top.map((t) => `<div class="bar-row"><span>${esc(t.song)}</span><div class="track"><div class="fill" style="width:${t.votes / max * 100}%;background:linear-gradient(90deg,#a78bfa,#2ee6a6)"></div></div><span>${t.votes}</span></div>`).join('');
+      $('total').textContent = `${total} voturi`;
+    }
+    votes.onChange(render);
+    render();
+    setInterval(render, 4000);
+  </script>
+</body>
+</html>

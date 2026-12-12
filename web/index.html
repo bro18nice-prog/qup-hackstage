@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qup · Crowd Pulse</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Crowd Pulse</h1>
+        <p>Analiză live a mulțimii și a publicului · festival simulat</p>
+      </div>
+    </div>
+    <div class="now">
+      <span class="privacy">Fără fețe · fără identificare · doar numere</span>
+      <div>
+        <div class="time" id="clock">20:00</div>
+        <div class="muted" id="scenario">Program normal</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="Scenarii">
+      <button data-mode="normal" aria-pressed="true">Program normal</button>
+      <button data-mode="A" aria-pressed="false">Concert Artist A</button>
+      <button data-mode="B" aria-pressed="false">Concert Artist B</button>
+      <button data-mode="P" aria-pressed="false">Pauză</button>
+      <span class="sep"></span>
+      <label class="slider">Viteză <input id="speed" type="range" min="1" max="6" step="1" value="2"> <span id="speedVal">2x</span></label>
+      <label class="slider">Mulțime <input id="crowd" type="range" min="100" max="400" step="20" value="240"> <span id="crowdVal">12.000</span></label>
+      <label class="slider"><input id="cones" type="checkbox" checked> Câmpul camerelor</label>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Harta festivalului <span class="muted">Un punct = 50 de persoane anonime</span></h3>
+        <canvas id="map"></canvas>
+      </div>
+      <div style="display:grid;gap:18px;align-content:start">
+        <div class="kpis">
+          <div class="kpi"><div class="label">Pe teren</div><div class="value" id="kTotal">–</div><div class="sub">persoane estimate</div></div>
+          <div class="kpi"><div class="label">Cea mai aglomerată</div><div class="value" id="kBusy">–</div><div class="sub" id="kBusySub">–</div></div>
+          <div class="kpi"><div class="label">Cea mai goală</div><div class="value" id="kEmpty">–</div><div class="sub" id="kEmptySub">–</div></div>
+          <div class="kpi" id="kAlertsCard"><div class="label">Alerte (peste <span id="threshold">2,5</span>/m²)</div><div class="value" id="kAlerts">0</div><div class="sub" id="kAlertsSub">–</div></div>
+        </div>
+        <div class="card">
+          <h3>Ce vede fiecare cameră</h3>
+          <div id="cameras"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Concluzii <span class="row-actions"><span class="pill" id="insSource">–</span><span class="muted" id="insTime"></span><button id="runInsights" class="primary">Analizează acum</button></span></h3>
+      <div class="insights" id="insights"><p class="muted">Concluziile apar după primele minute de date.</p></div>
+      <p class="muted" id="insDropped" style="margin-top:8px"></p>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Densitate în ultimele 90 de minute <span class="muted">persoane/m²</span></h3>
+        <canvas id="timeline"></canvas>
+        <div class="legend"><span><i style="background:#a78bfa"></i>Scena principală</span><span><i style="background:#2ee6a6"></i>Scena 2</span><span><i style="background:#ffb547"></i>Bar central</span><span><i style="background:#ff8050"></i>Food court</span><span><i style="background:#ff5470"></i>Prag de siguranță</span></div>
+      </div>
+      <div class="card">
+        <h3>Votul publicului <span class="muted" id="votesMode">–</span></h3>
+        <div id="votes"></div>
+        <p class="muted"><a href="vote.html" target="_blank" style="color:var(--violet)">Pagina de vot</a> · <a href="screen.html" target="_blank" style="color:var(--violet)">Ecranul mare</a></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Atracția artiștilor</h3>
+      <table>
+        <thead><tr><th>Artist</th><th>Status</th><th>Vârf public</th><th>Retenție</th><th>Cea mai votată</th></tr></thead>
+        <tbody id="artists"></tbody>
+      </table>
+    </section>
+
+    <section class="card" id="liveBox" hidden>
+      <h3>Sursă video reală <span class="muted" id="liveInfo"></span></h3>
+      <div id="liveZones"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

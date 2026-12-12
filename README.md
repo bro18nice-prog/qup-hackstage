@@ -1,0 +1,109 @@
+# Crowd Pulse · echipa Qup (HACKSTAGE 2026)
+
+Analiză anonimă a mulțimii la festivaluri: camere care numără oamenii pe zone (fără fețe, fără identificare, fără imagini stocate), un dashboard live pentru organizatori, vot live pentru piese și concluzii scrise de un LLM local.
+
+Tema: **Live & Festivals**.
+
+## Pornire rapidă (2 minute)
+
+Nu e nevoie de `npm install`. Totul rulează direct în browser.
+
+```bash
+git clone https://github.com/bro18nice-prog/qup-hackstage
+cd qup-hackstage
+python3 -m http.server 5173 --directory web     # pe Windows: py -m http.server 5173 --directory web
+```
+
+Deschideți:
+- **Dashboard:** http://localhost:5173
+- **Vot (telefon):** http://localhost:5173/vote.html
+- **Ecranul mare:** http://localhost:5173/screen.html?artist=a
+
+Fără Supabase, votul merge local: deschideți pagina de vot și dashboard-ul în același browser, în taburi diferite.
+
+## Concluziile LLM (Ollama, gratuit, local)
+
+1. Instalați Ollama de pe ollama.com.
+2. `ollama pull llama3.1:8b` (sau alt model; atunci schimbați `ollamaModel` în `web/js/config.js`).
+3. Lăsați Ollama pornit. Dashboard-ul îl apelează la `http://localhost:11434` la fiecare 30 de secunde și la butonul „Analizează acum”.
+
+Dacă browserul blochează cererea (CORS), porniți Ollama cu `OLLAMA_ORIGINS=*`.
+Dacă Ollama nu răspunde, dashboard-ul trece automat pe concluzii din reguli, ca demo-ul să meargă oricum.
+
+**Cum evităm cifrele inventate:** Python/JS calculează toate cifrele, LLM-ul doar le interpretează. Fiecare concluzie e verificată automat: dacă are o cifră care nu există în date, e respinsă și dashboard-ul arată câte au fost respinse.
+
+## Votul de pe telefoane (Supabase, opțional)
+
+1. Creați un proiect gratuit pe supabase.com.
+2. SQL Editor → rulați `supabase/schema.sql`.
+3. Project Settings → API: copiați URL-ul și cheia `anon` în `web/js/config.js` (`supabaseUrl`, `supabaseAnonKey`).
+4. Publicați folderul `web/` (de exemplu pe Vercel sau Netlify) ca telefoanele să poată deschide `vote.html`.
+
+Baza de date limitează la 3 voturi per telefon și artist.
+
+## Detecția pe video real (Python)
+
+```bash
+cd python
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python detect.py --source video_multime.mp4             # sau --source 0 pentru cameră USB/webcam
+```
+
+- Zonele se desenează în `python/zones.json`, în coordonate relative (0–1) peste imagine.
+- Scriptul scrie numărătorile în `web/data/live_counts.json`, iar dashboard-ul le afișează în secțiunea „Sursă video reală”.
+- Fereastra de previzualizare arată doar câte un punct per persoană și zonele. Nimic nu se salvează.
+- Nu filmați participanți fără acordul lor (regula hackathonului). Folosiți un video public cu licență potrivită sau doar membrii echipei.
+
+## Structura
+
+```
+web/
+  index.html        dashboard
+  vote.html         pagina de vot (telefon)
+  screen.html       ecranul mare cu cea mai cerută piesă
+  css/style.css
+  js/config.js      zone, camere, artiști, setări  ← aici se configurează un festival nou
+  js/sim.js         simularea mulțimii + camerele virtuale
+  js/metrics.js     indicatorii (densitate, vârfuri, retenție, fluxuri, cozi)
+  js/insights.js    LLM local + verificarea cifrelor + reguli de rezervă
+  js/votes.js       vot (Supabase sau local)
+  js/render.js      harta și graficul
+  js/app.js         leagă totul
+python/
+  detect.py         detecție pe video real, numărare pe zone
+  zones.json
+supabase/schema.sql
+tests/smoke.mjs     node tests/smoke.mjs
+```
+
+## Formatul datelor (simulare → dashboard → LLM)
+
+Un instantaneu pe minut de festival:
+
+```json
+{
+  "minute": 1290, "clock": "21:30", "mode": "A", "modeName": "Concert Artist A", "totalPeople": 12000,
+  "zones": { "main": { "name": "Scena principală", "camera": "Cam 1", "people": 10250, "density": 2.85, "m2": 3600 } }
+}
+```
+
+Din istoricul instantaneelor, `metrics.facts()` produce faptele trimise LLM-ului: cea mai aglomerată/goală zonă, alerte peste prag (cu minute), flux în ultimele 10 minute, cozi estimate, setul curent (vârf, retenție), seturile încheiate, voturile.
+
+## Împărțirea pe echipă
+
+| Persoana 1 (Onofrei) | Persoana 2 |
+|---|---|
+| `sim.js`, `metrics.js`, `insights.js`, `python/` | `index.html`, `render.js`, `app.js`, `vote.html`, `screen.html`, `style.css`, Supabase |
+
+Toate uneltele, bibliotecile și părțile generate cu AI sunt declarate în `DECLARATII.md`.
+
+## Scenariul de demo (4 minute)
+
+1. Problema: festivalurile decid aglomerarea, programul și amplasarea barurilor după intuiție.
+2. Dashboard-ul pe program normal: harta, camerele, indicatorii.
+3. „Concert Artist A”: mulțimea se mută, Cam 1 trece peste prag, apare alerta.
+4. Votul de pe telefon: piesa cea mai cerută apare pe ecranul mare.
+5. „Pauză”: cozi la bar și food court, flux detectat, concluzii LLM cu acțiuni.
+6. 20–30 de secunde de detecție pe video real.
+7. Confidențialitate + următorul pas: pilot plătit pe o ediție, licență pe festival.

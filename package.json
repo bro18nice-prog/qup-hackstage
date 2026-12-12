@@ -1,0 +1,10 @@
+{
+  "name": "qup-hackstage",
+  "private": true,
+  "type": "module",
+  "description": "Crowd Pulse: analiză anonimă a mulțimii la festivaluri, vot live pentru piese și concluzii de la un LLM local.",
+  "scripts": {
+    "start": "python3 -m http.server 5173 --directory web",
+    "test": "node tests/smoke.mjs"
+  }
+}

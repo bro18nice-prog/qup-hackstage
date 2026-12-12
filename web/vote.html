@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Votează piesele · Crowd Pulse</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="phone">
+    <div class="brand"><div class="logo" aria-hidden="true"></div><div><h1>Ce vrei să auzi?</h1><p class="muted">Alege 3 piese pentru fiecare artist.</p></div></div>
+    <div class="artist-tabs" id="tabs"></div>
+    <div id="left" class="muted"></div>
+    <div id="songs" style="display:grid;gap:10px"></div>
+    <button class="primary" id="send">Trimite votul</button>
+    <div id="msg"></div>
+    <p class="muted">Votul e anonim: păstrăm doar piesele alese și un cod aleator al telefonului, ca să limităm voturile.</p>
+  </div>
+  <script type="module">
+    import { ARTISTS, SETTINGS, VOTES_PER_ARTIST } from './js/config.js';
+    import { createVotes } from './js/votes.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const votes = await createVotes(SETTINGS);
+    let artist = ARTISTS[0], already = [], picked = new Set();
+
+    function renderTabs() {
+      $('tabs').innerHTML = ARTISTS.map((a) => `<button data-id="${a.id}" aria-pressed="${a.id === artist.id}">${esc(a.name)}</button>`).join('');
+      $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => select(b.dataset.id));
+    }
+    async function select(id) {
+      artist = ARTISTS.find((a) => a.id === id);
+      already = await votes.myVotes(artist.id);
+      picked = new Set();
+      $('msg').innerHTML = '';
+      renderTabs(); renderSongs();
+    }
+    function renderSongs() {
+      const left = VOTES_PER_ARTIST - already.length - picked.size;
+      $('left').textContent = already.length >= VOTES_PER_ARTIST ? 'Ai votat deja pentru acest artist.' : `Mai ai ${left} ${left === 1 ? 'vot' : 'voturi'}.`;
+      $('songs').innerHTML = artist.songs.map((s) => {
+        const done = already.includes(s), on = picked.has(s) || done;
+        return `<label class="song ${on ? 'checked' : ''}"><input type="checkbox" value="${esc(s)}" ${on ? 'checked' : ''} ${done ? 'disabled' : ''}><span>${esc(s)}</span>${done ? '<span class="muted" style="margin-left:auto">votată</span>' : ''}</label>`;
+      }).join('');
+      $('songs').querySelectorAll('input:not([disabled])').forEach((i) => i.onchange = () => {
+        if (i.checked && already.length + picked.size >= VOTES_PER_ARTIST) { i.checked = false; $('msg').innerHTML = `<div class="msg err">Poți alege maximum ${VOTES_PER_ARTIST} piese.</div>`; return; }
+        i.checked ? picked.add(i.value) : picked.delete(i.value);
+        $('msg').innerHTML = '';
+        renderSongs();
+      });
+      $('send').disabled = picked.size === 0;
+    }
+    $('send').onclick = async () => {
+      if (!picked.size) { $('msg').innerHTML = '<div class="msg err">Alege cel puțin o piesă.</div>'; return; }
+      $('send').disabled = true;
+      const r = await votes.vote(artist.id, [...picked]);
+      $('msg').innerHTML = r.ok ? '<div class="msg ok">Mulțumim! Votul a fost trimis.</div>' : `<div class="msg err">${esc(r.error)}</div>`;
+      if (r.ok) { already = await votes.myVotes(artist.id); picked = new Set(); }
+      renderSongs();
+    };
+    renderTabs(); select(artist.id);
+  </script>
+</body>
+</html>

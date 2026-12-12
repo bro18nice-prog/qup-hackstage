@@ -1,0 +1,7 @@
+{
+  "_info": "Poligoane în coordonate relative (0-1) peste imaginea video. Ajustați-le după video-ul ales. m2 = suprafața reală a zonei, pentru densitate.",
+  "zones": {
+    "fata_scenei": { "name": "Fața scenei", "m2": 300, "polygon": [[0.05, 0.45], [0.95, 0.45], [0.95, 0.75], [0.05, 0.75]] },
+    "spate": { "name": "Spatele mulțimii", "m2": 400, "polygon": [[0.05, 0.75], [0.95, 0.75], [0.95, 1.0], [0.05, 1.0]] }
+  }
+}
