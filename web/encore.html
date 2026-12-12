@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Alege ultima piesă · QUP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <link rel="stylesheet" href="css/encore.css">
+</head>
+<body>
+  <main class="ph">
+    <div class="ph-top"><span class="cond acc" style="font-size:22px">QUP</span><span class="dim" id="net"></span></div>
+    <section id="view" aria-live="polite"></section>
+    <p class="ph-status" id="status" role="status"></p>
+    <p class="ph-foot">Votul e anonim: păstrăm doar piesa aleasă și un cod aleator al telefonului, ca să numărăm un vot pe telefon. Fără cont, fără nume.</p>
+  </main>
+  <div class="lights" id="lights" aria-hidden="true"></div>
+
+  <script type="module">
+    import { createLink, createOutbox, phaseOf } from './js/encore/link.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const MINE = 'qup-encore-mine';
+    const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '{}'); } catch { return {}; } };
+
+    const link = createLink();
+    let state = null, ticket = null, offset = 0;
+    const outbox = createOutbox(link, (u) => {
+      if (u.status === 'respins') { const m = mine(); for (const k in m) if (m[k].voteId === u.voteId) m[k].rejected = u.error; localStorage.setItem(MINE, JSON.stringify(m)); }
+      render();
+    });
+    try { offset = (await link.serverNow()) - Date.now(); } catch { offset = 0; }
+    const now = () => Date.now() + offset;
+
+    // Ecranul nu se stinge cât e votul sau luminile.
+    let lock = null;
+    async function keepAwake(on) {
+      try {
+        if (on && !lock && 'wakeLock' in navigator) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
+        if (!on && lock) { await lock.release(); lock = null; }
+      } catch { /* refuzat: rămâne textul de mai jos */ }
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+    function updateNet() {
+      const p = outbox.pending();
+      $('net').textContent = !navigator.onLine ? 'fără semnal' : '';
+      $('status').textContent = p ? `${p === 1 ? 'Votul tău e salvat' : p + ' voturi salvate'} pe telefon și pleacă singur când revine semnalul.` : '';
+    }
+
+    async function cast(option) {
+      const m = mine();
+      if (m[state.id]) return;
+      if (!ticket || ticket.round && ticket.round !== state.id) { try { ticket = await link.ticket(); } catch { ticket = null; } }
+      const v = await outbox.cast(state.id, option, ticket?.bilet || ticket?.round || null);
+      m[state.id] = { option, voteId: v.voteId };
+      localStorage.setItem(MINE, JSON.stringify(m));
+      if (navigator.vibrate) navigator.vibrate(30);
+      render();
+    }
+
+    let lastHtml = '';
+    function render() {
+      updateNet();
+      const ph = phaseOf(state, now());
+      const my = state ? mine()[state.id] : null;
+      let html = '';
+      if (!state || ph === 'gol' || ph === 'pregatit') {
+        html = `<h1 class="cond ph-title">Rămâi aproape</h1><p class="ph-sub" style="margin-top:12px">Ultima piesă o alegeți voi. Când pornește votul, butoanele apar aici.</p>`;
+        keepAwake(false);
+      } else if (ph === 'vot') {
+        const left = Math.max(0, Math.ceil((state.endsAt - now()) / 1000));
+        const title = state.kind === 'planB' ? (state.title || 'Cine urcă în locul lui?') : 'Alege ultima piesă';
+        html = `<p class="dim">${esc(state.artist || '')}</p><h1 class="cond ph-title">${esc(title)}</h1>
+          <div class="cond countdown num acc" id="cd" aria-label="Secunde rămase"></div>
+          <div class="opts">${state.options.map((o) => `<button class="opt" data-o="${esc(o)}" aria-pressed="${my?.option === o}" ${my ? 'disabled' : ''}><span>${esc(o)}</span>${my?.option === o ? '<small>ai ales ✓</small>' : ''}</button>`).join('')}</div>
+          ${my ? `<p class="ph-sub">${my.rejected ? esc(my.rejected) : 'Ai votat. Ridică telefonul la final.'}</p>` : ''}`;
+        keepAwake(true);
+      } else if (ph === 'inchis') {
+        html = `<h1 class="cond ph-title">Votul s-a închis</h1><p class="ph-sub" style="margin-top:12px">Privește ecranul mare. ${my ? 'Ai votat: <b class="acc">' + esc(my.option) + '</b>.' : ''}</p>`;
+        keepAwake(true);
+      } else if (ph === 'dezvaluit') {
+        const shown = now() >= (state.revealAt || 0);
+        html = shown
+          ? `<p class="dim">${state.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă'}</p><h1 class="cond ph-title acc">${esc(state.winner || '…')}</h1><p class="ph-sub" style="margin-top:12px">Ridică telefonul. Ecranul se aprinde odată cu toată sala.</p>`
+          : `<h1 class="cond ph-title">Urmăriți ecranul…</h1>`;
+        keepAwake(true);
+      }
+      // Butoanele se redesenează doar când se schimbă ceva (nu sub degetul omului).
+      if (html !== lastHtml) {
+        lastHtml = html;
+        $('view').innerHTML = html;
+        $('view').querySelectorAll('.opt:not([disabled])').forEach((b) => b.onclick = () => cast(b.dataset.o));
+      }
+      if ($('cd') && state?.endsAt) $('cd').textContent = Math.max(0, Math.ceil((state.endsAt - now()) / 1000));
+      runLights();
+    }
+
+    // Luminile: pornesc toate odată (ora serverului), max 3 schimbări/s, se opresc singure la 30 s.
+    let lightTimer = null;
+    function runLights() {
+      const L = state?.lights;
+      const el = $('lights');
+      if (!L) { el.classList.remove('on'); return; }
+      const t = now() - L.startAt;
+      if (t < 0 || t > 30000) { el.classList.remove('on'); return; }
+      if (lightTimer) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.classList.add('on');
+      lightTimer = setInterval(() => {
+        const t2 = now() - L.startAt;
+        if (t2 > 30000 || !state?.lights) { clearInterval(lightTimer); lightTimer = null; el.classList.remove('on'); return; }
+        const beat = Math.floor(t2 / 400) % 2; // 2,5 schimbări pe secundă
+        el.style.background = still ? '#00ff00' : (beat ? '#00ff00' : '#ffffff');
+        el.textContent = state.winner || '';
+      }, 100);
+    }
+
+    async function refresh() {
+      try { const r = await link.results(); state = r.state; if (state && r.winner) state.winner = r.winner; }
+      catch { /* fără semnal: rămâne starea veche */ }
+      if (state && phaseOf(state, now()) === 'dezvaluit' && !state.winner) {
+        const r = await link.results().catch(() => null);
+        if (r) state.winner = Object.entries(r.counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+      }
+      render();
+    }
+    link.on(refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('offline', render);
+    setInterval(render, 500);
+    refresh();
+  </script>
+</body>
+</html>
