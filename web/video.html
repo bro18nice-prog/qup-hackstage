@@ -34,10 +34,7 @@
     .help { font-size: 14px; line-height: 1.7; }
     .help p + p { margin-top: 8px; }
     .help code { padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
-    .open-local { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; text-decoration: none; }
     .help-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .help-acts .n-btn:not(.n-btn-2), .help-acts .n-btn:not(.n-btn-2):hover { color: var(--n-acc-ink); } /* text închis pe roz, și la hover */
-    .help-acts button { min-height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; }
     .muted.note { margin-top: 8px; font-size: 14px; }
 
     /* Miniaturile camerelor: aceeași ramă neagră ca imaginea mare; camera aleasă are marginea roz. */
@@ -85,7 +82,9 @@
     body.noapte { --bg: var(--n-bg); --panel: var(--n-card); --panel-2: var(--n-card); --line: var(--n-line); --text: var(--n-ink); --muted: var(--n-dim); --violet: var(--n-acc); --green: var(--n-good); --amber: var(--n-warn); --red: var(--n-bad); }
     .top { border-bottom-color: var(--n-line); }
     .logo { background: var(--n-acc); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
-    .privacy { color: var(--n-good); border-color: rgba(74, 222, 128, .35); }
+    /* Fără verde ca accent: eticheta de confidențialitate e neutră, cu un punct roz. */
+    .privacy { color: var(--n-ink); border-color: var(--n-line-2); }
+    .privacy::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--n-acc); margin-right: 8px; vertical-align: 2px; }
     .card { background: var(--n-card); border: 1px solid var(--n-line); box-shadow: var(--n-shadow); padding: 16px; min-width: 0; }
     .card h3 { color: var(--n-ink); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
     .card h3 .muted { font-weight: 400; font-size: 14px; }
@@ -109,8 +108,6 @@
     .legend { color: var(--n-dim); }
     .legend i { height: 4px; }
     .help code { background: var(--n-card-2); border: 1px solid var(--n-line); color: var(--n-ink); }
-    .open-local { color: var(--n-acc-ink); border-radius: 12px; }
-    .open-local:focus-visible { outline: 2px solid var(--n-ink); outline-offset: 2px; }
     #clock { min-width: 8ch; } /* „–” → „16:52:29” nu mai împinge eticheta de confidențialitate */
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
@@ -173,7 +170,7 @@
           <h3>Analiza video rulează pe laptopul de demo</h3>
           <div class="help">
             <p>Imaginea nu pleacă din laptop, deci pe adresa online nu are ce să apară. Pe laptop: pornește scurtătura <strong>Crowd Analytics - Analiza video</strong>; pagina se deschide singură.</p>
-            <p><a class="open-local n-btn raza" href="http://localhost:5174/video.html">Deschide pe laptop (localhost:5174) →</a></p>
+            <p><a class="n-btn raza" href="http://localhost:5174/video.html">Deschide pe laptop (localhost:5174) →</a></p>
           </div>
         </div>
         <div class="card stral" id="help" hidden>
@@ -181,7 +178,7 @@
           <div class="help" id="helpBody"></div>
           <div class="help-acts">
             <button type="button" class="n-btn" id="retry">Verifică din nou</button>
-            <button type="button" class="n-btn n-btn-2" id="copy" hidden>Copiază detaliile</button>
+            <button type="button" class="n-btn-2" id="copy" hidden>Copiază detaliile</button>
           </div>
         </div>
       </div>
@@ -203,10 +200,19 @@
     }
 
     // Zonele în ordine fixă (paleta verificată pe fundal închis: daltonism + contrast, dataviz/validate_palette).
-    const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#ff4fa3', '#0aac23'];
+    // Seriile pe paleta Noapte: roz și neutre, alternate ca luminozitate (roz, gri deschis, roz închis, gri,
+    // roz pal, gri închis). Nuanțele singure nu ajung pentru daltonism (validate_palette: CVD 6,7, griurile sub
+    // pragul de saturație), deci fiecare serie are și un model de linie (plin / liniuțe / puncte) și etichetă directă.
+    const COLORS = ['#ff4fa3', '#d4d4dc', '#c2357e', '#8a8a95', '#ffa3cf', '#74747f'];
+    const DASH = [[], [], [7, 4], [7, 4], [2, 4], [2, 4]];
+    const keyStyle = (i) => {
+      const c = COLORS[i % COLORS.length], d = DASH[i % DASH.length];
+      return d.length ? `background:repeating-linear-gradient(90deg,${c} 0 ${d[0]}px,transparent ${d[0]}px ${d[0] + d[1]}px)` : `background:${c}`;
+    };
     // Densitate (oameni/m²): peste 2 e plin (planificarea evenimentelor), peste 4 e aglomerat (G. Keith Still).
     const WARN = 2, BAD = 4;
     const nivel = (d) => (d == null ? '' : d > BAD ? 'plin' : d > WARN ? 'cald' : '');
+    // Barele zonelor: roz pentru cea mai plină, gri pentru restul; galben/roșu doar când zona e plină sau aglomerată.
     const heat = (d, top) => (d > BAD ? '#f87171' : d > WARN ? '#fbbf24' : top ? '#ff4fa3' : '#5d5d68');
     const DET = { yolo: 'Detector YOLO', sus: 'Cameră de sus (OpenCV)', hog: 'Detector OpenCV (HOG)', densitate: 'Mulțime densă · estimare după suprafață' };
 
@@ -235,22 +241,22 @@
       const cams = data.cameras || [], hist = data.history || [];
       if (cams.length > 1) {
         // culoarea ține de cameră (poziția ei în listă), nu de câte merg: o cameră lipsă nu le recolorează pe celelalte
-        return cams.map((c, i) => ({ k: c.id, name: c.name, color: COLORS[i % COLORS.length], get: (p) => (p.cams || {})[c.id] }))
+        return cams.map((c, i) => ({ k: c.id, name: c.name, color: COLORS[i % COLORS.length], dash: DASH[i % DASH.length], i, get: (p) => (p.cams || {})[c.id] }))
           .filter((s) => hist.some((p) => s.get(p) != null));
       }
-      return Object.entries(data.zones || {}).map(([k, z], i) => ({ k, name: z.name, color: COLORS[i % COLORS.length], get: (p) => (p.zones || {})[k] }));
+      return Object.entries(data.zones || {}).map(([k, z], i) => ({ k, name: z.name, color: COLORS[i % COLORS.length], dash: DASH[i % DASH.length], i, get: (p) => (p.zones || {})[k] }));
     }
 
     function drawChart(data) {
       const d = window.devicePixelRatio || 1, w = chart.width / d, h = chart.height / d;
-      ctx.clearRect(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h); ctx.setLineDash([]);
       const hist = data.history || [];
       const ser = series(data);
       $('chartEmpty').hidden = hist.length >= 2 && ser.length > 0;
       if (hist.length < 2 || !ser.length) { $('tip').hidden = true; return; }
       const max = niceMax(Math.max(4, ...hist.flatMap((p) => ser.map((s) => s.get(p) || 0))));
       const labels = ser.length <= 4; // etichete directe la capătul liniilor doar când sunt puține
-      ctx.font = '13px Inter, system-ui, sans-serif';
+      ctx.font = '500 13px Archivo, system-ui, sans-serif';
       const gutter = Math.max(...[0, max].map((v) => ctx.measureText(fmt(v)).width)) + 8;
       const pr = labels ? Math.min(120, w * 0.28) : 8;
       const pl = gutter, pb = 20, pt = 8;
@@ -264,7 +270,7 @@
       ctx.textAlign = 'right'; ctx.fillText('acum', w - pr, h - 4);
       // liniile
       ser.forEach((s) => {
-        ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath();
+        ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.setLineDash(s.dash || []); ctx.beginPath();
         let on = false;
         hist.forEach((p) => { const v = s.get(p); if (v == null) { on = false; return; } const X = x(p.t), Y = y(v); on ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); on = true; });
         ctx.stroke();
@@ -278,7 +284,7 @@
         if (over > 0) ends.forEach((e) => { e.Y -= over; });
         ctx.textAlign = 'left';
         ends.forEach((e) => {
-          ctx.fillStyle = e.s.color; ctx.beginPath(); ctx.arc(w - pr, y(e.v), 3.5, 0, 7); ctx.fill();
+          ctx.setLineDash([]); ctx.fillStyle = e.s.color; ctx.beginPath(); ctx.arc(w - pr, y(e.v), 3.5, 0, 7); ctx.fill();
           ctx.fillStyle = '#f4f4f6';
           // pe ecran îngust încape doar cifra; numele e în legendă
           const room = pr - 16 - ctx.measureText(fmt(e.v) + ' ').width;
@@ -290,12 +296,12 @@
         const j = Math.round(((hover - pl) / Math.max(1, w - pl - pr)) * (hist.length - 1));
         const p = hist[Math.max(0, Math.min(hist.length - 1, j))];
         const X = x(p.t);
-        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(X + .5, pt); ctx.lineTo(X + .5, h - pb); ctx.stroke();
+        ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(X + .5, pt); ctx.lineTo(X + .5, h - pb); ctx.stroke();
         ser.forEach((s) => { const v = s.get(p); if (v == null) return; ctx.fillStyle = '#131316'; ctx.beginPath(); ctx.arc(X, y(v), 5, 0, 7); ctx.fill(); ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(X, y(v), 3.5, 0, 7); ctx.fill(); });
         const ago = Math.round(t1 - p.t);
         const tip = $('tip');
         tip.innerHTML = `<div style="color:var(--n-dim)">${ago < 2 ? 'acum' : `acum ${ago} s`}</div>` +
-          ser.map((s) => `<div><i style="background:${s.color}"></i>${esc(s.name)}<b>${s.get(p) == null ? '–' : fmt(s.get(p))}</b></div>`).join('');
+          ser.map((s) => `<div><i style="${keyStyle(s.i)}"></i>${esc(s.name)}<b>${s.get(p) == null ? '–' : fmt(s.get(p))}</b></div>`).join('');
         tip.hidden = false;
         const tw = tip.offsetWidth;
         tip.style.left = Math.max(0, Math.min(w - tw, X + 12 + tw > w ? X - tw - 12 : X + 12)) + 'px';
@@ -385,7 +391,7 @@
         b.classList.toggle('off', !ok);
         b.setAttribute('aria-pressed', String(c.id === selected));
         b.querySelector('em').textContent = c.name;
-        b.querySelector('.key').style.background = COLORS[i % COLORS.length];
+        b.querySelector('.key').style.cssText = keyStyle(i);
         b.querySelector('strong').textContent = ok ? (c.estimate ? '≈ ' : '') + fmt(c.people) : c.status === 'lipsa' ? 'lipsă' : 'oprită';
         b.title = ok ? `${c.name}: ${c.estimate ? 'aproximativ ' : ''}${fmt(c.people)} persoane` : `${c.name}: ${c.message || 'fără imagine'}`;
         const img = b.querySelector('img'), note = b.querySelector('.pic span');
@@ -443,7 +449,7 @@
       drawZones(data, est);
       const ser = series(data);
       $('chartTitle').textContent = multi ? 'Oameni pe camere, ultimele 3 minute' : 'Oameni pe zone, ultimele 3 minute';
-      $('legend').innerHTML = ser.length > 1 ? ser.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('') : '';
+      $('legend').innerHTML = ser.length > 1 ? ser.map((s) => `<span><i style="${keyStyle(s.i)};width:18px"></i>${esc(s.name)}</span>`).join('') : '';
       drawChart(data);
     }
 
@@ -538,6 +544,8 @@
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && LOCAL) poll(); });
     size();
+    // Archivo vine din web/fonts: când s-a încărcat, redesenăm graficul (canvas-ul nu se actualizează singur).
+    document.fonts?.ready.then(() => { if (last) drawChart(last); });
     porneste();
     if (LOCAL) poll();
     else {

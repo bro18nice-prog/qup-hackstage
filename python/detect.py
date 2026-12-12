@@ -200,6 +200,11 @@ class Detector:
             cv2.fillPoly(self._roi, [np.array([[int(x * w), int(y * h)] for x, y in poly], np.int32)], 255)
         return self._roi
 
+# Culorile din imagine (BGR), pe paleta Noapte a paginii: roz #ff4fa3 pentru oameni și mulțime, alb pentru zone.
+PINK = (163, 79, 255)
+WHITE = (246, 244, 244)
+
+
 def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None):
     """Imagine mică și ușor estompată: se văd siluetele și câte un punct pe persoană, nu fețele."""
     h, w = frame.shape[:2]
@@ -212,27 +217,27 @@ def privacy_frame(frame, zones, feet, width=640, heat=None, blur=None):
     overlay = soft.copy()
     for z in zones:
         pts = (z["pts"] * s).astype(np.int32)
-        cv2.polylines(overlay, [pts], True, (166, 230, 46), 1, cv2.LINE_AA)
+        cv2.polylines(overlay, [pts], True, WHITE, 1, cv2.LINE_AA)
     soft = cv2.addWeighted(overlay, 0.6, soft, 0.4, 0)
     for z in zones:
         x, y = (z["pts"] * s).astype(np.int32).min(axis=0)
         label = unicodedata.normalize("NFKD", z["name"]).encode("ascii", "ignore").decode() or z["key"]
         cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
-        cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (166, 230, 46), 1, cv2.LINE_AA)
+        cv2.putText(soft, label, (int(x) + 8, int(y) + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, WHITE, 1, cv2.LINE_AA)
     if heat is not None:  # mulțime densă: zona ocupată ușor colorată și conturată, restul imaginii normal
         m = cv2.resize(heat, (soft.shape[1], soft.shape[0]), interpolation=cv2.INTER_NEAREST)
         tint = soft.copy()
         on = m > 0
-        tint[on] = (0.72 * tint[on] + 0.28 * np.array([112, 84, 255])).astype(np.uint8)
+        tint[on] = (0.72 * tint[on] + 0.28 * np.array(PINK)).astype(np.uint8)
         contours, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         contours = [c for c in contours if cv2.contourArea(c) > m.size * 0.002]
-        cv2.drawContours(tint, contours, -1, (112, 84, 255), 2, cv2.LINE_AA)
+        cv2.drawContours(tint, contours, -1, PINK, 2, cv2.LINE_AA)
         return tint
     r = max(4, int(width / 100))
     for x, y in feet:
         c = (int(x * s), int(y * s))
-        cv2.circle(soft, c, r, (250, 139, 167), -1, cv2.LINE_AA)
-        cv2.circle(soft, c, r, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.circle(soft, c, r, PINK, -1, cv2.LINE_AA)
+        cv2.circle(soft, c, r, WHITE, 1, cv2.LINE_AA)
     return soft
 
 
