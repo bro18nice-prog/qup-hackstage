@@ -24,15 +24,17 @@ export function alegeRotund(sel) {
     list.setAttribute('aria-activedescendant', `${id}-${i}`);
   };
   const deschis = () => list.classList.contains('deschis');
-  const deschide = () => {
+  // Din tastatură (săgeți) lista apare pe loc, fără animație: o acțiune repetată nu trebuie să aștepte.
+  const deschide = (tast = false) => {
+    list.classList.toggle('pe-loc', tast);
     list.innerHTML = [...sel.options].map((o, j) => `<li role="option" id="${id}-${j}" data-v="${esc(o.value)}" aria-selected="${o.value === sel.value}">${esc(o.textContent)}</li>`).join('');
     list.classList.add('deschis'); btn.setAttribute('aria-expanded', 'true');
     activ(Math.max(0, sel.selectedIndex)); list.focus({ preventScroll: true });
   };
   const inchide = (focus = true) => { list.classList.remove('deschis'); btn.setAttribute('aria-expanded', 'false'); if (focus) btn.focus({ preventScroll: true }); };
   const alege = (v) => { if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change')); } sync(); inchide(); };
-  btn.addEventListener('click', () => (deschis() ? inchide() : deschide()));
-  btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); deschide(); } });
+  btn.addEventListener('click', (e) => (deschis() ? inchide() : deschide(e.detail === 0)));
+  btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); deschide(true); } });
   list.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) alege(li.dataset.v); });
   list.addEventListener('pointermove', (e) => { const li = e.target.closest('li'); if (li) activ([...list.children].indexOf(li)); });
   list.addEventListener('keydown', (e) => {

@@ -38,7 +38,6 @@ const PARK = [['P1 · VIP', 450, 1.1], ['P2 · Nord', 1800, 0.95], ['P3 · Sud',
 export function createBogat({ N, esc, fmt, patch, swap, badge }) {
   const sgn = (p) => `${p >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(p * 100))}%`;
   const delta = (p, bun = 1, fata = '') => `<span class="${p * bun >= 0 ? 'up' : 'dn'}"><b>${sgn(p)}</b></span>${fata ? ' ' + fata : ''}`;
-  const sim = '<span class="badge">SIMULAT</span>';
 
   // ——— cifrele comune (bara din stânga le folosește, secțiunile la fel) ———
   function cifre(f, agent, eNow) {
@@ -123,7 +122,7 @@ export function createBogat({ N, esc, fmt, patch, swap, badge }) {
     const best = hourTot.indexOf(Math.max(...hourTot));
     const hh = (h) => String(h).padStart(2, '0') + ':00';
     swap(totBox, `Total în seara asta: <b class="num">${fmt(all)} lei</b> · cea mai bună oră până acum: ${hh(HOURS[best])}`);
-    patch(box, MONEY.map(([z, n], k) => `<div class="bg-mrow"><span class="bg-mn">${n}${z === 'sp' ? ' <span class="badge">SIMULAT</span>' : ''}</span><div class="bg-mbars" role="img" aria-label="${esc(n)}: ${fmt(tot[k])} lei în seara asta">${cell[k].map((v, i) => v == null
+    patch(box, MONEY.map(([z, n], k) => `<div class="bg-mrow"><span class="bg-mn">${n}${z === 'sp' ? ' <span class="dim">(tarif inventat)</span>' : ''}</span><div class="bg-mbars" role="img" aria-label="${esc(n)}: ${fmt(tot[k])} lei în seara asta">${cell[k].map((v, i) => v == null
       ? `<i class="later" title="${hh(HOURS[i])}: ora n-a început"></i>`
       : `<i class="${HOURS[i] === hNow ? 'cur' : ''}" title="${esc(n)} · ${hh(HOURS[i])}${HOURS[i] === hNow ? ' (în curs)' : ''}: ${fmt(v)} lei"><b style="height:${Math.max(2, v / max * 100).toFixed(1)}%"></b></i>`).join('')}</div><span class="bg-mt num">${N(tot[k])} lei</span></div>`).join('')
       + `<div class="bg-mrow bg-maxis" aria-hidden="true"><span></span><div class="bg-mbars">${HOURS.map((h) => `<span>${hh(h)}</span>`).join('')}</div><span></span></div>`);
@@ -145,8 +144,8 @@ export function createBogat({ N, esc, fmt, patch, swap, badge }) {
     const caz = AID.map(([n, loc, w], i) => [n, loc, Math.round(c.medical * w), (m + i * 7) % 23 < 4]);
     patch(box, `<div class="bars">${dens}</div><p class="note">Linia = plafonul de 5 oameni/m². Densitatea vine din camere (oameni / suprafața zonei).</p>
       <div class="bg-mini">
-        <div><span class="l">Ture de pază ${sim}</span><b class="num">${N(paza)}<span class="u">agenți la post</span></b><span class="d">${tura[0]} (${tura[1]}) · schimbul la ${tura[2]}</span></div>
-        <div><span class="l">Cazuri medicale azi ${sim}</span><b class="num">${N(c.medical)}</b><span class="d"><span class="up"><b>${sgn(IERI.medical)}</b></span> față de BP 2026 · ${hrs.toFixed(1).replace('.', ',')} ore de la deschidere</span></div>
+        <div><span class="l">Ture de pază</span><b class="num">${N(paza)}<span class="u">agenți la post</span></b><span class="d">${tura[0]} (${tura[1]}) · schimbul la ${tura[2]}</span></div>
+        <div><span class="l">Cazuri medicale azi</span><b class="num">${N(c.medical)}</b><span class="d"><span class="up"><b>${sgn(IERI.medical)}</b></span> față de BP 2026 · ${hrs.toFixed(1).replace('.', ',')} ore de la deschidere</span></div>
       </div>
       <ul class="bg-aid">${caz.map(([n, loc, k, busy]) => `<li><b>${esc(n)}</b><span>${esc(loc)}</span><span class="num">${N(k)} cazuri</span><span class="${busy ? 'warnTxt' : 'goodTxt'}">${busy ? '▲ ocupat acum' : '● liber'}</span></li>`).join('')}</ul>`);
   }

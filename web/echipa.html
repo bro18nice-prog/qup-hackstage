@@ -74,10 +74,13 @@
     .alege-l { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; min-width: 100%; margin: 0; padding: 8px; list-style: none; display: grid; gap: 4px;
       background: var(--n-card-2); border-radius: 20px; box-shadow: inset 0 0 0 1px var(--n-line-2), 0 24px 48px -16px rgba(0, 0, 0, .7);
       transform-origin: top left; opacity: 0; transform: translateY(-4px) scale(.98); visibility: hidden; pointer-events: none;
-      transition: opacity .15s var(--ease), transform .2s var(--ease), visibility 0s linear .2s; }
+      transition: opacity .1s var(--ease), transform .15s var(--ease), visibility 0s linear .15s; }
     .alege-l.deschis { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .15s var(--ease), transform .2s var(--ease), visibility 0s; }
     .alege-l li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 8px 16px; border-radius: 12px; font-size: 16px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
-      transition: background-color .1s var(--ease), color .1s var(--ease); }
+      transition: background-color .1s var(--ease), color .1s var(--ease), transform .1s var(--ease); }
+    .alege-l.pe-loc, .alege-l.pe-loc.deschis { transition: none; }
+    .lat-b:active, .alege-l li:active { transform: scale(.98); }
+    @media (prefers-reduced-motion: reduce) { .lat-b:active, .alege-l li:active { transform: none; } }
     .alege-l:focus-visible { outline: 2px solid var(--n-acc); outline-offset: 2px; }
     .alege-l li.activ { background: rgba(255, 255, 255, .1); color: var(--ink); }
     .alege-l li[aria-selected="true"] { color: var(--ink); font-weight: 600; }
@@ -245,7 +248,7 @@
     .lat { padding: 20px 16px; gap: 16px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
     .lat .who { padding: 0 8px; }
     .lat-nav { display: grid; gap: 2px; }
-    .lat-b { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .15s var(--out, ease), color .15s var(--out, ease); }
+    .lat-b { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .15s var(--out, ease), color .15s var(--out, ease), transform .1s var(--out, ease); }
     .lat-b { color: var(--n-dim); }
     .lat-b[aria-current] { background: rgba(255, 255, 255, .06); color: var(--n-ink); }
     /* Hover: un singur buton aprins (fundal mai deschis); cât ții mouse-ul pe meniu, cel marcat se stinge. */
@@ -464,11 +467,11 @@
       artList.innerHTML = optiuni().map((o, i) => `<li role="option" id="art-${i}" data-v="${esc(o.value)}" aria-selected="${o.value === sel.value}">${esc(o.textContent)}</li>`).join('');
     };
     const activ = (i) => { artI = (i + sel.options.length) % sel.options.length; artList.querySelectorAll('li').forEach((li, k) => li.classList.toggle('activ', k === artI)); artList.setAttribute('aria-activedescendant', 'art-' + artI); };
-    const deschide = () => { deseneazaLista(); artList.classList.add('deschis'); artBtn.setAttribute('aria-expanded', 'true'); activ(Math.max(0, sel.selectedIndex)); artList.focus({ preventScroll: true }); };
+    const deschide = (tast = false) => { artList.classList.toggle('pe-loc', tast); deseneazaLista(); artList.classList.add('deschis'); artBtn.setAttribute('aria-expanded', 'true'); activ(Math.max(0, sel.selectedIndex)); artList.focus({ preventScroll: true }); };
     const inchide = (focus = true) => { artList.classList.remove('deschis'); artBtn.setAttribute('aria-expanded', 'false'); if (focus) artBtn.focus({ preventScroll: true }); };
     const alege = (v) => { if (v !== sel.value) { sel.value = v; sel.dispatchEvent(new Event('change')); } alegeSync(); inchide(); };
-    artBtn.onclick = () => artList.classList.contains('deschis') ? inchide() : deschide();
-    artBtn.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); deschide(); } };
+    artBtn.onclick = (e) => artList.classList.contains('deschis') ? inchide() : deschide(e.detail === 0);
+    artBtn.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); deschide(true); } };
     artList.onclick = (e) => { const li = e.target.closest('li'); if (li) alege(li.dataset.v); };
     artList.onpointermove = (e) => { const li = e.target.closest('li'); if (li) activ([...artList.children].indexOf(li)); };
     artList.onkeydown = (e) => {
