@@ -1,7 +1,51 @@
 {
-  "_info": "Poligoane în coordonate relative (0-1) peste imaginea video. Ajustați-le după video-ul ales. m2 = suprafața reală a zonei, pentru densitate.",
+  "_info": "Poligoane în coordonate relative (0-1) peste imaginea video. m2 = suprafața reală a zonei, pentru densitate. detector: 'sus' pentru camere montate sus (mulțimea văzută de deasupra), 'auto' pentru oameni văzuți din lateral. person_size = lățimea unei persoane, ca parte din lățimea cadrului (doar pentru 'sus').",
+  "detector": "sus",
+  "person_size": 0.075,
   "zones": {
-    "fata_scenei": { "name": "Fața scenei", "m2": 300, "polygon": [[0.05, 0.45], [0.95, 0.45], [0.95, 0.75], [0.05, 0.75]] },
-    "spate": { "name": "Spatele mulțimii", "m2": 400, "polygon": [[0.05, 0.75], [0.95, 0.75], [0.95, 1.0], [0.05, 1.0]] }
+    "intrare": {
+      "name": "Intrarea (sus)",
+      "m2": 180,
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0.5
+        ],
+        [
+          0,
+          0.5
+        ]
+      ]
+    },
+    "scari": {
+      "name": "Scările (jos)",
+      "m2": 180,
+      "polygon": [
+        [
+          0,
+          0.5
+        ],
+        [
+          1,
+          0.5
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    }
   }
 }
