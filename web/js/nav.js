@@ -14,10 +14,10 @@ const SCREENS = [
     ['aprobare.html', 'Aprobare pe telefon'],
     ['zona.html', 'Cozi acum'],
   ]],
-  ['ENCORE', [
-    ['artist.html', 'Panoul artistului'],
-    ['scena.html', 'Ecranul de scenă'],
-    ['encore.html', 'Telefonul publicului'],
+  ['Vot pentru DJ', [
+    ['artist.html', 'Panoul DJ-ului'],
+    ['scena.html', 'Clasamentul pe ecran'],
+    ['encore.html', 'Votul publicului'],
     ['energometru.html', 'Energometrul'],
     ['echipa.html', 'Raportul echipei artistului'],
   ]],

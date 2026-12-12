@@ -9,7 +9,7 @@ export const TOOLS = [
   { name: 'zone', description: 'Câți oameni sunt acum în fiecare zonă și cât la sută din capacitatea sigură (2,5 oameni/m²).', input_schema: obj(), strict: true },
   { name: 'sosiri', description: 'Câți oameni au fost în festival la fiecare oră a serii și câți au intrat în fiecare oră. Arată când vine și când pleacă lumea.', input_schema: obj(), strict: true },
   { name: 'artisti', description: 'Măsurile pe fiecare set: energia medie (0-100), câți au rămas până la final (% din vârf), fani noi peste 16 ani, vânzările barurilor în set față de minutele fără concert.', input_schema: obj(), strict: true },
-  { name: 'sala_reala', description: 'Datele REALE din sala de azi: energia măsurată de energometru (acum și media) și voturile de la encore.', input_schema: obj(), strict: true },
+  { name: 'sala_reala', description: 'Datele REALE din sala de azi: energia măsurată de energometru (acum și media) și voturile publicului pentru DJ, înainte de set.', input_schema: obj(), strict: true },
 ];
 
 export const SYSTEM = `Ești asistentul de date al organizatorului unui festival de muzică.

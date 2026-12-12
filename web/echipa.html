@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panoul echipei artistului · QUP</title>
-  <meta name="description" content="Raportul după concert pentru echipa artistului: publicul minut cu minut, piesă cu piesă, encore-ul, fanii noi pe orașe.">
+  <meta name="description" content="Raportul după concert pentru echipa artistului: publicul minut cu minut, piesă cu piesă, votul publicului dinainte de set, fanii noi pe orașe.">
   <meta name="theme-color" content="#f1f2f9">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <style>
@@ -156,6 +156,7 @@
     .badge.real::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
     .win { font-size: 26px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; overflow-wrap: anywhere; }
     .win span { color: var(--acc); }
+    .gold { border-left: 3px solid #d4a017; padding-left: 12px; color: var(--ink); }
     .cities { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
 
     /* Sfaturi: rânduri cu aer, fără benzi colorate */
@@ -207,7 +208,7 @@
   <main class="pg">
     <div class="bar-top">
       <div class="brand"><b>QUP</b>Panoul echipei artistului</div>
-      <span class="sim" title="Cifrele vin din aceeași simulare ca panoul organizatorului, la fel la fiecare repetiție. Votul de encore devine real când runda de pe telefoane e a acestui artist.">Date simulate</span>
+      <span class="sim" title="Cifrele vin din aceeași simulare ca panoul organizatorului, la fel la fiecare repetiție. Votul dinainte de set devine real când votul de pe telefoane e pentru acest artist.">Date simulate</span>
     </div>
 
     <header class="hero">
@@ -247,10 +248,11 @@
         </div>
       </div>
       <div class="card">
-        <div class="hd"><h2>Encore-ul ales de public</h2><span class="badge" id="encBadge">Simulat</span></div>
+        <div class="hd"><h2>Votul publicului înainte de set</h2><span class="badge" id="encBadge">Simulat</span></div>
         <p class="win" id="encWin"><span class="sk" style="height:32px;width:60%"></span></p>
         <ol class="bl" id="enc"></ol>
         <p class="note" id="encNote"></p>
+        <p class="note gold" id="gold" hidden></p>
       </div>
     </section>
 
@@ -276,7 +278,6 @@
     import { createFestival, SETS } from './js/panou/data.js';
     import { toMinute } from './js/schedule.js';
     import { ZONES, INCIDENTS } from './js/config.js';
-    import { createLink, ranked } from './js/encore/link.js';
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -343,10 +344,10 @@
       let left = st.fans;
       const cities = W.map(([n, w], i) => { const v = i === W.length - 1 ? left : Math.round(st.fans * w / sumW); left -= v; return [n, Math.max(0, v)]; });
       const top = cities.filter((c) => c[0] !== 'Alte orașe').sort((a, b) => b[1] - a[1]);
-      // Encore simulat: 3 piese din set, cele mai energice, voturi după energie.
-      const cand = [...pool].sort((x, y) => y.energy - x.energy).slice(0, 3);
-      const voters = Math.round(peak * 0.06);
-      const wts = cand.map((c) => Math.pow(c.energy, 3) * (0.85 + r() * 0.3));
+      // Votul simulat dinainte de set: DJ-ul a pus toate piesele setului pe listă; voturile urmează energia lor.
+      const cand = rows;
+      const voters = Math.round(peak * 0.08);
+      const wts = cand.map((c) => Math.pow(c.later ? 55 : Math.max(10, c.energy), 3) * (0.7 + r() * 0.6));
       const ws = wts.reduce((a, b) => a + b, 0) || 1;
       const simVotes = cand.map((c, i) => [c.name, Math.round(voters * wts[i] / ws)]);
       // Merch: lei pe minut la tarabe în set, față de restul serii fără concerte.
@@ -422,25 +423,40 @@
 
     const barRow = (label, right, pct, hi) => `<li class="${hi ? 'hi' : ''}"><div class="top"><span>${esc(label)}</span><span class="r">${right}</span></div><div class="meter"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div></li>`;
 
-    // encore: null până vine primul răspuns de la vot (schelet), apoi { total, counts, state }.
-    let encore = null, encoreWait = true;
+    // vot: null până vine primul răspuns de la votul de pe telefoane (schelet), apoi { total, counts, state }.
+    let vot = null, votWait = true;
     const mine = (s, R) => !!(s && (!s.artist || s.artist === R.st.artist.name || s.artist === R.st.artist.id));
-    function renderEncore(R) {
-      const s = encore?.state;
-      if (encoreWait && encore === null) return [...R.simVotes].sort((a, b) => b[1] - a[1]);
-      const real = !!(mine(s, R) && encore.total > 0);
-      const roundNoVotes = mine(s, R) && s.kind !== 'planB' && !(encore.total > 0);
-      const list = real ? ranked(encore.counts, s) : [...R.simVotes].sort((a, b) => b[1] - a[1]);
+    // Clasamentul: după voturi, la egalitate ordinea din lista DJ-ului.
+    const rankVotes = (counts = {}, s = null) => {
+      const order = s?.options || [], idx = (o) => { const i = order.indexOf(o); return i < 0 ? 1e9 : i; };
+      return Object.entries(counts).sort((a, b) => b[1] - a[1] || idx(a[0]) - idx(b[0]));
+    };
+    const TOP = 6;
+    function renderVote(R) {
+      const s = vot?.state;
+      const sim = () => [...R.simVotes].sort((a, b) => b[1] - a[1]);
+      if (votWait && vot === null) return sim();
+      const real = !!(mine(s, R) && vot.total > 0);
+      const readyNoVotes = mine(s, R) && !(vot.total > 0);
+      const list = real ? rankVotes(vot.counts, s) : sim();
       const total = list.reduce((a, b) => a + b[1], 0);
       $('encBadge').textContent = real ? 'Vot real' : 'Simulat';
       $('encBadge').classList.toggle('real', real);
-      $('encWin').innerHTML = list.length ? `Câștigă <span>„${esc(list[0][0])}”</span>` : 'Încă nu e nicio rundă de encore.';
-      $('enc').innerHTML = list.map(([n, v], i) => barRow(n, `<b>${total ? Math.round(v / total * 100) : 0}%</b> · ${fmt(v)}`, total ? v / total * 100 : 0, i === 0)).join('');
+      $('encWin').innerHTML = list.length ? `Cea mai cerută: <span>„${esc(list[0][0])}”</span>` : 'Încă nu e niciun vot pentru acest artist.';
+      $('enc').innerHTML = list.slice(0, TOP).map(([n, v], i) => barRow(n, `<b>${total ? Math.round(v / total * 100) : 0}%</b> · ${fmt(v)}`, total ? v / total * 100 : 0, i === 0)).join('');
+      const more = list.length > TOP ? ` Aici sunt primele ${TOP} din ${list.length} piese.` : '';
       $('encNote').textContent = real
-        ? `${votes(encore.total)} de pe telefoane, din runda de acum. Variantele le-a ales artistul.`
-        : roundNoVotes
-          ? `Runda de pe telefoane pentru ${R.st.artist.name} e pregătită, dar nimeni n-a votat încă de pe telefon. Până vin voturile, vezi encore-ul simulat: ${votes(total)}, cam 6% din vârful de public.`
-          : list.length ? `${votes(total)} simulate, cam 6% din vârful de public. Variantele le-a ales artistul.` : 'Encore-ul apare după ce setul are cel puțin o piesă cântată.';
+        ? `${votes(vot.total)} de pe telefoane, până la începutul setului, pe ${list.length} piese puse de DJ.${more}`
+        : readyNoVotes
+          ? `Votul de pe telefoane pentru ${R.st.artist.name} e pregătit, dar nimeni n-a votat încă. Până atunci vezi votul simulat: ${votes(total)}, cam 8% din vârful de public.${more}`
+          : list.length ? `${votes(total)} simulate, cam 8% din vârful de public, pe cele ${list.length} piese puse de DJ pe listă.${more}` : 'Setlistul acestui artist nu e trecut în configurație, așa că nu există listă de vot.';
+      // Golden ticket: doar la artiștii parteneri BP. La ceilalți nu apare deloc.
+      const partner = R.st.artist.partener === true;
+      const g = real ? (s?.golden || s?.lucky) : null;
+      $('gold').hidden = !partner || !list.length;
+      if (partner) $('gold').textContent = g?.code
+        ? `Golden ticket: câștigătorul are codul ${g.code}, tras la întâmplare dintre cei care au votat de pe telefon.`
+        : `Golden ticket: un câștigător tras la întâmplare dintre cei care au votat. Artist partener BP.`;
       return list;
     }
 
@@ -475,7 +491,7 @@
       $('kPeakAt').textContent = `la ${R.peakAt}, în fața scenei`;
       const end = R.ppl[R.ppl.length - 1] || 0;
       $('kStay').textContent = (R.peak ? Math.round(end / R.peak * 100) : 0) + '%';
-      $('kStayN').textContent = live ? `${fmt(end)} oameni acum, față de vârf` : `${fmt(end)} oameni la ultima piesă`;
+      $('kStayN').textContent = live ? `${fmt(end)} oameni acum, față de vârf` : `${fmt(end)} oameni la finalul setului`;
       $('kStayL').textContent = live ? 'Sunt încă în fața scenei' : 'Au rămas până la final';
       $('kEnergy').innerHTML = `${st.energyAvg}<span style="font-size:.5em;color:var(--ink-2);letter-spacing:-.02em"> / 100</span>`;
       $('kEnergyN').textContent = R.best ? `cel mai sus la „${R.best.name}”` : 'setlistul nu e trecut în configurație';
@@ -503,14 +519,14 @@
       const byFans = [...R.cities].sort((a, b) => (a[0] === 'Alte orașe') - (b[0] === 'Alte orașe') || b[1] - a[1]);
       $('cities').innerHTML = byFans.map(([n, v], i) => barRow(n, `<b>${fmt(v)}</b>`, v / maxC * 100, i === 0 && v === maxC)).join('');
 
-      const enc = renderEncore(R);
+      const enc = renderVote(R);
       const tips = [];
       if (R.best) tips.push([`Păstrează „${R.best.name}” spre final`, `A avut cea mai mare energie din set (${R.best.energy} din 100), iar publicul a crescut cu ${sgn(R.best.change)} cât a cântat.`]);
       const wanted = enc.length && R.low && enc[0][0] === R.low.name;
-      if (wanted) tips.push([`„${R.low.name}”: energie mică în set, dar cerută la encore`, `În set a avut ${R.low.energy} din 100, totuși publicul a ales-o la final. Păstreaz-o ca piesă de final, nu la mijloc.`]);
+      if (wanted) tips.push([`„${R.low.name}”: cea mai cerută la vot, dar energie mică în set`, `Publicul a votat-o cel mai mult înainte de set, totuși în sală a avut ${R.low.energy} din 100. Poate a venit prea devreme: încearc-o spre vârful de public.`]);
       else if (R.low && R.low !== R.best) tips.push([`Mută „${R.low.name}” mai devreme sau scurteaz-o`, `Cea mai slabă energie din set (${R.low.energy} din 100), fără nicio problemă tehnică în minutele ei.`]);
       if (R.incs.length) tips.push([`Scăderea de la ${R.incs[0].at} vine din sunet, nu din piesă`, `Publicul a plecat spre bar cât a durat problema și a revenit după. De discutat cu echipa tehnică a festivalului.`]);
-      if (enc.length && !wanted) tips.push([`Encore-ul cerut: „${enc[0][0]}”`, `L-a ales publicul dintre cele 3 piese aprobate de voi. Semn bun pentru setlist-ul turneului.`]);
+      if (enc.length && !wanted) tips.push([`Cea mai votată înainte de set: „${enc[0][0]}”`, `Publicul a cerut-o cel mai mult dintre piesele de pe lista DJ-ului. Semn bun pentru setlist-ul turneului.`]);
       if (R.top[0]) tips.push([`Următorul oraș de pus în turneu: ${R.top[0][0]}`, `${fmt(R.top[0][1])} fani noi de acolo au cerut să afle când reveniți${R.top[1] ? `; urmează ${R.top[1][0]} (${fmt(R.top[1][1])})` : ''}.`]);
       if (live) tips.unshift(['Raportul se completează până la final', `Setul ține până la ${clockOf(st.end)}. Sfaturile de mai jos sunt din piesele cântate până acum.`]);
       $('next').innerHTML = tips.slice(0, 4).map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('');
@@ -535,21 +551,25 @@
       cancelAnimationFrame(rq); rq = requestAnimationFrame(() => report && chart(report, false));
     }).observe($('chart'));
 
-    // Votul real de encore, dacă există o rundă (Supabase, serverul de pe laptop sau local).
-    try {
-      const link = createLink({ live: true });
-      let last = '';
-      const poll = async () => { try { encore = await link.results(); const k = JSON.stringify([encore.state?.id, encore.total, encore.counts]); if (encoreWait || k !== last) { encoreWait = false; last = k; render(); } } catch { if (encoreWait) { encoreWait = false; render(); } } };
-      poll(); setInterval(poll, 3000);
-    } catch { encoreWait = false; }
-    // Votul nu răspunde în 2,5 s: rămâne encore-ul simulat, fără schelet la nesfârșit.
-    setTimeout(() => { if (encoreWait) { encoreWait = false; render(); } }, 2500);
+    // Votul real de pe telefoane, dacă există (Supabase, serverul de pe laptop sau local).
+    // Modulul se încarcă la cerere: dacă lipsește sau dă eroare, raportul rămâne pe votul simulat.
+    (async () => {
+      try {
+        const { createLink } = await import('./js/encore/link.js');
+        const link = createLink({ live: true });
+        let last = '';
+        const poll = async () => { try { vot = await link.results(); const k = JSON.stringify([vot.state?.id, vot.total, vot.counts]); if (votWait || k !== last) { votWait = false; last = k; render(); } } catch { if (votWait) { votWait = false; render(); } } };
+        poll(); setInterval(poll, 3000);
+      } catch { if (votWait) { votWait = false; render(); } }
+    })();
+    // Votul nu răspunde în 2,5 s: rămâne votul simulat, fără schelet la nesfârșit.
+    setTimeout(() => { if (votWait) { votWait = false; render(); } }, 2500);
 
     $('csv').onclick = () => {
-      const R = report, enc = renderEncore(R);
+      const R = report, enc = renderVote(R);
       const L = [['Artist', R.st.artist.name], ['Set', `${R.st.at}-${clockOf(R.st.end)}`], ['Varf de public', R.peak], ['Ramasi la final %', R.peak ? Math.round(R.ppl[R.ppl.length - 1] / R.peak * 100) : 0], ['Energia medie', R.st.energyAvg], ['Fani noi', R.st.fans], [],
         ['#', 'Piesa', 'Ora', 'Energia', 'Oameni la final', 'Schimbare %'], ...R.rows.map((r) => r.later ? [r.k, r.name, r.at, 'urmeaza', '', ''] : [r.k, r.name, r.at, r.energy, r.endPpl, Math.round(r.change * 100)]), [],
-        ['Encore', 'Voturi'], ...enc, [], ['Oras', 'Fani noi'], ...R.cities];
+        ['Votul dinainte de set', 'Voturi'], ...enc, [], ['Oras', 'Fani noi'], ...R.cities];
       const csv = '﻿' + L.map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

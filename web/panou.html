@@ -259,7 +259,7 @@
     <section id="t-artisti" role="tabpanel" hidden>
       <div class="ad-card">
         <div class="head"><h2>Cine merge, din date</h2></div>
-        <div class="scroll"><table><thead><tr><th>Artist</th><th>Set</th><th>Energia pe set</th><th class="n">Medie</th><th class="n">Rămași la final</th><th class="n">Voturi encore</th><th class="n">Fani noi</th><th class="n">Barurile în set</th></tr></thead><tbody id="artT"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>Artist</th><th>Set</th><th>Energia pe set</th><th class="n">Medie</th><th class="n">Rămași la final</th><th class="n">Voturi pentru DJ</th><th class="n">Fani noi</th><th class="n">Barurile în set</th></tr></thead><tbody id="artT"></tbody></table></div>
         <p class="note">Energia: mișcare + aplauze, 0–100. Barurile în set: minus înseamnă că setul ține lumea în fața scenei.</p>
       </div>
     </section>
@@ -347,7 +347,7 @@
       }, 1000);
     }
 
-    // ---- datele REALE: energometrul și votul de encore ----
+    // ---- datele REALE: energometrul și votul pentru DJ ----
     const energy = []; // { t, v }
     const pushEnergy = (ev) => { if (ev && typeof ev.valoare === 'number') { const t = Date.parse(ev.ora) || Date.now(); if (!energy.length || t > energy[energy.length - 1].t) energy.push({ t, v: ev.valoare }); while (energy.length && energy[0].t < Date.now() - 600000) energy.shift(); } };
     try { new BroadcastChannel('qup-energie').onmessage = (e) => pushEnergy(e.data); } catch { }
@@ -424,7 +424,7 @@
       }
       if (energyLive()) {
         const mins = [3, 2, 1, 0].map((k) => { const xs = energy.filter((e) => e.t >= Date.now() - (k + 1) * 60000 && e.t < Date.now() - k * 60000).map((e) => e.v); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; });
-        if (mins.every((x) => x !== null) && mins[0] > mins[1] && mins[1] > mins[2] && mins[2] > mins[3]) out.push({ sev: 1, what: 'Energia sălii scade de 3 minute', act: 'e momentul pentru encore sau o piesă cunoscută', real: true });
+        if (mins.every((x) => x !== null) && mins[0] > mins[1] && mins[1] > mins[2] && mins[2] > mins[3]) out.push({ sev: 1, what: 'Energia sălii scade de 3 minute', act: 'e momentul pentru o piesă cunoscută', real: true });
       }
       return out.sort((a, b) => b.sev - a.sev).slice(0, 4);
     }
@@ -533,7 +533,7 @@
       const vot = encore === null ? (votesErr ? '<span class="dim">nu ajung la vot</span>' : '<span class="sk" style="height:20px;width:48px;display:inline-block" aria-label="se încarcă"></span>') : fmt(encore.total || 0);
       const noReal = !realE.length && encore !== null && !(encore.total > 0);
       const real = noReal
-        ? `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td colspan="7"><div class="inrow"><span>Nicio măsurătoare încă: energometrul e oprit și nimeni n-a votat la encore de pe telefon.</span><a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a><a class="btnlink" href="artist.html" target="_blank">Pornește un vot ↗</a></div></td></tr>`
+        ? `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td colspan="7"><div class="inrow"><span>Nicio măsurătoare încă: energometrul e oprit și nimeni n-a votat pentru DJ de pe telefon.</span><a class="btnlink" href="energometru.html" target="_blank">Deschide energometrul ↗</a><a class="btnlink" href="artist.html" target="_blank">Pornește un vot ↗</a></div></td></tr>`
         : `<tr class="real-row"><td>Sala de azi ${badge(true)}</td><td class="dim">acum</td><td>${realE.length ? spark(realE.slice(-60)) : '<span class="dim">energometrul e oprit</span>'}</td><td class="n">${realAvg ?? '—'}</td><td class="n dim">—</td><td class="n">${vot}</td><td class="n dim">—</td><td class="n dim">—</td></tr>`;
       const rows = f.artists().map((a) => a.state === 'urmeaza'
         ? `<tr><td>${esc(a.artist.name)} ${badge(false)}</td><td class="dim set">${a.at} · ${esc(ZONES[a.stage].n)}</td><td colspan="6" class="dim">urmează la ${a.at}: cifrele apar din primul minut al setului</td></tr>`
