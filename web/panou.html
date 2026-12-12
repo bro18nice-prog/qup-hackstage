@@ -4,8 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panoul lui Selly · QUP</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
+  <meta name="theme-color" content="#f1f2f9">
   <link rel="stylesheet" href="css/encore.css">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/panou-delfi.css">
@@ -92,14 +91,14 @@
 
     <section id="t-acum" role="tabpanel">
       <div class="alerts" id="alerts" aria-live="polite"></div>
-      <div class="ad-card" style="margin-top:14px" id="agentBox">
+      <div class="ad-card" style="margin-top:16px" id="agentBox">
         <div class="row" style="justify-content:space-between"><h2>Agentul propune · tu aprobi</h2><span class="small" id="agScore"></span></div>
         <div class="cards" id="agCards"></div>
-        <details><summary class="small" style="cursor:pointer">Jurnalul agentului</summary><ol class="small" id="agLog" style="margin:8px 0 0;padding-left:18px;display:grid;gap:3px"></ol></details>
+        <details><summary class="small" style="cursor:pointer">Jurnalul agentului</summary><ol class="small" id="agLog" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"></ol></details>
       </div>
-      <div class="grid4" style="margin-top:14px" id="tiles"></div>
+      <div class="grid4" style="margin-top:16px" id="tiles"></div>
       <div class="grid2" style="margin-top:16px">
-        <div class="ad-card"><h2>Oameni pe zone, față de capacitate</h2><div class="bars" id="zones"></div><p class="small">Linia albă = 80% din capacitate (2,5 oameni/m²). Galben peste 80%, roșu peste 100%.</p></div>
+        <div class="ad-card"><h2>Oameni pe zone, față de capacitate</h2><div class="bars" id="zones"></div><p class="small">Linia subțire = 80% din capacitate (2,5 oameni/m²). Galben peste 80%, roșu peste 100%.</p></div>
         <div style="display:grid;gap:16px">
           <div class="ad-card"><h2>Cele mai lungi cozi (minute)</h2><div class="bars" id="queues"></div></div>
           <div class="ad-card"><div class="row" style="justify-content:space-between"><h2>Energia sălii · ultimele 10 minute</h2><span class="badge real">REAL</span></div><div id="eline"></div></div>
@@ -132,14 +131,14 @@
       <div class="grid2">
         <div class="ad-card" style="align-content:start">
           <h2>Întreabă datele</h2>
-          <form id="askF" class="row" style="flex-wrap:nowrap"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?" style="flex:1;font:inherit;color:inherit;background:#000;border:1px solid var(--e-line);border-radius:10px;padding:12px"><button class="go">Întreabă</button></form>
+          <form id="askF" class="row" style="flex-wrap:nowrap"><label class="sr" for="q">Întrebarea</label><input id="q" autocomplete="off" maxlength="300" placeholder="ex: unde pierdem bani acum?" style="flex:1;min-width:0"><button class="go">Întreabă</button></form>
           <div class="row" id="ready">
             <button data-q="Unde pierdem bani acum?">Unde pierdem bani acum?</button>
             <button data-q="Care artist a ținut lumea cel mai bine?">Care artist a ținut lumea cel mai bine?</button>
             <button data-q="Când vine și când pleacă lumea?">Când vine și când pleacă lumea?</button>
           </div>
           <p class="small" id="aiState">Verific serverul AI…</p>
-          <ol class="small" id="hist" style="margin:0;padding-left:18px;display:grid;gap:4px"></ol>
+          <ol class="small" id="hist" style="margin:0;padding-left:20px;display:grid;gap:4px"></ol>
         </div>
         <div class="ad-card" style="align-content:start" aria-live="polite" id="ans"><p class="dim">Alege o întrebare sau scrie una. Răspund doar din datele panoului.</p></div>
       </div>
@@ -192,11 +191,24 @@
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
     $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Scenariu: Bar 4 rămâne cu 1 om'; render(); };
 
-    document.querySelectorAll('[role=tab]').forEach((b) => b.onclick = () => {
-      tab = b.dataset.t;
-      document.querySelectorAll('[role=tab]').forEach((x) => x.setAttribute('aria-selected', x === b));
-      for (const t of ['acum', 'tarabe', 'artisti', 'intreaba']) $('t-' + t).hidden = t !== tab;
-      render();
+    // File: clic sau săgeți stânga/dreapta, Home/End; doar fila activă e în ordinea Tab.
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    tabs.forEach((b) => {
+      b.id = 'tab-' + b.dataset.t; b.setAttribute('aria-controls', 't-' + b.dataset.t);
+      $('t-' + b.dataset.t).setAttribute('aria-labelledby', b.id);
+      b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      b.onclick = () => {
+        tab = b.dataset.t;
+        tabs.forEach((x) => { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; });
+        for (const t of ['acum', 'tarabe', 'artisti', 'intreaba']) $('t-' + t).hidden = t !== tab;
+        render();
+      };
+      b.onkeydown = (e) => {
+        const i = tabs.indexOf(b), n = tabs.length;
+        const j = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+        if (j == null) return;
+        e.preventDefault(); tabs[j].click(); tabs[j].focus();
+      };
     });
 
     // ---- ecranul „Acum” ----
@@ -253,7 +265,7 @@
         ['În festival acum', fmt(now.total), false],
         ['Intrați în ultima oră', fmt(arrived), false],
         ['Energia sălii', eNow === null ? '<span class="dim" style="font-size:26px">senzor oprit</span>' : `<span class="acc">${eNow}</span>`, true],
-        ['Cea mai lungă coadă', `${Math.round(worst.wait)}<span class="dim" style="font-size:22px"> min · ${esc(worst.n)}</span>`, false],
+        ['Cea mai lungă coadă', `${Math.round(worst.wait)}<span class="dim" style="font-size:22px"> min</span><span class="dim sub" title="${esc(worst.n)}">${esc(worst.n)}</span>`, false],
       ].map(([l, v, real]) => `<div class="tile"><div class="l">${l}${badge(real)}</div><div class="v num">${v}</div></div>`).join('');
 
       $('zones').innerHTML = Object.entries(now.zones).sort((a, b) => b[1].people / capacity(b[0]) - a[1].people / capacity(a[0])).map(([z, d]) => {

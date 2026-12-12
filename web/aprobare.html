@@ -3,33 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#f1f2f9">
   <title>Aprobă · QUP</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/panou-delfi.css">
   <style>
     body { min-height: 100dvh; }
-    .ap { max-width: 520px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 32px; display: grid; gap: 14px; }
-    .card { border: 2px solid var(--e-line); border-radius: 18px; padding: 16px; display: grid; gap: 10px; background: var(--e-card); }
-    .card.safe { border-color: var(--e-bad); }
-    .ce { font-family: var(--e-cond); font-weight: 800; font-size: 30px; text-transform: uppercase; line-height: .95; }
-    .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--e-dim); }
-    .big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .big button { min-height: 60px; font-size: 20px; font-weight: 700; }
+    .ap { max-width: 520px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+    .ap-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .ap-ora { font-weight: 600; font-size: 28px; letter-spacing: -.04em; }
+    .card { display: grid; gap: 12px; }
+    .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--text-2); }
+    .meta span { overflow-wrap: anywhere; }
+    .pcard .ce { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+    .big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .big button { min-height: 56px; font-size: 18px; font-weight: 600; }
     .reasons { display: grid; gap: 8px; }
-    .done { border: 1px dashed var(--e-line); border-radius: 14px; padding: 16px; color: var(--e-dim); text-align: center; }
-    .log { font-size: 13px; color: var(--e-dim); display: grid; gap: 4px; padding-left: 18px; margin: 0; }
-    .flash { border-color: var(--e-acc); }
+    .reasons button { min-height: 48px; text-align: left; padding-inline: 20px; }
+    .done { padding: 24px 16px; text-align: center; }
+    .log { font-size: 13px; color: var(--text-2); display: grid; gap: 4px; padding-left: 20px; margin: 8px 0 0; }
   </style>
 </head>
-<body>
+<body class="delfi">
   <main class="ap">
-    <div class="row" style="justify-content:space-between"><div><span class="cond acc" style="font-size:28px">QUP</span> <span class="dim">· aprobă</span></div><span class="dim num" id="ora"></span></div>
-    <p class="dim" id="score" style="font-size:14px"></p>
-    <div id="cards" aria-live="polite" style="display:grid;gap:14px"></div>
-    <details><summary class="dim" style="cursor:pointer;font-size:14px">Ce s-a întâmplat</summary><ol class="log" id="log"></ol></details>
-    <p class="dim" style="font-size:12px">Agentul doar propune. Nimic nu se face fără „Aprob”. Fără alcool, fără date despre oameni.</p>
+    <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num" id="ora"></span></header>
+    <p class="small" id="score" style="font-size:14px"></p>
+    <div id="cards" aria-live="polite" style="display:grid;gap:16px"></div>
+    <details><summary style="cursor:pointer;font-size:14px">Ce s-a întâmplat</summary><ol class="log" id="log"></ol></details>
+    <p class="small">Agentul doar propune. Nimic nu se face fără „Aprob”. Fără alcool, fără date despre oameni.</p>
   </main>
   <script type="module">
     import { REFUZ_MOTIVE } from './js/panou/agent.js';
@@ -52,28 +54,28 @@
     }
 
     function draw() {
-      if (!snap) { $('cards').innerHTML = '<div class="done">Deschide panoul (panou.html) ca agentul să pornească.</div>'; return; }
+      if (!snap) { $('cards').innerHTML = '<div class="ok done">Deschide panoul (panou.html) ca agentul să pornească.</div>'; return; }
       $('ora').textContent = snap.ora || '';
-      $('score').innerHTML = snap.score?.verificate ? `Agentul a nimerit <b class="acc">${snap.score.nimerite} din ${snap.score.verificate}</b> predicții (SIMULAT).` : 'Predicțiile agentului se verifică la 10 minute după aprobare.';
-      const pend = snap.proposals.filter((p) => p.status === 'asteapta' && !sent[p.id]);
-      const h = pend.length ? pend.map((p) => `<article class="card ${p.bani ? '' : 'safe'}">
-          <div class="meta"><span class="tag">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="tag">SIMULAT</span></div>
+      $('score').innerHTML = snap.score?.verificate ? `Agentul a nimerit <b class="acc">${snap.score.nimerite} din ${snap.score.verificate}</b> predicții · SIMULAT` : 'Predicțiile agentului se verifică la 10 minute după aprobare.';
+      const pend = (snap.proposals || []).filter((p) => p.status === 'asteapta' && !sent[p.id]);
+      const h = pend.length ? pend.map((p) => `<article class="pcard card ${p.bani ? '' : 'safe'}">
+          <div class="meta"><span class="badge">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">SIMULAT</span></div>
           <div class="ce">${esc(p.ce)}</div>
-          <div>${esc(p.deCe)}</div>
+          <div class="small" style="font-size:15px">${esc(p.deCe)}</div>
           <div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : `<span>${esc(p.risc || '')}</span>`}<span>Predicție: ${esc(p.predictie)}</span></div>
           ${refusing === p.id
-            ? `<div class="reasons"><span class="dim">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel>Înapoi</button></div>`
-            : `<div class="big"><button class="go" data-ok="${p.id}">Aprob</button><button data-no="${p.id}">Refuz</button></div>`}
+            ? `<div class="reasons"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel>Înapoi</button></div>`
+            : `<div class="big"><button class="go" data-ok="${p.id}">Aprob</button><button data-no="${p.id}">Refuz…</button></div>`}
         </article>`).join('')
-        : '<div class="done">Nimic de aprobat acum.<br>Te anunțăm aici când agentul propune ceva.</div>';
+        : '<div class="ok done">Nimic de aprobat acum.<br>Te anunțăm aici când agentul propune ceva.</div>';
       if (h !== html) {
         html = h; $('cards').innerHTML = h;
         $('cards').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => send(b.dataset.ok, 'aprob'));
-        $('cards').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => { refusing = b.dataset.no; draw(); });
+        $('cards').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => { refusing = b.dataset.no; draw(); $('cards').querySelector('[data-why]')?.focus(); });
         $('cards').querySelectorAll('[data-why]').forEach((b) => b.onclick = () => send(b.dataset.id, 'refuz', b.dataset.why));
-        $('cards').querySelector('[data-cancel]')?.addEventListener('click', () => { refusing = null; draw(); });
+        $('cards').querySelector('[data-cancel]')?.addEventListener('click', () => { const id = refusing; refusing = null; draw(); $('cards').querySelector(`[data-no="${id}"]`)?.focus(); });
       }
-      $('log').innerHTML = (snap.journal || []).slice(0, 12).map((j) => `<li>${esc(j.ora)} · ${esc(j.tip.replace('agent_', '').replace('_', ' '))} · ${esc(j.text)}</li>`).join('');
+      $('log').innerHTML = (snap.journal || []).slice(0, 12).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(j.tip.replace('agent_', '').replace('_', ' '))} · ${esc(j.text)}</li>`).join('') || '<li>Încă nimic.</li>';
     }
     load();
   </script>
