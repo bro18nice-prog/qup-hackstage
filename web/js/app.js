@@ -4,7 +4,8 @@ import { createSim } from './sim.js';
 import { snapshot, createMetrics } from './metrics.js';
 import { ruleInsights, llmInsights, CATEGORY_LABELS } from './insights.js';
 import { createVotes, topSongs } from './votes.js';
-import { currentAct, nextAct, crowdTarget, activeIncidents, modifiersAt } from './schedule.js';
+import { currentAct, nextAct, crowdTarget, activeIncidents, modifiersAt, toMinute } from './schedule.js';
+import { MODE_ARTIST } from './config.js';
 import { drawMap, drawTimeline, fitCanvas, heat } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -144,6 +145,10 @@ let lastInsightAt = 0;
 
 function renderInsights(result, f) {
   const items = result.items;
+  if (items[0]) {
+    addLog(f.clock, `Concluzie ${result.source === 'llm' ? 'AI' : 'reguli'}: ${items[0].titlu}`, 'ai');
+    if (result.source === 'llm' && items[0].prioritate === 'mare') toast(`AI: ${items[0].titlu}`, 'ai');
+  }
   $('insSource').textContent = result.source === 'llm' ? `LLM local · ${SETTINGS.ollamaModel}` : 'Reguli (LLM indisponibil)';
   $('insSource').className = 'pill ' + (result.source === 'llm' ? 'live' : '');
   $('insTime').textContent = 'Generat la ' + f.clock;
@@ -200,6 +205,96 @@ async function pollLive() {
   }
 }
 
+// Jurnalul live și notificările.
+const log = [];
+function addLog(clock, text, kind = 'info') {
+  log.unshift({ clock, text, kind });
+  if (log.length > 40) log.pop();
+  $('log').innerHTML = log.slice(0, 14).map((e) => `<li class="log-${e.kind}"><span class="log-time">${esc(e.clock)}</span>${esc(e.text)}</li>`).join('');
+}
+function toast(text, kind = 'info') {
+  if (fastForwarding) return;
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + kind;
+  el.textContent = text;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.classList.add('out'), 5200);
+  setTimeout(() => el.remove(), 5800);
+}
+
+let prevAct = null, prevAlerts = new Set(), prevFlowKey = '', prevQueues = new Set(), lastFlowMinute = -99, droppedSet = '';
+function detectEvents(snap, f) {
+  const act = auto ? currentAct(sim.minute).label : MODE_NAMES[sim.mode];
+  if (act !== prevAct) { if (prevAct !== null) { addLog(snap.clock, act, 'act'); toast(`${snap.clock} · ${act}`, 'act'); } prevAct = act; }
+  const alerts = new Set(f.alerts.map((a) => a.zone));
+  for (const z of alerts) if (!prevAlerts.has(z)) {
+    const a = f.alerts.find((x) => x.zone === z);
+    addLog(snap.clock, `Alertă: ${z} a trecut de ${String(THRESHOLD).replace('.', ',')} pers/m² (${String(a.density).replace('.', ',')})`, 'alert');
+    toast(`Alertă de aglomerare: ${z}`, 'alert');
+  }
+  for (const z of prevAlerts) if (!alerts.has(z)) addLog(snap.clock, `${z} a revenit sub prag`, 'ok');
+  prevAlerts = alerts;
+  // Fluxurile se notează doar când sunt mari și nu s-au repetat în ultimele 15 minute.
+  const fk = f.flow ? f.flow.from + '>' + f.flow.to : '';
+  if (fk && f.flow.lostPeople >= 1000 && (fk !== prevFlowKey || snap.minute - lastFlowMinute > 15)) {
+    addLog(snap.clock, `Flux: ~${fmt(f.flow.lostPeople)} persoane de la ${f.flow.from} spre ${f.flow.to}`, 'flow');
+    prevFlowKey = fk;
+    lastFlowMinute = snap.minute;
+  }
+  if (f.currentSet) {
+    const key = f.currentSet.artist + f.currentSet.start;
+    if (f.currentSet.retentionPct < 80 && droppedSet !== key) {
+      droppedSet = key;
+      addLog(snap.clock, `${f.currentSet.artist} pierde publicul: ${f.currentSet.retentionPct}% din vârful setului`, 'alert');
+      toast(`${f.currentSet.artist} pierde publicul (${f.currentSet.retentionPct}% din vârf)`, 'alert');
+    }
+  }
+  const q = new Set(f.queues.map((x) => x.zone));
+  for (const z of q) if (!prevQueues.has(z)) {
+    const x = f.queues.find((y) => y.zone === z);
+    addLog(snap.clock, `Coadă estimată la ${z}: ~${x.waitMinutes} min`, 'flow');
+  }
+  prevQueues = q;
+}
+
+function liveInfo() {
+  const id = MODE_ARTIST[sim.mode];
+  const a = ARTISTS.find((x) => x.id === id);
+  return a ? { zone: a.stage, artist: a.name } : null;
+}
+
+// Un minut nou de festival: instantaneu, indicatori, evenimente.
+function onMinute() {
+  updateProgram();
+  lastSnap = snapshot(sim);
+  metrics.push(lastSnap);
+  const f = metrics.facts();
+  detectEvents(lastSnap, f);
+  updatePanel(lastSnap, f);
+  drawTimeline(tlCtx, tl, metrics.hist);
+}
+
+// „Sari la”: derulează simularea rapid până la ora aleasă, cu tot istoricul.
+let fastForwarding = false;
+function fastForward(hhmm) {
+  const target = toMinute(hhmm);
+  if (target <= sim.minute) { location.href = location.pathname + '?t=' + hhmm; return; }
+  fastForwarding = true;
+  setAuto(true);
+  const saved = sim.speed;
+  sim.speed = 4;
+  while (sim.minute < target) {
+    applySchedule();
+    sim.step(0.05);
+    const m = Math.floor(sim.minute);
+    if (m !== lastMinute) { lastMinute = m; onMinute(); }
+  }
+  sim.speed = saved;
+  fastForwarding = false;
+  lastInsightAt = performance.now() - SETTINGS.insightEverySec * 1000;
+}
+document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => fastForward(b.dataset.jump)));
+
 // Bucla principală.
 let last = performance.now(), lastMinute = -1;
 function frame(now) {
@@ -210,16 +305,14 @@ function frame(now) {
   const minute = Math.floor(sim.minute);
   if (minute !== lastMinute) {
     lastMinute = minute;
-    updateProgram();
-    lastSnap = snapshot(sim);
-    metrics.push(lastSnap);
-    updatePanel(lastSnap, metrics.facts());
-    drawTimeline(tlCtx, tl, metrics.hist);
+    onMinute();
   }
-  drawMap(mapCtx, map, sim, lastSnap, { showCones: $('cones').checked });
+  drawMap(mapCtx, map, sim, lastSnap, { showCones: $('cones').checked, live: liveInfo(), time: now });
   if (!insightsBusy && now - lastInsightAt > SETTINGS.insightEverySec * 1000 && metrics.hist.length > 5) runInsights();
   requestAnimationFrame(frame);
 }
+
+const clockStart = () => '20:00';
 
 (async function start() {
   $('threshold').textContent = String(THRESHOLD).replace('.', ',');
@@ -230,5 +323,8 @@ function frame(now) {
   setInterval(refreshVotes, 5000);
   setInterval(pollLive, 2000);
   lastInsightAt = performance.now() - (SETTINGS.insightEverySec - 8) * 1000;
+  addLog(clockStart(), 'Porțile se deschid', 'act');
+  const jump = new URLSearchParams(location.search).get('t');
+  if (jump && /^\d\d:\d\d$/.test(jump)) fastForward(jump);
   requestAnimationFrame(frame);
 })();

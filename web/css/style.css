@@ -110,3 +110,19 @@ tr:last-child td { border-bottom: 0; }
 .incident { border: 1px solid rgba(255, 181, 71, .45); background: rgba(255, 181, 71, .08); color: var(--amber); border-radius: 12px; padding: 10px 14px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .slider.auto { color: var(--text); font-weight: 600; }
 .incident[hidden], [hidden] { display: none !important; }
+
+.jumps button { font-size: 13px; padding: 6px 12px; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow: auto; }
+.log li { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--panel); border-left: 3px solid var(--muted); line-height: 1.4; }
+.log-time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
+.log-act { border-left-color: var(--violet) !important; }
+.log-alert { border-left-color: var(--red) !important; }
+.log-ok { border-left-color: var(--green) !important; }
+.log-flow { border-left-color: var(--amber) !important; }
+.log-ai { border-left-color: #60a5fa !important; }
+.toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; z-index: 50; max-width: 360px; }
+.toast { background: #141d36; border: 1px solid var(--line); border-left: 4px solid var(--violet); border-radius: 10px; padding: 12px 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: tin .25s ease-out; transition: opacity .5s, transform .5s; }
+.toast.out { opacity: 0; transform: translateX(20px); }
+.toast-alert { border-left-color: var(--red); }
+.toast-ai { border-left-color: #60a5fa; }
+@keyframes tin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

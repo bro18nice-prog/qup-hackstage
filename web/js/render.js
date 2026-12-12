@@ -41,6 +41,23 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  const t = (opts.time ?? 0) / 1000;
+
+  // Pete de căldură: cu cât e mai aglomerat, cu atât pata e mai mare și mai caldă.
+  if (snap) {
+    for (const k in ZONES) {
+      const d = snap.zones[k]?.density;
+      if (!d || d < 0.4) continue;
+      const sp = ZONES[k].spot, cx = sp[0] + sp[2] / 2, cy = sp[1] + sp[3] / 2;
+      const r = 30 + Math.sqrt(d) * 55;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, heat(d) + '55');
+      g.addColorStop(1, heat(d) + '00');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+  }
+
   // Zonele, colorate după densitatea măsurată de camera lor.
   for (const k in ZONES) {
     const z = ZONES[k], sp = z.spot;
@@ -53,16 +70,42 @@ export function drawMap(ctx, canvas, sim, snap, opts = {}) {
     } else {
       ctx.strokeStyle = 'rgba(148,163,184,.35)';
     }
-    ctx.setLineDash([4, 3]);
-    ctx.lineWidth = 1.2;
+    const alert = d != null && d > THRESHOLD;
+    ctx.setLineDash(alert ? [] : [4, 3]);
+    ctx.lineWidth = alert ? 2 + Math.sin(t * 6) * 1.2 : 1.2;
+    if (alert) ctx.strokeStyle = `rgba(255,84,112,${0.65 + Math.sin(t * 6) * 0.35})`;
     ctx.stroke();
     ctx.setLineDash([]);
+    const live = opts.live && opts.live.zone === k;
     for (const b of z.boxes) {
-      rr(ctx, b[0], b[1], b[2], b[3], 6);
-      ctx.fillStyle = ZONE_FILL[z.kind];
-      ctx.fill();
+      if (live) {
+        ctx.save();
+        ctx.shadowColor = '#a78bfa';
+        ctx.shadowBlur = 18 + Math.sin(t * 3) * 8;
+        rr(ctx, b[0], b[1], b[2], b[3], 6);
+        ctx.fillStyle = 'rgba(167,139,250,.55)';
+        ctx.fill();
+        ctx.restore();
+      } else {
+        rr(ctx, b[0], b[1], b[2], b[3], 6);
+        ctx.fillStyle = ZONE_FILL[z.kind];
+        ctx.fill();
+      }
       ctx.fillStyle = '#e8ecff';
-      ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2);
+      if (live && b[2] > 120) {
+        ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 - 7);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 10px Inter, system-ui, sans-serif';
+        ctx.fillText('● LIVE · ' + opts.live.artist, b[0] + b[2] / 2, b[1] + b[3] / 2 + 8);
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+      } else if (live) {
+        ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2 - 7);
+        ctx.font = '700 10px Inter, system-ui, sans-serif';
+        ctx.fillText('● LIVE', b[0] + b[2] / 2, b[1] + b[3] / 2 + 8);
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+      } else {
+        ctx.fillText(b[4], b[0] + b[2] / 2, b[1] + b[3] / 2);
+      }
     }
     if (!z.boxes.length) {
       ctx.fillStyle = 'rgba(232,236,255,.6)';
