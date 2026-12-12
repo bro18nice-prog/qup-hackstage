@@ -4,9 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f1f2f9">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
   <title>Aprobă · QUP</title>
   <link rel="stylesheet" href="css/encore.css">
   <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- ă, ș, ț, î stau în fișierul latin-ext: fără el, textul românesc sare când vine fontul. -->
+  <link rel="preload" href="fonts/Archivo-100-900-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/panou-delfi.css">
   <style>
     body { min-height: 100dvh; }
@@ -25,7 +32,17 @@
     .log { font-size: 14px; color: var(--text-2); display: grid; gap: 4px; padding-left: 20px; margin: 8px 0 0; }
 
     /* Finisaj pentru telefon: doar aspect, peste css/panou-delfi.css. */
-    html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
+    html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    body { min-height: 100vh; min-height: 100dvh; }
+    button, summary { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    summary { user-select: none; -webkit-user-select: none; }
+    /* Pe telefon nu există hover: umbra de la panou ar rămâne „lipită” pe butonul atins. */
+    @media (hover: none) { .delfi button:hover:not(:disabled) { box-shadow: none; } }
+    /* Ora și scorul își țin locul înainte să vină datele. */
+    .ap-ora { min-width: 5ch; text-align: right; }
+    /* Un cuvânt foarte lung (fără spații) nu mai lărgește pagina peste ecran: se rupe pe rânduri. */
+    .ap > *, #cards > *, .pcard > *, .big > * { min-width: 0; }
+    .pcard .small, #score, .log li, .reasons button { overflow-wrap: anywhere; }
     .ap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); gap: 14px; }
     .ap-top.pn-top { padding: 12px 16px 12px 20px; border-radius: 22px; min-height: 64px; }
     .ap-top .dim { font-size: 15px; }
@@ -59,9 +76,9 @@
 </head>
 <body class="delfi" data-public>
   <main class="ap">
-    <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num" id="ora"></span></header>
-    <p class="small" id="score" style="font-size:14px"></p>
-    <div id="cards" aria-live="polite" style="display:grid;gap:16px"></div>
+    <header class="ap-top pn-top"><div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· aprobă</span></div><span class="ap-ora num" id="ora" aria-label="Ora la festival"></span></header>
+    <p class="small" id="score" style="font-size:14px">Predicțiile agentului se verifică la 10 minute după aprobare.</p>
+    <div id="cards" aria-live="polite" style="display:grid;gap:16px"><div class="ok done">Se încarcă propunerile…<br>&nbsp;</div></div>
     <details><summary style="cursor:pointer;font-size:14px">Ce s-a întâmplat</summary><ol class="log" id="log"></ol></details>
     <p class="small">Agentul doar propune. Nimic nu se face fără „Aprob”. Fără alcool, fără date despre oameni.</p>
   </main>
@@ -106,8 +123,8 @@
       const h = pend.length ? pend.map((p) => `<article class="pcard card ${p.bani ? '' : 'safe'}">
           <div class="meta"><span class="badge">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · ${esc(p.zona)}</span><span class="badge">SIMULAT</span></div>
           <div class="ce">${esc(p.ce)}</div>
-          <div class="small" style="font-size:15px">${esc(p.deCe)}</div>
-          <div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : `<span>${esc(p.risc || '')}</span>`}<span>Predicție: ${esc(p.predictie)}</span></div>
+          ${p.deCe ? `<div class="small" style="font-size:15px">${esc(p.deCe)}</div>` : ''}
+          ${p.lei || p.risc || p.predictie ? `<div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : p.risc ? `<span>${esc(p.risc)}</span>` : ''}${p.predictie ? `<span>Predicție: ${esc(p.predictie)}</span>` : ''}</div>` : ''}
           ${refusing === p.id
             ? `<div class="reasons"><span class="small">De ce refuzi?</span>${REFUZ_MOTIVE.map((m) => `<button data-why="${esc(m)}" data-id="${p.id}">${esc(m)}</button>`).join('')}<button data-cancel>Înapoi</button></div>`
             : `<div class="big"><button class="go" data-ok="${p.id}">Aprob</button><button data-no="${p.id}">Refuz…</button></div>`}

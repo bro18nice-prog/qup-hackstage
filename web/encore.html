@@ -4,14 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="format-detection" content="telephone=no">
   <title>Alege ultima piesă · QUP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
   <style>
+    /* Până vine Barlow (date mobile lente), titlurile folosesc Arial strâns la aceeași lățime:
+       rândurile se rup la fel și nimic nu sare când apare fontul adevărat. */
+    @font-face { font-family: "Barlow Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial"), local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Helvetica Neue Bold"), local("Helvetica"); font-weight: 100 900; size-adjust: 71%; }
+    :root { --e-cond: "Barlow Condensed", "Barlow Fallback", "Arial Narrow", sans-serif; }
     /* Finisaj pentru telefon: doar aspect, peste css/encore.css. */
-    html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
-    button { user-select: none; -webkit-user-select: none; transition: transform 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, opacity 120ms ease-out; }
+    html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+    /* Ca o aplicație: fără flash la atingere, fără meniul „copiază” la apăsare lungă pe butoane. */
+    button, label, .lights, .lucky { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    .ph { min-height: 100vh; min-height: 100dvh; }
+    /* Cât stau luminile sau ecranul verde, pagina din spate nu se mai derulează. */
+    html:has(.lights.on), html:has(.lucky:not([hidden])) { overflow: hidden; }
+    .lights.on { padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(64px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overscroll-behavior: contain; touch-action: none; }
+    button { transition: transform 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, opacity 120ms ease-out; }
     button:active:not(:disabled) { transform: scale(.98); }
     .ph { gap: 22px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
     .ph-top { min-height: 32px; }
@@ -22,19 +37,21 @@
     /* Ritmul ecranului: titlu, cronometru, butoane, la distanțe egale. */
     #view { display: grid; gap: 14px; align-content: start; }
     #view > p.dim:first-child { font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-    .ph-title { font-size: clamp(40px, 13vw, 64px); line-height: .9; text-wrap: balance; }
+    .ph-title { font-size: clamp(40px, 13vw, 64px); line-height: .98; text-wrap: balance; }
     .ph-sub { max-width: 34ch; text-wrap: pretty; }
     .ph-sub b { font-weight: 700; }
-    .countdown { display: flex; align-items: baseline; gap: 10px; font-size: clamp(60px, 21vw, 92px); line-height: .85; margin-bottom: 4px; }
+    /* Cifrele au lățime fixă: „secunde” nu se mută când se trece de la 10 la 9. */
+    .countdown { display: grid; grid-template-columns: minmax(1.1em, max-content) auto; justify-content: start; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; min-height: .85em; font-size: clamp(60px, 21vw, 92px); line-height: .85; margin-bottom: 4px; }
     .countdown::after { content: "secunde"; font-family: var(--e-text); font-size: 14px; font-weight: 600; letter-spacing: .08em; color: var(--e-dim); }
 
     /* Variantele: mari, ușor de nimerit cu degetul; cea aleasă rămâne aprinsă. */
-    .opts { gap: 10px; }
-    .opt { min-height: 76px; padding: 14px 18px; border-radius: 16px; font-size: clamp(24px, 8vw, 30px); line-height: 1; }
+    .opts { gap: 12px; }
+    .opt { position: relative; min-height: 76px; padding: 14px 18px; border-radius: 16px; font-size: clamp(24px, 8vw, 30px); line-height: 1.08; }
     .opt:disabled { opacity: .35; cursor: default; }
     .opt[aria-pressed="true"] { opacity: 1; background: rgba(0, 255, 0, .08); border-color: var(--e-acc); color: var(--e-acc); }
-    .opt small { flex: none; white-space: nowrap; }
-    .opt[aria-pressed="true"] small { color: var(--e-acc); font-weight: 600; }
+    /* „ai ales ✓” stă ca insignă pe marginea butonului: nu strânge numele piesei, butonul nu crește sub deget. */
+    .opt small { position: absolute; top: -11px; right: 14px; white-space: nowrap; line-height: 20px; padding: 0 10px; border-radius: 999px; }
+    .opt[aria-pressed="true"] small { background: var(--e-acc); color: var(--e-acc-ink); font-weight: 700; }
 
     /* După dezvăluire */
     #card { min-height: 56px; font-size: 22px; border-radius: 16px; margin-top: 4px; }
@@ -47,7 +64,7 @@
     .ph-foot { padding-top: 14px; border-top: 1px solid var(--e-line); }
 
     /* Luminile: numele piesei cât mai mare pe ecran. */
-    .lights > span:first-child { font-size: clamp(44px, 15vw, 88px); line-height: .9; max-width: 100%; overflow-wrap: anywhere; }
+    .lights > span:first-child { font-size: clamp(44px, 15vw, 88px); line-height: .98; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; font-variant-numeric: tabular-nums; }
     .lights-hint { font-size: 14px; opacity: .7; padding-inline: 16px; }
 
     /* Lucky winner: ecranul verde, codul în chenar negru ca să se vadă de departe. */
@@ -57,6 +74,7 @@
     .lucky-t { font-size: clamp(48px, 16vw, 72px); line-height: .9; }
     .lucky-s { font-size: 17px; font-weight: 600; line-height: 1.35; max-width: 26ch; }
     .lucky-code { max-width: 100%; overflow-wrap: anywhere; background: #000; color: #00ff00; border-radius: 20px; padding: 16px 24px 12px; margin-block: 6px; font-size: clamp(84px, 28vw, 128px); line-height: 1; letter-spacing: .04em; }
+    .lucky-code { font-variant-numeric: tabular-nums; }
     .lucky-ok { width: 100%; max-width: 320px; min-height: 56px; background: #000; color: #00ff00; border-color: #000; font-weight: 700; font-size: 18px; }
     .lucky-ok:focus-visible { outline-color: #000; }
     @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
@@ -172,17 +190,27 @@
       const g = c.getContext('2d');
       await document.fonts.ready;
       const cond = '"Barlow Condensed", "Arial Narrow", sans-serif';
+      // Textele lungi (piese, artiști) se micșorează până încap în 900 px; dacă tot nu încap, se taie cu „…”.
+      const W = 900;
+      const fit = (text, x, y, size, min, family, weight) => {
+        let s = String(text || ''), px = size;
+        do { g.font = `${weight} ${px}px ${family}`; } while (g.measureText(s).width > W && (px -= 4) >= min);
+        if (g.measureText(s).width > W) { while (s.length > 1 && g.measureText(s + '…').width > W) s = [...s].slice(0, -1).join(''); s += '…'; }
+        g.fillText(s, x, y);
+      };
       g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 1920);
       g.fillStyle = '#00ff00'; g.font = `800 120px ${cond}`; g.fillText('QUP', 90, 220);
       g.fillStyle = '#f4f4f0'; g.font = `800 150px ${cond}`;
       ['EU AM ALES', state.kind === 'planB' ? 'CINE URCĂ' : 'ENCORE-UL'].forEach((t, i) => g.fillText(t, 90, 560 + i * 150));
-      g.fillStyle = '#9a9a92'; g.font = '400 46px Inter, system-ui, sans-serif';
-      g.fillText(state.artist || '', 90, 930);
-      g.fillStyle = '#00ff00'; g.font = `800 130px ${cond}`;
-      g.fillText((my?.option || '').toUpperCase(), 90, 1100);
-      g.fillStyle = '#f4f4f0'; g.font = '400 46px Inter, system-ui, sans-serif';
-      g.fillText(my?.option === state.winner ? 'Am ghicit câștigătoarea ✓' : `A câștigat: ${state.winner}`, 90, 1230);
-      g.fillText(`Seria mea: ${streak()} la rând`, 90, 1310);
+      const txt = 'Inter, system-ui, sans-serif';
+      g.fillStyle = '#9a9a92';
+      fit(state.artist, 90, 930, 46, 30, txt, 400);
+      g.fillStyle = '#00ff00';
+      fit((my?.option || '').toUpperCase(), 90, 1100, 130, 64, cond, 800);
+      g.fillStyle = '#f4f4f0';
+      fit(my?.option === state.winner ? 'Am ghicit câștigătoarea ✓' : `A câștigat: ${state.winner}`, 90, 1230, 46, 30, txt, 400);
+      g.font = `400 46px ${txt}`;
+      if (streak()) g.fillText(`Seria mea: ${streak()} la rând`, 90, 1310);
       g.fillStyle = '#9a9a92'; g.font = '400 36px Inter, system-ui, sans-serif';
       g.fillText(new Date().toLocaleDateString('ro-RO'), 90, 1780);
       const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
@@ -221,7 +249,7 @@
           ? `<p class="dim">${state.kind === 'planB' ? 'Urcă pe scenă' : 'Ultima piesă'}</p><h1 class="cond ph-title acc">${esc(state.winner || '…')}</h1>
              <p class="ph-sub" style="margin-top:12px">${my ? (hit ? 'Ai ales câștigătoarea. ' : `Ai ales ${esc(my.option)}. `) : ''}Ridică telefonul: ecranul se aprinde odată cu toată sala.</p>
              ${state.lucky ? `<p class="ph-sub">${luckyMine ? `Ești pe scenă! Codul tău: <b class="acc num">${esc(luckyMine)}</b>.` : `Artistul a chemat pe scenă codul <b class="acc num">${esc(state.lucky.code)}</b>. De data asta nu e al tău.`}</p>` : ''}
-             ${my ? `<p class="ph-sub">Seria ta: <b class="acc num">${streak()}</b> ${streak() === 1 ? 'ghicire' : 'ghiciri'} la rând.</p><button class="go opt" id="card" style="justify-content:center">Cardul meu pentru story</button>` : ''}
+             ${my ? `${streak() ? `<p class="ph-sub">Seria ta: <b class="acc num">${streak()}</b> ${streak() === 1 ? 'ghicire' : 'ghiciri'} la rând.</p>` : ''}<button class="go opt" id="card" style="justify-content:center">Cardul meu pentru story</button>` : ''}
              <div class="ad-card" style="padding:14px;gap:10px;margin-top:6px">
                <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="age" ${fan().age ? 'checked' : ''}> Am peste 16 ani</label>
                <label style="display:flex;gap:10px;align-items:center;${fan().age ? '' : 'opacity:.45'}"><input type="checkbox" id="news" ${fan().news ? 'checked' : ''} ${fan().age ? '' : 'disabled'}> Vreau să aflu când revine ${esc(state.kind === 'planB' ? 'artistul' : state.artist || 'artistul')}</label>
@@ -293,13 +321,16 @@
     let luckyKey = null, luckyMine = null;
     async function checkLucky() {
       const L = state?.lucky;
-      if (!L || L.at === luckyKey) return;
+      // Rundă nouă sau resetată: ecranul verde vechi nu rămâne peste butoanele de vot.
+      if (!L) { if (luckyKey !== null) { luckyKey = null; luckyMine = null; $('luckyBox').hidden = true; } return; }
+      if (L.at === luckyKey) return;
       luckyKey = L.at; luckyMine = null;
       try { const r = await link.luckyMe(deviceId()); if (r?.ok) luckyMine = r.code; } catch { luckyKey = null; return; }
       if (luckyMine) {
         $('luckyCode').textContent = luckyMine; $('luckyBox').hidden = false;
         navigator.vibrate?.([200, 100, 200, 100, 400]); keepAwake(true); $('luckyOk').focus();
-      }
+      } else $('luckyBox').hidden = true; // artistul a ales din nou, pe altcineva
+
       lastHtml = ''; render();
     }
     $('luckyOk').onclick = () => { $('luckyBox').hidden = true; };
