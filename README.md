@@ -21,7 +21,18 @@ Deschideți:
 
 Fără Supabase, votul merge local: deschideți pagina de vot și dashboard-ul în același browser, în taburi diferite.
 
-## Concluziile LLM (Ollama, gratuit, local)
+## Concluziile AI: Claude (recomandat), Ollama sau reguli
+
+Dashboard-ul încearcă, în ordine: **Claude** prin serverul din `ai/`, apoi **Ollama** local, apoi **regulile**.
+
+**Claude (cheia stă doar pe server, niciodată în browser sau în repo):**
+1. Creați o cheie în Claude Console (platform.claude.com → API Keys). Încărcarea minimă e 5 $.
+2. Puneți-o în `ai/.env` (fișier ignorat de git): `ANTHROPIC_API_KEY=...`
+3. `cd ai && npm install && npm start`
+4. Implicit, concluziile folosesc `claude-haiku-5-5` (aproape gratuit, pentru teste). Pentru demo-ul în fața juriului: `QUP_CONCLUZII_MODEL=claude-opus-5-5` în `ai/.env`, apoi reporniți serverul.
+5. După hackathon, ștergeți cheia din Console.
+
+## Ollama (gratuit, local, fără internet)
 
 1. Instalați Ollama de pe ollama.com.
 2. `ollama pull llama3.1:8b` (sau alt model; atunci schimbați `ollamaModel` în `web/js/config.js`).

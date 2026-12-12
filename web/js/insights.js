@@ -68,7 +68,7 @@ function sortInsights(items) {
   return items.sort((a, b) => (PRIORITY_ORDER[a.prioritate] ?? 3) - (PRIORITY_ORDER[b.prioritate] ?? 3));
 }
 
-const SYSTEM_PROMPT = `Ești analistul de operațiuni al unui festival de muzică. Primești doar cifre agregate și anonime, calculate de sistem din camere (nicio imagine, nicio persoană identificabilă).
+export const SYSTEM_PROMPT = `Ești analistul de operațiuni al unui festival de muzică. Primești doar cifre agregate și anonime, calculate de sistem din camere (nicio imagine, nicio persoană identificabilă).
 
 Scrie concluzii utile pentru echipele festivalului, nu banalități. O concluzie bună leagă cel puțin două fapte (de exemplu: scena se golește în timp ce barul se umple), explică ce înseamnă și spune exact ce trebuie făcut, de cine și unde.
 
@@ -109,6 +109,41 @@ export function verifyInsight(item, allowed) {
   return { ok: bad.length === 0, bad };
 }
 
+// Verifică răspunsul unui LLM (text JSON) și păstrează doar concluziile cu cifre reale.
+export function parseAndVerify(content, facts) {
+  const text = String(content || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '');
+  const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1) || '{}');
+  const raw = Array.isArray(parsed.concluzii) ? parsed.concluzii : [];
+  const allowed = allowedNumbers(facts);
+  const kept = [], dropped = [];
+  for (const item of raw) {
+    if (!item || !item.titlu) continue;
+    if (!CATEGORIES.includes(item.categorie)) item.categorie = 'operatiuni';
+    const v = verifyInsight(item, allowed);
+    (v.ok ? kept : dropped).push({ ...item, cifreInventate: v.bad });
+  }
+  return { items: sortInsights(kept).slice(0, 4), dropped };
+}
+
+// Claude, prin serverul din ai/ (cheia stă doar acolo, niciodată în browser).
+export async function claudeInsights(facts, settings) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const res = await fetch(settings.aiServerUrl + '/api/ai/concluzii', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: ctrl.signal,
+      body: JSON.stringify({ facts }),
+    });
+    if (!res.ok) throw new Error('serverul AI a răspuns ' + res.status);
+    const data = await res.json();
+    return { source: 'claude', model: data.model, ...parseAndVerify(data.text, facts) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function llmInsights(facts, settings) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), settings.llmTimeoutSec * 1000);
@@ -130,17 +165,7 @@ export async function llmInsights(facts, settings) {
     });
     if (!res.ok) throw new Error('Ollama a răspuns ' + res.status);
     const data = await res.json();
-    const parsed = JSON.parse(data.message?.content || '{}');
-    const raw = Array.isArray(parsed.concluzii) ? parsed.concluzii : [];
-    const allowed = allowedNumbers(facts);
-    const kept = [], dropped = [];
-    for (const item of raw) {
-      if (!item || !item.titlu) continue;
-      if (!CATEGORIES.includes(item.categorie)) item.categorie = 'operatiuni';
-      const v = verifyInsight(item, allowed);
-      (v.ok ? kept : dropped).push({ ...item, cifreInventate: v.bad });
-    }
-    return { source: 'llm', items: sortInsights(kept).slice(0, 4), dropped };
+    return { source: 'llm', model: settings.ollamaModel, ...parseAndVerify(data.message?.content, facts) };
   } finally {
     clearTimeout(timer);
   }

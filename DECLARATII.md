@@ -7,7 +7,8 @@ Actualizați fișierul pe parcurs, cu tot ce folosiți.
 | Unealtă | Cont | La ce a fost folosită |
 |---|---|---|
 | Claude (Anthropic) | contul echipei | Structura proiectului și prima versiune a codului din `web/`, `python/`, `supabase/`, `tests/`, scrise în timpul evenimentului (12 decembrie, după 10:00). Codul a fost revizuit și modificat de echipă. |
-| Ollama + model local (de completat: ex. llama3.1:8b) | local | Generează concluziile din dashboard, din cifre agregate. Nu primește imagini sau date personale. |
+| Claude API (claude-haiku-5-5 la teste, claude-opus-5-5 la demo) | cheia echipei, în ai/.env | Concluziile din dashboard, din cifre agregate, prin ai/server.mjs. Nu primește imagini sau date personale. Cifrele sunt verificate automat. |
+| Ollama + model local (opțional) | local | Generează concluziile din dashboard, din cifre agregate. Nu primește imagini sau date personale. |
 
 ## Părți generate sau asistate de AI
 

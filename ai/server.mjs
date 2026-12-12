@@ -5,9 +5,12 @@
 import http from 'node:http';
 import Anthropic from '@anthropic-ai/sdk';
 import { TOOLS, SYSTEM } from '../web/js/panou/tools.js';
+import { SYSTEM_PROMPT as CONCLUZII_PROMPT } from '../web/js/insights.js';
 
 const PORT = +process.env.PORT || 8787;
 const MODEL = process.env.QUP_MODEL || 'claude-opus-5-5';
+// Concluziile din dashboard: Haiku pentru teste (aproape gratuit), Opus pentru demo-ul în fața juriului.
+const CONCLUZII_MODEL = process.env.QUP_CONCLUZII_MODEL || 'claude-haiku-5-5';
 const ORIGINS = (process.env.QUP_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',');
 const HAS_KEY = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 if (!HAS_KEY) console.warn('Atenție: lipsește ANTHROPIC_API_KEY (pune-o în ai/.env). Panoul va răspunde din șablon.');
@@ -29,6 +32,32 @@ function valid(messages) {
   return true;
 }
 
+// Concluziile pentru dashboard-ul Crowd Pulse: primește doar cifre agregate, întoarce textul JSON.
+// Cifrele sunt verificate în browser (insights.js): ce nu există în date se aruncă.
+async function concluzii(req, res) {
+  let raw = '';
+  for await (const chunk of req) { raw += chunk; if (raw.length > 60_000) return send(res, 413, { eroare: 'prea mare' }); }
+  let body;
+  try { body = JSON.parse(raw); } catch { return send(res, 400, { eroare: 'JSON greșit' }); }
+  if (!body || typeof body.facts !== 'object' || body.facts === null) return send(res, 400, { eroare: 'lipsesc datele' });
+  if (!HAS_KEY) return send(res, 401, { eroare: 'cheia Claude lipsește' });
+  try {
+    const r = await client.messages.create({
+      model: CONCLUZII_MODEL,
+      max_tokens: 1500,
+      system: CONCLUZII_PROMPT,
+      messages: [{ role: 'user', content: 'Datele festivalului (JSON):\n' + JSON.stringify(body.facts) }],
+    });
+    const text = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+    send(res, 200, { text, model: r.model });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return send(res, 401, { eroare: 'cheia Claude lipsește sau nu e bună' });
+    if (e instanceof Anthropic.RateLimitError) return send(res, 429, { eroare: 'prea multe cereri' });
+    console.error('Claude (concluzii):', e.message);
+    send(res, 502, { eroare: 'Claude nu răspunde' });
+  }
+}
+
 http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (ORIGINS.includes(origin)) {
@@ -38,6 +67,7 @@ http.createServer(async (req, res) => {
   }
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (req.method === 'GET' && req.url === '/api/ai/stare') return send(res, HAS_KEY ? 200 : 503, { ok: HAS_KEY, model: MODEL });
+  if (req.method === 'POST' && req.url === '/api/ai/concluzii') return concluzii(req, res);
   if (req.method !== 'POST' || req.url !== '/api/ai/intreaba') return send(res, 404, { eroare: 'nu există' });
 
   let raw = '';
@@ -64,4 +94,4 @@ http.createServer(async (req, res) => {
     console.error('Claude:', e.message);
     send(res, HAS_KEY ? 502 : 401, { eroare: HAS_KEY ? 'Claude nu răspunde' : 'cheia Claude lipsește' });
   }
-}).listen(PORT, () => console.log(`Întreabă: http://localhost:${PORT} · model ${MODEL}`));
+}).listen(PORT, () => console.log(`Întreabă: http://localhost:${PORT} · model ${MODEL} · concluzii ${CONCLUZII_MODEL}`));
