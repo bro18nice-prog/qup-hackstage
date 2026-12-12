@@ -56,6 +56,13 @@
     td button { padding: 7px 10px; font-size: 13px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .answer { font-size: 22px; line-height: 1.4; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+    .pcard { border: 1px solid var(--e-line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; background: #000; }
+    .pcard.safe { border-color: var(--e-bad); }
+    .pcard .ce { font-weight: 700; font-size: 17px; }
+    .pcard .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--e-dim); }
+    .pcard .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pcard select { padding: 8px; font-size: 13px; }
     .legend { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--e-dim); }
     .legend i { width: 22px; height: 10px; border-radius: 2px; display: inline-block; }
   </style>
@@ -83,6 +90,11 @@
 
     <section id="t-acum" role="tabpanel">
       <div class="alerts" id="alerts" aria-live="polite"></div>
+      <div class="ad-card" style="margin-top:14px" id="agentBox">
+        <div class="row" style="justify-content:space-between"><h2>Agentul propune · tu aprobi</h2><span class="small" id="agScore"></span></div>
+        <div class="cards" id="agCards"></div>
+        <details><summary class="small" style="cursor:pointer">Jurnalul agentului</summary><ol class="small" id="agLog" style="margin:8px 0 0;padding-left:18px;display:grid;gap:3px"></ol></details>
+      </div>
       <div class="grid4" style="margin-top:14px" id="tiles"></div>
       <div class="grid2" style="margin-top:16px">
         <div class="ad-card"><h2>Oameni pe zone, față de capacitate</h2><div class="bars" id="zones"></div><p class="small">Linia albă = 80% din capacitate (2,5 oameni/m²). Galben peste 80%, roșu peste 100%.</p></div>
@@ -137,6 +149,7 @@
     import { createLink } from './js/encore/link.js';
     import { ENCORE } from './js/encore/settings.js';
     import { createAsk } from './js/panou/ask.js';
+    import { createAgent, REFUZ_MOTIVE } from './js/panou/agent.js';
     import { ZONES } from './js/config.js';
     import { currentAct, toMinute } from './js/schedule.js';
 
@@ -147,6 +160,14 @@
 
     let f = createFestival({ seed: 42 });
     let speed = 1, acc = 0, tab = 'acum';
+    let agent = createAgent(() => f), agentMin = -1;
+    // Agentul se uită o dată pe minut de festival; starea lui pleacă spre telefonul cu cardul de aprobare.
+    let agBC = null; try { agBC = new BroadcastChannel('qup-agent'); } catch { }
+    const publish = () => { const snap = agent.snapshot(); localStorage.setItem('qup-agent', JSON.stringify(snap)); agBC?.postMessage({ type: 'stare', snap }); };
+    const agentTick = () => { const m = f.now()?.m; if (m != null && m !== agentMin) { agentMin = m; agent.step(); publish(); } };
+    const decide = (id, d, motiv) => { if (agent.decide(id, d, motiv)) { publish(); render(); } };
+    if (agBC) agBC.onmessage = (e) => { if (e.data?.type === 'decizie') decide(e.data.id, e.data.decizie, e.data.motiv); };
+    addEventListener('storage', (e) => { if (e.key === 'qup-agent-decizie' && e.newValue) { const d = JSON.parse(e.newValue); decide(d.id, d.decizie, d.motiv); } });
 
     // ---- datele REALE: energometrul și votul de encore ----
     const energy = []; // { t, v }
@@ -162,12 +183,12 @@
     // ---- ceasul simulării: 1 s real = `speed` minute de festival ----
     setInterval(() => {
       acc += speed * f.ticksPerMinute / 4;
-      while (acc >= 1) { f.tick(); acc--; }
+      while (acc >= 1) { f.tick(); acc--; agentTick(); }
     }, 250);
     $('speed').onchange = (e) => { speed = +e.target.value; };
-    $('jump').onclick = () => { f.runTo(toMinute('22:50')); render(); };
+    $('jump').onclick = () => { f.runTo(toMinute('22:50')); agentTick(); render(); };
     $('slow').onclick = () => { f.slowBar('b4'); $('slow').disabled = true; $('slow').textContent = 'Bar 4 are acum 1 om'; };
-    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); $('slow').disabled = false; $('slow').textContent = 'Scenariu: Bar 4 rămâne cu 1 om'; render(); };
+    $('reset').onclick = () => { f = createFestival({ seed: 42 }); f.runTo(toMinute('20:30')); agent = createAgent(() => f); agentMin = -1; agentTick(); $('slow').disabled = false; $('slow').textContent = 'Scenariu: Bar 4 rămâne cu 1 om'; render(); };
 
     document.querySelectorAll('[role=tab]').forEach((b) => b.onclick = () => {
       tab = b.dataset.t;
@@ -184,10 +205,9 @@
         if (fill >= 1) out.push({ sev: 2, what: `${d.name}: ${Math.round(fill * 100)}% din capacitate`, act: 'oprește accesul spre zonă și deschide culoarul lateral' });
         else if (fill >= 0.8) out.push({ sev: 1, what: `${d.name}: ${Math.round(fill * 100)}% din capacitate`, act: 'trimite 2 stewarzi la intrarea în zonă' });
       }
-      const recs = f.recommendations();
       for (const p of st.filter((x) => x.wait > 10)) {
-        const r = recs.find((x) => x.to === p.id);
-        out.push({ sev: p.wait > 20 ? 2 : 1, what: `${p.n}: ${Math.round(p.wait)} min de așteptat`, act: r ? `mută ${r.n} ${r.n > 1 ? 'oameni' : 'om'} din ${r.fromN} (~${fmt(r.lostHour)} lei/oră pierduți, estimat)` : (() => { const mv = [...f.moves].reverse().find((x) => x.to === p.id && now.m - x.m < 10); return mv ? `mutare aprobată la ${mv.at}, coada scade` : 'deschide o casă în plus'; })(), go: 'tarabe' });
+        const pr = agent.proposals.find((x) => x.status === 'asteapta' && (x.key === 'muta:' + p.id || x.key === 'oferta:' + p.id));
+        out.push({ sev: p.wait > 20 ? 2 : 1, what: `${p.n}: ${Math.round(p.wait)} min de așteptat`, act: pr ? `agentul propune: ${pr.ce.charAt(0).toLowerCase() + pr.ce.slice(1)} (~${fmt(pr.lei)} lei/oră, estimat)` : (() => { const mv = [...f.moves].reverse().find((x) => x.to === p.id && now.m - x.m < 10); return mv ? `mutare aprobată la ${mv.at}, coada scade` : 'deschide o casă în plus'; })(), go: 'tarabe' });
       }
       if (energyLive()) {
         const mins = [3, 2, 1, 0].map((k) => { const xs = energy.filter((e) => e.t >= Date.now() - (k + 1) * 60000 && e.t < Date.now() - k * 60000).map((e) => e.v); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; });
@@ -196,7 +216,29 @@
       return out.sort((a, b) => b.sev - a.sev).slice(0, 4);
     }
 
+    const ST = { asteapta: 'așteaptă', aprobat: 'aprobat', refuzat: 'refuzat', expirat: 'expirat', inlocuit: 'înlocuit de una mai mare' };
+    let agHtml = '';
+    function renderAgent() {
+      const sc = agent.score();
+      $('agScore').innerHTML = sc.verificate ? `Predicțiile agentului: a nimerit <b class="acc">${sc.nimerite} din ${sc.verificate}</b> · SIMULAT` : 'Predicțiile se verifică la 10 min după aprobare.';
+      const pend = agent.proposals.filter((p) => p.status === 'asteapta');
+      const html = pend.length ? pend.map((p) => `<div class="pcard ${p.bani ? '' : 'safe'}">
+          <div class="meta"><span class="badge">${p.bani ? 'BANI' : 'SIGURANȚĂ'}</span><span>${esc(p.ora)} · expiră în 10 min</span>${badge(false)}</div>
+          <div class="ce">${esc(p.ce)}</div>
+          <div class="small">${esc(p.deCe)}</div>
+          <div class="meta">${p.lei ? `<span>~${fmt(p.lei)} lei/oră (estimat)</span>` : `<span>${esc(p.risc)}</span>`}<span>Predicție: ${esc(p.pred.text)}</span></div>
+          <div class="btns"><button class="go" data-ok="${p.id}">Aprob</button><select data-why="${p.id}" aria-label="Motivul refuzului">${REFUZ_MOTIVE.map((m) => `<option>${esc(m)}</option>`).join('')}</select><button data-no="${p.id}">Refuz</button></div></div>`).join('')
+        : '<div class="ok">Nicio propunere acum. Agentul se uită o dată pe minut.</div>';
+      if (html !== agHtml) {
+        agHtml = html; $('agCards').innerHTML = html;
+        $('agCards').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => decide(b.dataset.ok, 'aprob'));
+        $('agCards').querySelectorAll('[data-no]').forEach((b) => b.onclick = () => decide(b.dataset.no, 'refuz', $('agCards').querySelector(`[data-why="${b.dataset.no}"]`).value));
+      }
+      $('agLog').innerHTML = agent.journal.slice(0, 15).map((j) => `<li><span class="num">${esc(j.ora)}</span> · ${esc(j.tip.replace('agent_', '').replace('_', ' '))} · ${esc(j.text)}</li>`).join('');
+    }
+
     function renderAcum(now, st) {
+      renderAgent();
       const al = alerts(now, st);
       $('alerts').innerHTML = al.length ? al.map((a) => `<div class="alert ${a.sev === 2 ? 'crit' : 'warn'}"><span class="ic" aria-hidden="true">${a.sev === 2 ? '■' : '▲'}</span><span class="what"><b>${a.sev === 2 ? 'Urgent' : 'Atenție'} · ${esc(a.what)}</b> <span class="act">→ ${esc(a.act)}</span></span>${a.go ? `<button data-go="${a.go}">Vezi</button>` : ''}${badge(!!a.real)}</div>`).join('')
         : '<div class="ok">Nimic de rezolvat acum. Cozile sunt sub 10 minute și zonele sub 80%.</div>';
@@ -239,15 +281,14 @@
     // ---- ecranul „Tarabe” ----
     const SEQ = ['#11200f', '#14400f', '#126b0e', '#0c9a0a', '#05cc05', '#00ff00'];
     function renderTarabe(st) {
-      const recs = f.recommendations();
-      const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
+        const rows = [...st].sort((a, b) => b.lostHour - a.lostHour || b.wait - a.wait);
       $('posT').innerHTML = rows.map((p) => {
-        const r = recs.find((x) => x.to === p.id);
+        const pr = agent.proposals.find((x) => x.status === 'asteapta' && (x.key === 'muta:' + p.id || x.key === 'oferta:' + p.id));
         const w = Math.round(p.wait), wc = p.wait > 20 ? 'badTxt' : p.wait > 10 ? 'warnTxt' : '';
-        const what = r ? `<button class="go" data-rec="${p.id}">Aprob: mută ${r.n} din ${esc(r.fromN)}</button>` : p.wait > 10 ? 'deschide o casă în plus' : '<span class="dim">—</span>';
+        const what = pr ? `<button class="go" data-ap="${pr.id}">Aprob: ${esc(pr.ce)}</button>` : p.wait > 10 ? '<span class="dim">agentul caută o soluție</span>' : '<span class="dim">—</span>';
         return `<tr><td>${esc(p.n)}</td><td class="n">${p.staff}</td><td class="n">${fmt(p.perHour)}</td><td class="n ${wc}">${w}${wc ? (wc === 'badTxt' ? ' ■' : ' ▲') : ''}</td><td class="n ${p.lostHour > 0 ? 'badTxt' : 'dim'}">${p.lostHour > 0 ? fmt(p.lostHour) : '0'}</td><td>${what}</td></tr>`;
       }).join('');
-      $('posT').querySelectorAll('[data-rec]').forEach((b) => b.onclick = () => { const r = f.recommendations().find((x) => x.to === b.dataset.rec); if (r) { f.approve(r); render(); } });
+      $('posT').querySelectorAll('[data-ap]').forEach((b) => b.onclick = () => decide(b.dataset.ap, 'aprob'));
       $('formula').innerHTML = `<b>Minute de așteptat</b> = oameni la coadă ÷ câți servește punctul pe minut. <b>Pierdut</b> = cei care renunță peste ${ASSUMED.balkMin} min (${ASSUMED.balkShare * 100}% din cei care vin) sau pleacă din coadă × coșul mediu. Presupus: coș ${ASSUMED.basket.bar} lei la bar, ${ASSUMED.basket.food} la mâncare, ${ASSUMED.basket.st} la tarabe; un om servește ${ASSUMED.rate.bar} clienți/min la bar. La BP se leagă de brățările cashless pe care le aveți deja.`;
       $('moves').innerHTML = f.moves.length ? '<b>Aprobate:</b> ' + f.moves.map((m) => `${m.at} · ${m.n} din ${esc(m.fromN)} la ${esc(m.toN)}`).join(' · ') : '';
 

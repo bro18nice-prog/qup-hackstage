@@ -40,3 +40,15 @@ Orele sunt milisecunde, după ceasul serverului. `revealAt` = momentul în care 
 - `web/encore.html`: telefonul (votul, salvat întâi pe telefon și retrimis singur).
 - `web/scena.html?z=sala`: ecranul de scenă (QR, numărătoare, dezvăluire).
 - `web/artist.html`: panoul artistului (variante, pornește/oprește/dezvăluie, Planul B, demo).
+
+## Agentul cu aprobare (propus, 12.12)
+Acum rulează local: panoul (`panou.html`) ține agentul și publică starea în `localStorage['qup-agent']` + BroadcastChannel `qup-agent`; telefonul (`aprobare.html`) trimite deciziile pe același canal (`{type:'decizie', id, decizie:'aprob'|'refuz', motiv}`) și în `localStorage['qup-agent-decizie']`.
+Ca să meargă de pe telefonul juratului, serverul ar trebui să aibă:
+
+| Metodă | Cale | Ce face |
+|---|---|---|
+| PUT | `/api/agent/stare` | panoul trimite instantaneul agentului (propuneri, jurnal, scor) |
+| GET | `/api/agent/stare` (+ SSE `agent`) | telefonul citește propunerile |
+| POST | `/api/agent/decizie` | `{id, decizie, motiv}`; panoul le preia și execută |
+
+Evenimentele din jurnal: `agent_propune`, `agent_aprobat`, `agent_refuzat`, `agent_executat`, `agent_expirat`, `agent_inlocuit`, `predictie_verificata`.
