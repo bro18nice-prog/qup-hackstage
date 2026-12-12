@@ -6,10 +6,13 @@ Tema: **Live & Festivals**.
 
 ## Scurtături pe desktop (Windows)
 
-O singură dată: dublu-click pe `start\creeaza-scurtaturi.bat`. Pe desktop apar:
-- **Crowd Analytics**: pagina de start cu toate ecranele
-- **Crowd Analytics - Simulare**: dashboard-ul cu simularea și măsurile
-- **Crowd Analytics - Analiza video**: analiza pe video (`python\video\demo.mp4` sau camera laptopului)
+O singură dată: dublu-click pe `start\creeaza-scurtaturi.bat`. Pe desktop apar, în ordinea demo-ului:
+- **Qup 0 - Toate ecranele**: pagina de start, cu scenariul demo-ului
+- **Qup 1 - Prezentare**: slide-urile
+- **Qup 2 - Simulare camere**: dashboard-ul cu simularea și măsurile
+- **Qup 3 - Analiza video**: analiza pe video real (calea clipului în `python\video\sursa.txt`), pagina pe portul 5174
+- **Qup 4 - Panoul lui Selly**: panoul organizatorului
+- **Qup 5 - ENCORE**: votul pentru ultima piesă
 
 Fiecare pornește singur serverul paginilor (și serverul AI, dacă există `ai\.env`). Pe orice pagină, butonul „☰ Ecrane” din colțul din stânga jos duce la ecranele de demo.
 
