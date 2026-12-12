@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap">
   <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/miscare.css">
   <style>
     body { min-height: 100dvh; }
     .zs { max-width: 1400px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) clamp(16px, 3vw, 48px) 28px; display: grid; gap: clamp(14px, 2vw, 28px); }
@@ -61,20 +62,32 @@
     /* Fără scris mic: nimic sub 14px (suprascrie mărimile din css/encore.css doar pe această pagină). */
     .tag, .ph-top, .opt small, .ph-foot { font-size: 14px; }
     .lights-hint { font-size: 15px; }
+
+    /* Mișcarea Delfi (css/miscare.css): lumină verde pe carduri; mesajele de alertă și cozile lungi în culoarea lor. */
+    :root { --mx-glow: 0, 255, 0; }
+    .msg.alert { --mx-glow: 255, 59, 48; }
+    .qr { border-radius: 10px; }
+    .qr.slow { --mx-glow: 255, 212, 0; }
+    .qr .w { font-variant-numeric: tabular-nums; }
+    /* Minutele care se schimbă clipesc o dată în culoarea rândului, ca să se vadă ce s-a mișcat. */
+    .qr .w.schimbat { animation: zs-pas 600ms var(--mx-ease) 1; }
+    @keyframes zs-pas { 0% { opacity: .35; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .qr .w.schimbat { animation: none; } }
   </style>
 </head>
 <body data-public>
   <main class="zs">
-    <div class="zs-top"><h1 class="zs-title" id="title">Cozi acum</h1><span class="cond num" style="font-size:clamp(28px,3vw,56px)" id="ora"></span></div>
+    <div class="zs-top mx-apare"><h1 class="zs-title" id="title">Cozi acum</h1><span class="cond num" style="font-size:clamp(28px,3vw,56px)" id="ora"></span></div>
     <div id="msgs" style="display:grid;gap:12px" aria-live="polite"></div>
-    <div class="best" id="best" hidden></div>
-    <div class="rows" id="rows"></div>
-    <div class="foot"><span id="state">Aștept datele…</span><span>Minutele sunt estimate. Fără camere pe fețe: doar numărăm.</span></div>
+    <div class="best stral stral-acc mx-apare" id="best" hidden></div>
+    <div class="rows mx-apare" id="rows"></div>
+    <div class="foot mx-apare"><span id="state">Aștept datele…</span><span>Minutele sunt estimate. Fără camere pe fețe: doar numărăm.</span></div>
     <nav class="pick" id="pick" aria-label="Alege zona"></nav>
   </main>
   <script type="module">
     import { ZONES } from './js/config.js';
     import { api } from './js/encore/backend.js';
+    import { porneste, seteaza } from './js/miscare.js';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const KIND = { bar: 'Bar central', food: 'Food court', st: 'Tarabe' };
@@ -107,11 +120,11 @@
       const best = open[0];
       const msgs = (snap.ecrane || []).filter((e) => z === 'toate' || e.zona === z);
       const h = [
-        msgs.map((e) => `<div class="msg${/plin|culoar/i.test(e.text) ? ' alert' : ''}">${esc(e.text)}</div>`).join(''),
+        msgs.map((e) => `<div class="msg stral${/plin|culoar/i.test(e.text) ? ' alert' : ''}">${esc(e.text)}</div>`).join(''),
         best ? `<span class="l">Cel mai repede ajungi la</span><span class="v">${esc(best.n)} · ${wt(best.wait)}</span><span class="dim" style="font-size:clamp(16px,1.6vw,26px)">${best.m} m · ~${walk(best.m)} min de mers</span>` : '',
         list.sort((a, b) => a.m - b.m).map((p) => !p.open
           ? `<div class="qr closed"><span>${esc(p.n)}</span><span>închis</span><span></span></div>`
-          : `<div class="qr${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join(''),
+          : `<div class="qr stral${p.wait > 10 ? ' slow' : ''}"><span>${esc(p.n)}</span><span class="w num" data-n="${esc(p.n)}" data-w="${p.wait}">${wt(p.wait)}</span><span class="m num">${p.m} m</span></div>`).join(''),
       ];
       const key = h.join('|');
       if (key === html) return;
@@ -119,8 +132,18 @@
       $('msgs').innerHTML = h[0];
       $('best').hidden = !best; $('best').innerHTML = h[1];
       $('rows').innerHTML = h[2];
+      // Minutele trec lin de la valoarea veche la cea nouă (doar când rămân „~N min” de ambele părți).
+      $('rows').querySelectorAll('.w[data-n]').forEach((el) => {
+        const w = +el.dataset.w, v = vechi.get(el.dataset.n);
+        vechi.set(el.dataset.n, w);
+        if (v == null || v === w) return;
+        el.classList.add('schimbat');
+        if (v >= 1 && w >= 1) { seteaza(el, v, { dinZero: false, inainte: '~', dupa: ' min' }); seteaza(el, w, { inainte: '~', dupa: ' min' }); }
+      });
     }
+    const vechi = new Map();
     load();
+    porneste();
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>

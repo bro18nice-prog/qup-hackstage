@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Analiză pe video · Crowd Analytics</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/miscare.css">
   <style>
     .vgrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
     @media (max-width: 1000px) { .vgrid { grid-template-columns: 1fr; } }
@@ -25,6 +26,18 @@
     .open-local { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--violet); color: #0b0820; font-weight: 600; text-decoration: none; }
     .open-local:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { .frame .rec::before { animation: none; } }
+
+    /* Mișcarea Delfi (css/miscare.css): lumină violet pe carduri, zonele aglomerate în culoarea alertei. */
+    :root { --mx-glow: 167, 139, 250; }
+    .kpi .value { font-variant-numeric: tabular-nums; }
+    .kpi.plin { --mx-glow: 255, 84, 112; border-color: rgba(255, 84, 112, .45); }
+    .kpi.plin .value { color: var(--red); }
+    .kpi.cald { --mx-glow: 255, 181, 71; }
+    .zone { border-radius: 10px; padding: 10px 8px; margin: 0 -8px; }
+    .zone strong { font-variant-numeric: tabular-nums; }
+    /* Barele zonelor: transform în loc de lățime (fără relayout), culoarea trece lin. */
+    #zones .fill { width: 100%; transform: scaleX(0); transition: transform .7s var(--mx-ease), background-color .4s var(--mx-ease); }
+    @media (prefers-reduced-motion: reduce) { #zones .fill { transition: none; } }
   </style>
 </head>
 <body>
@@ -48,7 +61,7 @@
   <main>
     <section class="vgrid">
       <div style="display:grid;gap:16px;align-content:start">
-        <div class="card">
+        <div class="card stral stral-acc mx-apare">
           <h3>Ce vede sistemul <span class="muted" id="source">–</span></h3>
           <div class="frame">
             <img id="frame" alt="Imagine estompată din camera de analiză, cu un punct pe fiecare persoană detectată" hidden>
@@ -58,7 +71,7 @@
           </div>
           <p class="muted" style="margin-top:8px">Imaginea e micșorată și estompată intenționat. Pentru fiecare persoană păstrăm doar un punct și numărul din zonă.</p>
         </div>
-        <div class="card">
+        <div class="card stral mx-apare">
           <h3>Oameni pe zone, ultimele 3 minute</h3>
           <canvas id="chart"></canvas>
           <div class="legend" id="legend"></div>
@@ -66,23 +79,23 @@
       </div>
       <div style="display:grid;gap:16px;align-content:start">
         <div class="kpis">
-          <div class="kpi"><div class="label">Persoane detectate acum</div><div class="value" id="kNow">–</div><div class="sub">în tot cadrul</div></div>
-          <div class="kpi"><div class="label">Cea mai plină zonă</div><div class="value" id="kTop">–</div><div class="sub" id="kTopSub">–</div></div>
-          <div class="kpi"><div class="label">Vârf în ultimele 3 min</div><div class="value" id="kPeak">–</div><div class="sub" id="kPeakSub">persoane în cadru</div></div>
-          <div class="kpi"><div class="label">Viteză de analiză</div><div class="value" id="kFps">–</div><div class="sub">cadre pe secundă</div></div>
+          <div class="kpi stral mx-apare"><div class="label">Persoane detectate acum</div><div class="value" id="kNow">–</div><div class="sub">în tot cadrul</div></div>
+          <div class="kpi stral mx-apare"><div class="label">Cea mai plină zonă</div><div class="value" id="kTop">–</div><div class="sub" id="kTopSub">–</div></div>
+          <div class="kpi stral mx-apare"><div class="label">Vârf în ultimele 3 min</div><div class="value" id="kPeak">–</div><div class="sub" id="kPeakSub">persoane în cadru</div></div>
+          <div class="kpi stral mx-apare"><div class="label">Viteză de analiză</div><div class="value" id="kFps">–</div><div class="sub">cadre pe secundă</div></div>
         </div>
-        <div class="card">
+        <div class="card stral mx-apare">
           <h3>Zonele</h3>
           <div id="zones"></div>
         </div>
-        <div class="card" id="remote" hidden>
+        <div class="card stral mx-apare" id="remote" hidden>
           <h3>Analiza video rulează pe laptopul de demo</h3>
           <div class="help">
             <p>Imaginea nu pleacă din laptop, deci pe adresa online nu are ce să apară. Pe laptop: pornește scurtătura <strong>Crowd Analytics - Analiza video</strong>, apoi deschide pagina locală.</p>
-            <p><a class="open-local" href="http://localhost:5173/video.html">Deschide pe laptop (localhost:5173) →</a></p>
+            <p><a class="open-local raza" href="http://localhost:5173/video.html">Deschide pe laptop (localhost:5173) →</a></p>
           </div>
         </div>
-        <div class="card" id="help" hidden>
+        <div class="card stral mx-apare" id="help" hidden>
           <h3>Camera nu trimite date</h3>
           <div class="help">
             <p>Pornește analiza din scurtătura <strong>Crowd Analytics - Analiza video</strong> de pe desktop, sau dintr-un terminal:</p>
@@ -97,6 +110,21 @@
 
   <script type="module">
     import { SETTINGS } from './js/config.js';
+    import { porneste, seteaza } from './js/miscare.js';
+    // Cifrele trec lin (prima dată urcă de la 0); zecimalele ca în date („12,5”).
+    const zec = (v) => (String(v).split('.')[1] || '').length;
+    const cifra = (el, v, opt = {}) => (v == null || v === '–' || isNaN(v) ? (el.textContent = '–') : seteaza(el, +v, { zec: zec(v), grupat: false, ...opt }));
+    // Zonele se păstrează între actualizări, ca barele și cifrele să crească lin în loc să fie redesenate.
+    function zoneRow(k) {
+      let row = $('zones').querySelector(`[data-k="${CSS.escape(k)}"]`);
+      if (row) return row;
+      row = document.createElement('div');
+      row.className = 'zone stral'; row.dataset.k = k;
+      row.innerHTML = '<div class="zone-top"><span class="n"></span><span><strong>0</strong> pers<span class="d"></span></span></div><div class="track"><div class="fill"></div></div>';
+      $('zones').append(row);
+      void row.offsetWidth; // bara pornește de la 0 și crește
+      return row;
+    }
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const COLORS = ['#a78bfa', '#2ee6a6', '#ffb547', '#ff8050', '#60a5fa', '#f472b6'];
@@ -164,20 +192,33 @@
         $('status').textContent = 'Camera trimite date';
         $('source').textContent = data.source || '';
         $('det').textContent = ({ yolo: 'Detector YOLO', sus: 'Cameră de sus (OpenCV)', hog: 'Detector OpenCV (HOG)' })[data.detector] || data.detector;
-        $('kNow').textContent = data.detected;
-        $('kFps').textContent = String(data.fps).replace('.', ',');
+        cifra($('kNow'), data.detected);
+        cifra($('kFps'), data.fps);
         const zs = Object.entries(data.zones || {});
         const top = zs.sort((a, b) => b[1].people - a[1].people)[0];
-        $('kTop').textContent = top ? top[1].people : '–';
+        cifra($('kTop'), top ? top[1].people : null);
         $('kTopSub').textContent = top ? top[1].name : '–';
+        const d = top?.[1].density;
+        const kpiTop = $('kTop').closest('.kpi');
+        kpiTop.classList.toggle('plin', d != null && d > 2.5);
+        kpiTop.classList.toggle('cald', d != null && d > 1.5 && d <= 2.5);
         const hist = data.history || [];
-        $('kPeak').textContent = hist.length ? Math.max(...hist.map((p) => p.detected)) : '–';
+        cifra($('kPeak'), hist.length ? Math.max(...hist.map((p) => p.detected)) : null);
         const maxPeople = Math.max(1, ...zs.map(([, z]) => z.people));
-        $('zones').innerHTML = Object.entries(data.zones || {}).map(([k, z]) => `
-          <div class="zone">
-            <div class="zone-top"><span>${esc(z.name)}</span><span><strong>${z.people}</strong> pers${z.density != null ? ` · ${String(z.density).replace('.', ',')}/m²` : ''}</span></div>
-            <div class="track"><div class="fill" style="width:${z.people / maxPeople * 100}%;background:${heat(z.density)}"></div></div>
-          </div>`).join('');
+        const keys = Object.keys(data.zones || {});
+        $('zones').querySelectorAll('.zone').forEach((row) => { if (!keys.includes(row.dataset.k)) row.remove(); });
+        Object.entries(data.zones || {}).forEach(([k, z], i) => {
+          const row = zoneRow(k), c = heat(z.density);
+          row.style.setProperty('--mx-glow', z.density > 2.5 ? '255, 84, 112' : z.density > 1.5 ? '255, 181, 71' : '167, 139, 250');
+          row.querySelector('.n').textContent = z.name;
+          cifra(row.querySelector('strong'), z.people);
+          row.querySelector('.d').textContent = z.density != null ? ` · ${String(z.density).replace('.', ',')}/m²` : '';
+          const fill = row.querySelector('.fill');
+          fill.style.transform = `scaleX(${z.people / maxPeople})`;
+          fill.style.backgroundColor = c;
+          // ordinea din date; mutăm doar dacă e nevoie (mutarea ar opri tranziția barei)
+          if ($('zones').children[i] !== row) $('zones').insertBefore(row, $('zones').children[i] || null);
+        });
         $('legend').innerHTML = Object.entries(data.zones || {}).map(([k, z], i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(z.name)}</span>`).join('');
         drawChart(data);
         ok = true;
@@ -191,6 +232,7 @@
       setTimeout(poll, ok ? 1000 : Math.min(10000, 2000 + misses * 1000));
     }
     size();
+    porneste();
     if (LOCAL) poll();
     else { $('remote').hidden = false; $('status').textContent = 'Rulează doar pe laptop'; $('empty').textContent = 'Imaginea rămâne pe laptopul de demo.'; }
   </script>
