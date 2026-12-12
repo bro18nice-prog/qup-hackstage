@@ -213,6 +213,15 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, 20_000);
       return json(res, 200, admin(String(b.actiune || ''), b));
     }
+    // Înainte de pitch: cheia e bună? și resetarea completă a demo-ului.
+    if (m === 'GET' && p === '/api/admin/verifica') return json(res, 200, { ok: isAdmin(req) });
+    if (m === 'POST' && p === '/api/admin/reset-demo') {
+      if (!isAdmin(req)) return json(res, 403, { ok: false, error: 'Cheia de admin lipsește sau e greșită.' });
+      round = null; votes = new Map(); byDevice = new Map(); perIp = new Map(); lucky = null;
+      agent = null; queues = null; decisions.length = 0; events.length = 0;
+      emit('stare', results());
+      return json(res, 200, { ok: true });
+    }
     if (m === 'POST' && p === '/api/evenimente') {
       const b = await readBody(req, 64_000);
       const list = (Array.isArray(b) ? b : [b]).slice(0, 200);

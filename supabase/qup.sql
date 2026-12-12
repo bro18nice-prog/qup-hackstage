@@ -290,9 +290,27 @@ language sql stable security definer set search_path = public as $$
   from (select (select v from public.qup_kv where k = 'lucky') as v) l
 $$;
 
+-- Înainte de pitch: cheia e bună? și resetarea completă a demo-ului (runda, voturile, agentul, cozile, lucky, energia).
+create or replace function public.qup_admin_check(p_key text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('ok', public.qup_admin_ok(p_key))
+$$;
+
+create or replace function public.qup_reset_demo(p_key text) returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.qup_admin_ok(p_key) then return jsonb_build_object('ok', false, 'error', 'Cheia de admin lipsește sau e greșită.'); end if;
+  delete from public.qup_votes where true;
+  update public.qup_round set state = null where id = 1;
+  delete from public.qup_kv where k in ('agent', 'cozi', 'lucky');
+  delete from public.qup_decisions where true;
+  delete from public.qup_events where true;
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- ---------- cine poate apela ce ----------
 revoke all on function public.qup_sign(text), public.qup_admin_ok(text), public.qup_ticket_valid(text) from public, anon, authenticated;
 grant execute on function public.qup_time(), public.qup_qr(text), public.qup_ticket(text, text), public.qup_results(), public.qup_vote(jsonb),
   public.qup_admin(text, text, jsonb), public.qup_agent_put(text, jsonb), public.qup_agent_get(), public.qup_decide(text, text, text),
-  public.qup_decisions_after(bigint), public.qup_lucky_me(text), public.qup_cozi_put(text, jsonb), public.qup_cozi_get(), public.qup_events_add(jsonb), public.qup_energie()
+  public.qup_decisions_after(bigint), public.qup_lucky_me(text), public.qup_admin_check(text), public.qup_reset_demo(text), public.qup_cozi_put(text, jsonb), public.qup_cozi_get(), public.qup_events_add(jsonb), public.qup_energie()
   to anon, authenticated;

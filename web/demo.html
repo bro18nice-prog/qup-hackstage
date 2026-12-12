@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f2f9">
+  <title>Înainte de pitch · QUP</title>
+  <link rel="stylesheet" href="css/encore.css">
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/panou-delfi.css">
+  <style>
+    .dm { max-width: 880px; margin: 0 auto; padding: 24px 16px 96px; display: grid; gap: 16px; }
+    .checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .checks li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; background: #fff; border: 1px solid rgba(23, 30, 72, .08); border-radius: 16px; }
+    .checks .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--card-2); color: var(--text-2); }
+    .checks li.ok .ic { background: var(--good-bg); color: var(--good); }
+    .checks li.warn .ic { background: var(--warn-bg); color: var(--e-warn); }
+    .checks li.bad .ic { background: var(--bad-bg); color: var(--e-bad); }
+    .checks b { display: block; }
+    .checks .det { font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+    .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+    .links a { display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; background: #fff; border: 1px solid rgba(23, 30, 72, .08); color: var(--e-ink); text-decoration: none; }
+    .links a:hover { border-color: var(--e-acc); }
+    .links a:focus-visible { outline: 3px solid var(--e-acc); outline-offset: 2px; }
+    .links small { color: var(--text-2); font-size: 13px; }
+    .todo { margin: 0; padding-left: 24px; display: grid; gap: 8px; }
+    .danger-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    button.reset { background: var(--e-bad); color: #fff; border-color: var(--e-bad); font-weight: 600; min-height: 44px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .keyrow { display: flex; gap: 8px; flex-wrap: wrap; }
+    .keyrow input { flex: 1; min-width: 200px; }
+  </style>
+</head>
+<body class="delfi">
+  <main class="dm">
+    <header class="pn-top" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><span class="cond acc" style="font-size:24px">QUP</span> <span class="dim">· înainte de pitch</span></div>
+      <button id="recheck">Verifică din nou</button>
+    </header>
+
+    <section class="ad-card">
+      <h2>1 · Merge tot?</h2>
+      <ul class="checks" id="checks" aria-live="polite"></ul>
+      <div class="keyrow" id="keyRow" hidden>
+        <label class="sr" for="key">Cheia de admin</label>
+        <input id="key" type="password" autocomplete="off" placeholder="din Supabase: select admin_key from qup_secret">
+        <button id="saveKey" class="go">Salvează cheia</button>
+      </div>
+    </section>
+
+    <section class="ad-card">
+      <h2>2 · Curăță demo-ul</h2>
+      <p class="small" style="font-size:15px">Șterge runda, voturile, lucky winner-ul, propunerile și deciziile agentului, cozile și energia. Panoul lui Selly deschis în acest browser o ia de la capăt (seed 42).</p>
+      <div class="danger-row"><button class="reset" id="reset">Resetează tot demo-ul</button><span class="small" id="resetMsg" role="status"></span></div>
+    </section>
+
+    <section class="ad-card">
+      <h2>3 · Deschide ecranele</h2>
+      <nav class="links" aria-label="Ecranele demo-ului">
+        <a href="slides.html" target="qup-slides"><b>Slide-urile</b><small>pe proiector · F = ecran complet</small></a>
+        <a href="scena.html?z=sala" target="qup-scena"><b>Ecranul de scenă</b><small>codul QR pentru vot</small></a>
+        <a href="artist.html" target="qup-artist"><b>Panoul artistului</b><small>runda, dezvăluirea, lucky winner</small></a>
+        <a href="panou.html" target="qup-panou"><b>Panoul lui Selly</b><small>agentul și cozile</small></a>
+        <a href="energometru.html" target="qup-energie"><b>Energometrul</b><small>laptopul îndreptat spre sală</small></a>
+        <a href="aprobare.html" target="qup-aprobare"><b>Aprobarea</b><small>ce văd jurații pe telefon</small></a>
+      </nav>
+    </section>
+
+    <section class="ad-card">
+      <h2>4 · Lista de dinainte</h2>
+      <ol class="todo">
+        <li>Jurații scanează pe <b>date mobile</b>: Wi-Fi-ul sălii nu lasă aparatele să se vadă între ele.</li>
+        <li>Cheia de admin e salvată (bifa verde de sus), pe laptopul de pe care rulează panoul artistului și panoul lui Selly.</li>
+        <li>Resetează tot demo-ul, apoi deschide panoul lui Selly (pornește agentul).</li>
+        <li>Pe slide-ul 4 e codul QR pentru aprobare; slide-ul 3 trimite la ecranul de scenă.</li>
+        <li>Puțini jurați? În panoul artistului: „Simulează 200 de voturi”. Votul real rămâne la lucky winner.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script type="module">
+    import { MODE, api, adminKey, rpc } from './js/encore/backend.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const IC = { ok: '✓', warn: '!', bad: '×', wait: '…' };
+    const row = (st, title, det) => `<li class="${st}"><span class="ic" aria-hidden="true">${IC[st]}</span><span><b>${esc(title)}</b><span class="det">${det}</span></span><span class="sr">${{ ok: 'merge', warn: 'atenție', bad: 'nu merge', wait: 'verific' }[st]}</span></li>`;
+    const NAMES = { supabase: 'Supabase (merge pe date mobile)', server: 'serverul de pe laptop (doar în aceeași rețea)', local: 'doar acest browser (plan B)' };
+
+    async function check() {
+      $('checks').innerHTML = row('wait', 'Verific…', '');
+      const out = [];
+      out.push(row(MODE === 'supabase' ? 'ok' : 'warn', 'Unde stau datele', esc(NAMES[MODE])));
+      if (!api) { $('checks').innerHTML = out.join('') + row('warn', 'Fără server și fără Supabase', 'Votul merge doar între taburile acestui browser.'); $('keyRow').hidden = true; return; }
+      // Legătura și ceasul.
+      try {
+        const t0 = performance.now();
+        const now = MODE === 'supabase' ? (await rpc('qup_time')).now : (await fetch('/api/time', { cache: 'no-store' }).then((r) => r.json())).now;
+        const ms = Math.round(performance.now() - t0), off = Math.round((now - Date.now()) / 1000);
+        out.push(row(ms < 1500 ? 'ok' : 'warn', 'Legătura', `răspunde în ${ms} ms${Math.abs(off) > 2 ? ` · ceasul laptopului e decalat cu ${off} s (telefoanele se corectează singure)` : ''}`));
+      } catch (e) { out.push(row('bad', 'Legătura', `nu răspunde: ${esc(e.message)}`)); }
+      // Cheia de admin.
+      let keyOk = false;
+      // Pe serverul de pe laptop, comenzile de pe laptop merg și fără cheie.
+      if (!adminKey() && MODE !== 'server') out.push(row('bad', 'Cheia de admin', 'nu e salvată pe acest laptop. Scrie-o mai jos.'));
+      else {
+        try { keyOk = !!(await api.adminCheck()).ok; } catch { }
+        out.push(row(keyOk ? 'ok' : 'bad', 'Cheia de admin', keyOk ? 'salvată și bună' : 'salvată, dar greșită. Scrie-o din nou mai jos.'));
+      }
+      $('keyRow').hidden = keyOk;
+      $('reset').disabled = !keyOk;
+      // Runda și agentul.
+      try {
+        const link = await import('./js/encore/link.js');
+        const r = await link.createLink().results();
+        const ph = link.phaseOf(r.state);
+        const NAMES_PH = { gol: 'nicio rundă', pregatit: 'pregătită', vot: 'vot deschis', inchis: 'vot închis', dezvaluit: 'dezvăluită' };
+        out.push(row(ph === 'gol' ? 'ok' : 'warn', 'Runda de encore', `${NAMES_PH[ph] || ph}${r.total ? ` · ${r.total} voturi` : ''}${r.state?.lucky ? ` · lucky ${esc(r.state.lucky.code)}` : ''}${ph === 'gol' ? '' : ' · resetează înainte de pitch'}`));
+      } catch { out.push(row('bad', 'Runda de encore', 'nu pot citi starea')); }
+      try {
+        const a = (await api.agentGet()).snap;
+        const n = (a?.proposals || []).filter((p) => p.status === 'asteapta').length;
+        out.push(row(a ? 'ok' : 'warn', 'Agentul', a ? `ora ${esc(a.ora || '?')} · ${n} propuneri așteaptă` : 'pornește când deschizi panoul lui Selly'));
+      } catch { out.push(row('bad', 'Agentul', 'nu pot citi starea')); }
+      $('checks').innerHTML = out.join('');
+    }
+
+    $('saveKey').onclick = () => { localStorage.setItem('qup-admin-key', $('key').value.trim()); $('key').value = ''; check(); };
+    $('key').onkeydown = (e) => { if (e.key === 'Enter') $('saveKey').click(); };
+    $('recheck').onclick = check;
+    $('reset').onclick = async () => {
+      if (!confirm('Ștergi runda, voturile, lucky winner-ul, agentul, cozile și energia? Nu se poate anula.')) return;
+      $('reset').disabled = true; $('resetMsg').textContent = 'Resetez…';
+      try {
+        const r = await api.resetDemo();
+        if (!r?.ok) throw new Error(r?.error || 'Nu a mers.');
+        // Panoul lui Selly din acest browser o ia de la capăt; telefoanele de test uită votul vechi la următoarea rundă.
+        localStorage.setItem('qup-reset', String(Date.now()));
+        $('resetMsg').textContent = 'Gata. Demo-ul e curat.';
+      } catch (e) { $('resetMsg').textContent = e.message; }
+      $('reset').disabled = false;
+      check();
+    };
+    check();
+  </script>
+  <script type="module" src="js/nav.js"></script>
+</body>
+</html>

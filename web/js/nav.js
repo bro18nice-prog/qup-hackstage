@@ -1,5 +1,9 @@
 // Meniul „Ecrane”: un buton mic în colț, pe toate paginile, ca să treci repede dintr-un ecran în altul la demo.
 const SCREENS = [
+  ['Pitch', [
+    ['demo.html', 'Înainte de pitch · verifică și resetează'],
+    ['slides.html', 'Slide-urile'],
+  ]],
   ['Crowd Analytics', [
     ['start.html', 'Start · toate ecranele'],
     ['index.html', 'Simulare și măsuri'],

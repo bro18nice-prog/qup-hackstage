@@ -39,4 +39,6 @@ export const api = MODE === 'local' ? null : {
   coziGet: () => (SB ? rpc('qup_cozi_get') : get('/api/cozi')),
   eventsAdd: (list) => (SB ? rpc('qup_events_add', { p_list: list }) : send('POST', '/api/evenimente', list)),
   energie: () => (SB ? rpc('qup_energie') : get('/api/energie')),
+  adminCheck: () => (SB ? rpc('qup_admin_check', { p_key: adminKey() }) : fetch(SRV + '/api/admin/verifica', { headers: { 'x-admin-key': adminKey() }, cache: 'no-store' }).then((r) => r.json())),
+  resetDemo: () => (SB ? rpc('qup_reset_demo', { p_key: adminKey() }) : send('POST', '/api/admin/reset-demo', {}, { 'x-admin-key': adminKey() })),
 };
