@@ -55,13 +55,41 @@ html:has(body.noapte) { background: #09090b; color-scheme: dark; }
 body.noapte .n-cifra { color: var(--n-acc); font-variant-numeric: tabular-nums; }
 body.noapte [data-urca] { font-variant-numeric: tabular-nums; }
 
-/* butonul principal: roz plin, text aproape negru; lumina roz din jur apare doar la hover */
-body.noapte .n-btn {
-  background: var(--n-acc); color: var(--n-acc-ink); border: 0; font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
-  transition: background-color .2s cubic-bezier(.16, 1, .3, 1), box-shadow .3s cubic-bezier(.16, 1, .3, 1), transform .16s cubic-bezier(.16, 1, .3, 1);
+/* ===== Fontul comun: Archivo peste tot (local, web/fonts/) ===== */
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/Archivo-100-900-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+body.noapte { --n-font: "Archivo", system-ui, sans-serif; font-family: var(--n-font); --e-cond: var(--n-font); --e-text: var(--n-font); }
+body.noapte button, body.noapte input, body.noapte select, body.noapte textarea { font-family: inherit; }
+
+/* ===== Butoanele comune (aceleași pe toate ecranele) =====
+   .n-btn          principal: roz plin, text aproape negru (o singură acțiune principală pe ecran)
+   .n-btn-2        secundar: fond închis, contur fin, text alb
+   .n-btn-pericol  șterge/resetează: contur roșu; în starea de confirmare (.confirm) devine galben plin
+   [aria-pressed="true"] pe .n-btn-2 = ales (comutatoare, piese bifate): fond roz plin, ca .n-btn
+   .n-btn-mare     telefon / acțiune principală mare (56 px)   ·   .n-btn-mic  în tabele (36 px, doar pe desktop)
+   Formă: pastilă, minim 44 px (48 px pe ecran tactil), Archivo 600 16 px, apăsare = scale(.97). */
+body.noapte .n-btn, body.noapte .n-btn-2, body.noapte .n-btn-pericol {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 20px; border-radius: 999px;
+  font: 600 16px/1.2 var(--n-font); letter-spacing: -.01em; text-decoration: none; text-transform: none;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color .2s cubic-bezier(.16, 1, .3, 1), border-color .2s cubic-bezier(.16, 1, .3, 1), color .2s cubic-bezier(.16, 1, .3, 1), box-shadow .3s cubic-bezier(.16, 1, .3, 1), transform .16s cubic-bezier(.16, 1, .3, 1);
 }
-@media (hover: hover) and (pointer: fine) { body.noapte .n-btn:not(:disabled):hover { background: var(--n-acc-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 24px -10px rgba(255, 79, 163, .6); } }
-/* butonul secundar: contur, fără roz */
+@media (pointer: coarse) { body.noapte .n-btn, body.noapte .n-btn-2, body.noapte .n-btn-pericol { min-height: 48px; } }
+body.noapte .n-btn { background: var(--n-acc); color: var(--n-acc-ink); border: 1px solid var(--n-acc); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
 body.noapte .n-btn-2 { background: var(--n-card-2); color: var(--n-ink); border: 1px solid var(--n-line-2); }
-@media (hover: hover) and (pointer: fine) { body.noapte .n-btn-2:not(:disabled):hover { border-color: rgba(255, 79, 163, .5); } }
+body.noapte .n-btn-pericol { background: transparent; color: var(--n-bad-ink); border: 1px solid rgba(248, 113, 113, .55); }
+body.noapte .n-btn-2[aria-pressed="true"] { background: var(--n-acc); color: var(--n-acc-ink); border-color: var(--n-acc); }
+body.noapte .n-btn-pericol.confirm, body.noapte .n-btn.confirm, body.noapte .n-btn-2.confirm { background: var(--n-warn); color: #1a1200; border-color: var(--n-warn); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  body.noapte .n-btn:not(:disabled):hover { background: var(--n-acc-2); border-color: var(--n-acc-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 24px -10px rgba(255, 79, 163, .6); }
+  body.noapte .n-btn-2:not(:disabled):not([aria-pressed="true"]):hover { border-color: rgba(255, 79, 163, .5); }
+  body.noapte .n-btn-pericol:not(:disabled):not(.confirm):hover { background: var(--n-bad-bg); }
+}
+body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol):active:not(:disabled) { transform: scale(.97); }
+body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol):disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol):focus-visible { outline: 2px solid var(--n-acc); outline-offset: 3px; }
+body.noapte .n-btn:focus-visible { outline-color: var(--n-ink); }
+body.noapte .n-btn-mare { min-height: 56px; padding: 0 28px; font-size: 18px; }
+body.noapte .n-btn-mic { min-height: 36px; padding: 0 14px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol) { transition: none; } body.noapte :is(.n-btn, .n-btn-2, .n-btn-pericol):active { transform: none; } }
