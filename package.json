@@ -2,7 +2,7 @@
   "name": "qup-hackstage",
   "private": true,
   "type": "module",
-  "description": "Crowd Pulse: analiză anonimă a mulțimii la festivaluri, vot live pentru piese și concluzii de la un LLM local.",
+  "description": "Qup: analiza anonimă a mulțimii la festivaluri, cu simulare de măsuri, concluzii AI și aprobare umană. HACKSTAGE 2026.",
   "scripts": {
     "start": "python3 -m http.server 5173 --directory web",
     "server": "node server/server.mjs",
