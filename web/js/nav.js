@@ -17,6 +17,7 @@ const SCREENS = [
     ['aprobare.html', 'Aprobare pe telefon'],
     ['echipa.html', 'Raportul echipei artistului'],
     ['zona.html', 'Cozi acum'],
+    ['plecare.html', 'Plecarea fără îmbulzeală'],
     ['energometru.html', 'Energometrul'],
   ]],
 ];

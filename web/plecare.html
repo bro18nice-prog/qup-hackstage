@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <title>Plecarea fără îmbulzeală · QUP</title>
+  <link rel="preload" href="fonts/Archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/encore.css">
+  <link rel="stylesheet" href="css/miscare.css">
+  <link rel="stylesheet" href="css/tema-noapte.css">
+  <style>
+    html { -webkit-text-size-adjust: 100%; }
+    body { min-height: 100dvh; background: var(--n-bg); color: var(--n-ink); }
+    .pl { max-width: 1240px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(clamp(16px, 3vw, 40px), env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(clamp(16px, 3vw, 40px), env(safe-area-inset-left)); display: grid; gap: 20px; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .kick { color: var(--n-acc); font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+    h1 { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(34px, 5vw, 64px); line-height: .92; margin: 6px 0 0; text-wrap: balance; }
+    .ora { font-family: var(--e-cond); font-weight: 800; font-size: clamp(30px, 4vw, 52px); line-height: 1; font-variant-numeric: tabular-nums; }
+    .ora small { display: block; font-family: inherit; font-size: 15px; font-weight: 600; color: var(--n-dim); text-transform: none; text-align: right; margin-top: 4px; }
+    .lead { color: var(--n-dim); font-size: 17px; line-height: 1.5; max-width: 760px; margin: 0; }
+    .card { background: var(--n-card); border: 1px solid var(--n-line); border-radius: 20px; padding: clamp(16px, 2vw, 24px); box-shadow: var(--n-shadow); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .sim { font-size: 14px; font-weight: 700; letter-spacing: .06em; color: var(--n-dim); border: 1px solid var(--n-line-2); border-radius: 999px; padding: 3px 10px; }
+    select.n-btn-2 { appearance: none; padding-right: 20px; }
+
+    /* Organizatorul */
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .h2 { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+    .sub { color: var(--n-dim); font-size: 15px; margin: 0 0 14px; line-height: 1.45; }
+    .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .chart .ax { stroke: var(--n-line-2); stroke-width: 1; }
+    .chart .tk { fill: var(--n-faint); font: 600 14px var(--n-font, system-ui); }
+    .chart .l-fara { fill: none; stroke: var(--n-faint); stroke-width: 2.5; stroke-dasharray: 6 6; }
+    .chart .l-qup { fill: none; stroke: var(--n-acc); stroke-width: 3.5; stroke-linejoin: round; transition: d .6s cubic-bezier(.23, 1, .32, 1); }
+    .chart .a-qup { fill: var(--n-acc-bg); transition: d .6s cubic-bezier(.23, 1, .32, 1); }
+    .chart .acum { stroke: var(--n-ink); stroke-width: 1.5; opacity: .5; }
+    .chart .lb { font: 700 15px var(--n-font, system-ui); }
+    .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--n-dim); font-size: 15px; margin-top: 10px; }
+    .legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--n-acc); vertical-align: middle; margin-right: 8px; }
+    .legend i.f { border-top: 3px dashed var(--n-faint); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi { background: var(--n-card); border: 1px solid var(--n-line); border-radius: 18px; padding: 16px; display: grid; gap: 6px; align-content: start; }
+    .kpi .t { color: var(--n-dim); font-size: 15px; line-height: 1.35; }
+    .kpi .v { font-family: var(--e-cond); font-weight: 800; font-size: clamp(30px, 3.2vw, 44px); line-height: 1; font-variant-numeric: tabular-nums; }
+    .kpi .v.bun { color: var(--n-good); }
+    .kpi .c { color: var(--n-faint); font-size: 15px; }
+    .kpi .c s { text-decoration-thickness: 1.5px; }
+    .acts { display: grid; gap: 10px; }
+    .act { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--n-card-2); border: 1px solid var(--n-line); transition: border-color .2s ease, background-color .2s ease; }
+    .act.on { border-color: rgba(74, 222, 128, .45); background: rgba(74, 222, 128, .06); }
+    .act b { display: block; font-size: 16px; line-height: 1.3; }
+    .act span { display: block; color: var(--n-dim); font-size: 15px; line-height: 1.4; margin-top: 4px; }
+    .act .n-btn-2 { min-width: 108px; }
+    body.noapte .act.on .n-btn-2[aria-pressed="true"] { background: transparent; border-color: rgba(74, 222, 128, .5); color: var(--n-good-ink); }
+    .ipot { color: var(--n-faint); font-size: 14px; line-height: 1.5; }
+    .views { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Telefonul */
+    .tel { max-width: 480px; }
+    .big { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(40px, 12vw, 60px); line-height: .92; }
+    .opts { display: grid; gap: 8px; }
+    .opt { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--n-card); border: 1px solid var(--n-line); }
+    .opt .h { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 17px; }
+    .opt .bar { height: 10px; border-radius: 99px; background: var(--n-line-2); overflow: hidden; }
+    .opt .bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--n-faint); transform-origin: left; transition: transform .5s cubic-bezier(.23, 1, .32, 1); }
+    .opt .m { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 17px; white-space: nowrap; }
+    .opt.best { border-color: var(--n-acc); background: var(--n-acc-bg); }
+    .opt.best .bar i { background: var(--n-acc); }
+    .opt.best .m { color: var(--n-acc-2); }
+    .why { display: grid; gap: 10px; }
+    .why a, .why div { display: block; padding: 14px 16px; border-radius: 16px; background: var(--n-card-2); border: 1px solid var(--n-line); color: var(--n-ink); text-decoration: none; font-size: 16px; line-height: 1.4; }
+    .why b { color: var(--n-acc-2); }
+    .pick { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Ecranul de la ieșire (proiector / LED) */
+    .ex { max-width: 1600px; min-height: 100dvh; align-content: center; gap: clamp(16px, 3vh, 40px); }
+    .ex .l { color: var(--n-dim); font-weight: 700; font-size: clamp(18px, 2.2vw, 34px); text-transform: uppercase; letter-spacing: .06em; }
+    .ex .now { font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(64px, 13vw, 220px); line-height: .85; color: var(--n-acc); }
+    .ex .next { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: clamp(10px, 1.6vw, 24px); }
+    .ex .nx { border: 1px solid var(--n-line-2); border-radius: 22px; padding: clamp(14px, 2vw, 28px); font-family: var(--e-cond); font-weight: 800; text-transform: uppercase; font-size: clamp(32px, 4.6vw, 80px); line-height: 1; }
+    .ex .nx small { display: block; font-family: var(--n-font, system-ui); text-transform: none; font-weight: 600; font-size: clamp(16px, 1.6vw, 26px); color: var(--n-dim); margin-top: 8px; }
+    .ex .msg { font-size: clamp(20px, 2.6vw, 44px); font-weight: 700; line-height: 1.25; }
+    .ex .msg b { color: var(--n-good-ink); }
+
+    @media (max-width: 1023.98px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 479.98px) { .kpis { grid-template-columns: minmax(0, 1fr); } .act { grid-template-columns: minmax(0, 1fr); } .act .n-btn-2 { justify-self: start; } .opt { grid-template-columns: 56px minmax(0, 1fr) auto; } }
+    @media (prefers-reduced-motion: reduce) { .chart .l-qup, .chart .a-qup, .opt .bar i, .act { transition: none; } }
+  </style>
+</head>
+<body class="noapte">
+  <script>
+    // Telefonul și ecranul de la ieșire sunt pentru public: fără meniul „Ecrane” (nav.js citește data-public).
+    window.VIEW = new URLSearchParams(location.search).get('v') || 'org';
+    if (VIEW !== 'org') document.body.setAttribute('data-public', '');
+  </script>
+  <main class="pl" id="app"></main>
+  <script type="module">
+    import { porneste, seteaza } from './js/miscare.js';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ── Ipotezele simulării (scrise și pe ecran): o seară de Beach, Please!, headlinerul se termină la 00:00. ──
+    const PPL = 16000, PER_CAR = 2.6, GATE = 160, GATES = 3, CAR_OUT = 18, ROAD = 4 * 18, FOLLOW = 0.4, T1 = 150;
+    const PARK = [
+      { id: 'P1', cars: 1400, walk: 6, wave: 0 },
+      { id: 'P2', cars: 1200, walk: 9, wave: 15 },
+      { id: 'P3', cars: 1000, walk: 12, wave: 30 },
+      { id: 'P4', cars: 700, walk: 15, wave: 45 },
+    ];
+    const WALKERS = PPL - PARK.reduce((s, p) => s + p.cars * PER_CAR, 0); // pe jos, autobuz, taxi
+    const ACTS = [
+      { k: 'valuri', t: 'Anunță valurile pe parcări', d: 'P1 iese la 00:00, P2 la 00:15, P3 la 00:30, P4 la 00:45. Pe telefoane și pe ecranele de la ieșiri.' },
+      { k: 'dj', t: 'Set de DJ după headliner, pe Scena 2', d: '00:10–00:45. Publicul îl votează de pe telefon, ca votul pentru DJ.' },
+      { k: 'hh', t: '−20% la mâncare și apă până la 00:45', d: 'Fără reduceri la alcool. În zonele departe de ieșire.' },
+      { k: 'lat', t: 'Deschide ieșirea laterală', d: 'O poartă mai îngustă în plus: +80 de oameni pe minut.' },
+    ];
+
+    // Câți pleacă în fiecare minut după final, dacă nimeni nu-i ajută: 72% în primele 20 de minute.
+    const BASE = (() => {
+      const a = new Array(T1).fill(0);
+      const tri = [...Array(20).keys()].map((t) => (t <= 5 ? (t + 1) / 6 : (20 - t) / 15));
+      const s = tri.reduce((x, y) => x + y, 0);
+      tri.forEach((w, t) => { a[t] += 0.72 * w / s; });
+      for (let t = 20; t < 60; t++) a[t] += 0.20 / 40;
+      for (let t = 60; t < 110; t++) a[t] += 0.08 / 50;
+      return a;
+    })();
+    const spread = (a, b) => { const x = new Array(T1).fill(0); for (let t = a; t < b; t++) x[t] = 1 / (b - a); return x; };
+
+    function simulate(ap) {
+      const stay = (ap.dj ? 0.14 : 0) + (ap.hh ? 0.05 : 0);
+      const stayP = spread(30, 70);
+      const groups = [...PARK.map((p) => ({ ...p, n: p.cars * PER_CAR, car: true })), { id: 'jos', n: WALKERS, walk: 10, car: false }];
+      for (const g of groups) {
+        const follow = ap.valuri && g.car ? FOLLOW * (1 - stay) : 0;
+        const rest = 1 - stay - follow;
+        const wv = g.car ? spread(g.wave, g.wave + 15) : null;
+        g.L = BASE.map((b, t) => g.n * (rest * b + stay * stayP[t] + (follow ? follow * wv[t] : 0)));
+        g.q = 0; g.cq = 0; g.carQ = new Array(T1 + 40).fill(0); g.outR = new Array(T1 + 40).fill(CAR_OUT); g.arr = new Array(T1 + 40).fill(0);
+      }
+      const cap = GATE * GATES + (ap.lat ? 80 : 0); // poarta laterală e mai îngustă
+      const gateQ = new Array(T1).fill(0);
+      let gateMin = 0, carMin = 0, last = 0;
+      for (let t = 0; t < T1 + 40; t++) {
+        if (t < T1) {
+          const tot = groups.reduce((s, g) => s + g.q + g.L[t], 0);
+          const f = tot ? Math.min(1, cap / tot) : 0;
+          for (const g of groups) {
+            const have = g.q + g.L[t], out = have * f;
+            g.q = have - out;
+            if (g.car) g.arr[t + g.walk] += out / PER_CAR;
+          }
+          gateQ[t] = groups.reduce((s, g) => s + g.q, 0);
+          gateMin += gateQ[t];
+        }
+        // Drumul de după parcări duce cel mult ROAD mașini pe minut, oricum. Fără valuri, fiecare parcare are partea ei;
+        // cu valuri, parcarea din val are prioritate (bariera ei e deschisă larg), celelalte ies încet.
+        const cars = groups.filter((g) => g.car);
+        cars.forEach((g) => { g.cq += g.arr[t]; g.want = Math.min(g.cq, ap.valuri ? (t < g.wave ? 6 : 26) : CAR_OUT); });
+        const sum = cars.reduce((x, g) => x + g.want, 0), k = sum > ROAD ? ROAD / sum : 1;
+        for (const g of groups) {
+          if (!g.car) continue;
+          g.outR[t] = g.want * k;
+          g.cq = Math.max(0, g.cq - g.outR[t]);
+          g.carQ[t] = g.cq;
+          carMin += g.cq * PER_CAR;
+          if (g.cq > 0.5) last = t;
+        }
+      }
+      // De la locul tău până ieși cu mașina din parcare, dacă pleci la minutul t.
+      const trip = (gid, t) => {
+        t = Math.max(0, Math.min(T1 - 1, Math.round(t)));
+        const gw = gateQ[t] / cap;
+        const g = groups.find((x) => x.id === gid);
+        const ta = Math.min(T1 + 39, Math.round(t + gw + g.walk));
+        let wait = 0;
+        if (g.car) { // câte minute până iese mașina ta din coada parcării, cu ritmul de ieșire din fiecare minut
+          let q = g.carQ[ta];
+          for (let u = ta + 1; q > 0.5 && u < T1 + 40; u++, wait++) q -= Math.max(1, g.outR[u]);
+        }
+        return Math.round(gw + g.walk + wait);
+      };
+      return { gateQ, peak: Math.max(...gateQ), avg: (gateMin + carMin) / PPL, last, cap, trip, stay, extra: Math.round(PPL * stay * 0.5 * 30) };
+    }
+
+    // ── Starea comună între taburi (organizatorul aprobă, telefonul și ecranul de la ieșire se schimbă singure) ──
+    const KEY = 'qup-plecare';
+    const read = () => { try { return { ap: {}, start: null, viteza: 1, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ap: {}, start: null, viteza: 1 }; } };
+    let S = read();
+    let bc = null; try { bc = new BroadcastChannel(KEY); bc.onmessage = () => { S = read(); draw(); }; } catch { }
+    addEventListener('storage', (e) => { if (e.key === KEY) { S = read(); draw(); } });
+    const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); bc?.postMessage(1); draw(); };
+
+    // Ceasul demo-ului: până apeși „Headlinerul se termină acum” e 23:55; apoi curge cu viteza aleasă.
+    const now = () => (S.start ? Math.min(T1 - 1, (Date.now() - S.start) / 1000 * S.viteza) : -5);
+    const hm = (t) => { const m = Math.floor(t), h = m < 0 ? 23 : Math.floor(m / 60); const mm = ((m % 60) + 60) % 60; return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; };
+    const mins = (m) => `${Math.max(1, Math.round(m))} min`;
+    const fmt = (n) => Math.round(n).toLocaleString('ro-RO');
+
+    const FARA = simulate({});
+    let shape = '';
+
+    function draw() {
+      const R = simulate(S.ap || {}), t = now();
+      if (VIEW === 'tel') return drawTel(R, t);
+      if (VIEW === 'ecran') return drawEx(R, t);
+      drawOrg(R, t);
+    }
+
+    // ── Organizatorul ──
+    function path(arr, max, w, h, close) {
+      const pts = arr.slice(0, 110).map((v, i) => `${(i / 109 * w).toFixed(1)},${(h - v / max * h).toFixed(1)}`);
+      return (close ? `M0,${h} L` : 'M') + pts.join(' L') + (close ? ` L${w},${h} Z` : '');
+    }
+    function drawOrg(R, t) {
+      const n = Object.values(S.ap || {}).filter(Boolean).length;
+      const s = `org|${n}`;
+      if (s !== shape) {
+        shape = s;
+        $('app').innerHTML = `
+          <div class="top mx-apare">
+            <div><div class="kick">QUP · după headliner</div><h1>Plecarea fără îmbulzeală</h1></div>
+            <div class="ora"><span id="ora"></span><small id="oraSub"></small></div>
+          </div>
+          <p class="lead mx-apare">Aceleași camere care numără la bar numără și la porți și la parcări. Când se termină concertul, QUP propune cum să nu plece toți odată. Tu aprobi.</p>
+          <div class="row mx-apare" role="group" aria-label="Ceasul simulării">
+            <button class="n-btn" id="go">Headlinerul se termină acum</button>
+            <select class="n-btn-2" id="vit" aria-label="Viteza ceasului"><option value="1">1 min/s</option><option value="3">3 min/s</option><option value="8">8 min/s</option></select>
+            <button class="n-btn-2" id="reia">Reia de la 23:55</button>
+            <span class="sim">SIMULAT</span>
+          </div>
+          <div class="kpis mx-apare">
+            <div class="kpi stral"><span class="t">Oameni înghesuiți la porți, la vârf</span><span class="v num" id="k1"></span><span class="c" id="c1"></span></div>
+            <div class="kpi stral"><span class="t">Timp pierdut în cozi, în medie de om</span><span class="v num" id="k2"></span><span class="c" id="c2"></span></div>
+            <div class="kpi stral"><span class="t">Rămân în festival după final (consumă)</span><span class="v num" id="k3"></span><span class="c" id="c3"></span></div>
+            <div class="kpi stral"><span class="t">Ultima mașină iese din parcare</span><span class="v num" id="k4"></span><span class="c" id="c4"></span></div>
+          </div>
+          <div class="grid2">
+            <section class="card chart mx-apare" aria-labelledby="chT">
+              <h2 class="h2" id="chT">Câți oameni stau înghesuiți la porți, minut cu minut</h2>
+              <p class="sub">De la 00:00 la 01:50. Cu fiecare acțiune aprobată, curba roz coboară.</p>
+              <svg viewBox="0 0 800 300" role="img" aria-label="Graficul cozii la porți: toți odată, față de QUP" id="svg">
+                <line class="ax" x1="0" y1="260" x2="800" y2="260"/>
+                ${[0, 20, 40, 60, 80, 100].map((m) => `<text class="tk" x="${(m / 109 * 800).toFixed(0)}" y="288" text-anchor="${m ? 'middle' : 'start'}">${hm(m)}</text>`).join('')}
+                <path class="a-qup" id="aq"/><path class="l-fara" id="lf"/><path class="l-qup" id="lq"/>
+                <line class="acum" id="nowL" y1="0" y2="260"/>
+                <text class="lb" id="lbF" fill="var(--n-faint)"></text><text class="lb" id="lbQ" fill="var(--n-acc-2)"></text>
+              </svg>
+              <div class="legend"><span><i class="f"></i>Toți odată (fără QUP)</span><span><i></i>Cu acțiunile aprobate</span></div>
+            </section>
+            <section class="card mx-apare" aria-labelledby="acT">
+              <h2 class="h2" id="acT">QUP propune, tu aprobi</h2>
+              <p class="sub">${n ? `${n} din ${ACTS.length} aprobate.` : 'Nimic aprobat încă: toată lumea pleacă odată.'}</p>
+              <div class="acts">${ACTS.map((a) => `<div class="act${S.ap[a.k] ? ' on' : ''}"><div><b>${esc(a.t)}</b><span>${esc(a.d)}</span></div><button class="n-btn-2" data-k="${a.k}" aria-pressed="${!!S.ap[a.k]}">${S.ap[a.k] ? 'Aprobat ✓' : 'Aprob'}</button></div>`).join('')}</div>
+            </section>
+          </div>
+          <div class="views mx-apare">
+            <a class="n-btn-2" href="?v=tel" target="qup-tel">Ce vede publicul pe telefon ↗</a>
+            <a class="n-btn-2" href="?v=ecran" target="qup-iesire">Ecranul de la ieșire ↗</a>
+          </div>
+          <p class="ipot mx-apare">Ipoteze: ${fmt(PPL)} de oameni la final, ${fmt(PARK.reduce((s, p) => s + p.cars, 0))} de mașini în 4 parcări (${PER_CAR} oameni pe mașină), ${GATES} porți × ${GATE} oameni pe minut, ${CAR_OUT} mașini pe minut ies din fiecare parcare (cu valuri: parcarea din val are prioritate, drumul rămâne de ${ROAD} mașini pe minut); ${Math.round(FOLLOW * 100)}% urmează valul anunțat; cine rămâne cheltuie ~30 lei. Cifrele vin dintr-o simulare, nu dintr-un festival real.</p>`;
+        $('go').onclick = () => { S.start = Date.now(); S.viteza = +$('vit').value; save(); };
+        $('vit').value = String(S.viteza || 1);
+        $('vit').onchange = () => { const t0 = now(); S.viteza = +$('vit').value; if (S.start) S.start = Date.now() - Math.max(0, t0) / S.viteza * 1000; save(); };
+        $('reia').onclick = () => { S.start = null; save(); };
+        $('app').querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { S.ap = { ...S.ap, [b.dataset.k]: !S.ap[b.dataset.k] }; save(); });
+        $('lf').setAttribute('d', path(FARA.gateQ, FARA.peak * 1.08, 800, 260));
+        porneste();
+      }
+      const max = FARA.peak * 1.08;
+      $('lq').setAttribute('d', path(R.gateQ, max, 800, 260));
+      $('aq').setAttribute('d', path(R.gateQ, max, 800, 260, true));
+      const pk = (r) => r.gateQ.indexOf(r.peak);
+      const yF = 260 - FARA.peak / max * 260, yQ = 260 - R.peak / max * 260;
+      $('lbF').setAttribute('x', pk(FARA) / 109 * 800 + 12); $('lbF').setAttribute('y', Math.max(16, yF - 4)); $('lbF').textContent = `${fmt(FARA.peak)} oameni`;
+      const same = Math.abs(R.peak - FARA.peak) < 50;
+      $('lbQ').setAttribute('x', pk(R) / 109 * 800 + 12); $('lbQ').setAttribute('y', Math.min(250, yQ + 22)); $('lbQ').textContent = same ? '' : `${fmt(R.peak)} cu QUP`;
+      const x = Math.max(0, Math.min(110, t)) / 109 * 800;
+      $('nowL').setAttribute('x1', x); $('nowL').setAttribute('x2', x); $('nowL').style.display = t < 0 ? 'none' : '';
+      $('ora').textContent = hm(t);
+      $('oraSub').textContent = t < 0 ? 'concertul încă ține' : `${Math.floor(t)} min după final`;
+      seteaza($('k1'), Math.round(R.peak)); $('c1').innerHTML = cmp(fmt(FARA.peak), R.peak < FARA.peak - 50, $('k1'));
+      seteaza($('k2'), Math.round(R.avg), { dupa: ' min' }); $('c2').innerHTML = cmp(mins(FARA.avg), R.avg < FARA.avg - 0.5, $('k2'));
+      seteaza($('k3'), Math.round(PPL * R.stay)); $('c3').innerHTML = R.stay ? `~${fmt(R.extra)} lei în plus la bar și mâncare (estimat)` : 'nimeni: pleacă toți';
+      $('k4').textContent = hm(R.last); $('c4').innerHTML = R.last < FARA.last - 1 ? `toți odată: <s>${hm(FARA.last)}</s> · barierele se deschid pe rând, drumul nu stă gol` : 'drumul are o capacitate fixă';
+    }
+    function cmp(fara, better, el) { el.classList.toggle('bun', better); return better ? `toți odată: <s>${fara}</s>` : 'la fel ca fără QUP'; }
+
+    // ── Telefonul publicului ──
+    function drawTel(R, t) {
+      const my = localStorage.getItem('qup-plecare-p') || 'P3';
+      const park = PARK.find((p) => p.id === my);
+      const base = Math.max(0, t);
+      // Variantele: acum, ora valului tău (dacă vine), apoi din sfert în sfert de oră; cel mult 4.
+      const cand = [base, ...(S.ap.valuri && park && park.wave > base + 2 ? [park.wave] : []), base + 15, base + 30, base + 45];
+      let opts = [...new Set(cand.map((x) => Math.round(x)))].sort((a, b) => a - b).filter((x, i, a) => x < 100 && (i === 0 || x - a[i - 1] >= 5)).slice(0, 4);
+      if (!opts.length) opts.push(Math.min(99, Math.round(base)));
+      const trips = opts.map((x) => ({ x, m: R.trip(my, x) }));
+      // Cel mai bun moment: cel mai scurt drum; la egalitate (±3 min), mai devreme.
+      const best = trips.reduce((b, o) => (o.m < b.m - 3 ? o : b), trips[0]);
+      const mx = Math.max(...trips.map((o) => o.m), 1);
+      const why = [
+        S.ap.dj && t < 45 ? `<a href="encore.html"><b>Set de DJ pe Scena 2 până la 00:45.</b> Votează piesele de pe telefon →</a>` : '',
+        S.ap.hh && t < 45 ? `<div><b>−20% la mâncare și apă</b> până la 00:45, la Food court și la tarabe.</div>` : '',
+      ].filter(Boolean).join('');
+      const s = `tel|${my}|${t < 0}|${best.x}|${trips.map((o) => o.m).join(',')}|${why}|${S.ap.valuri}`;
+      $('ora') && ($('ora').textContent = hm(t));
+      if (s === shape) return;
+      shape = s;
+      $('app').className = 'pl tel';
+      const label = (x) => (x === base ? (t < 0 ? 'la 00:00' : 'acum') : hm(x));
+      $('app').innerHTML = `
+        <div class="top"><div class="kick">QUP · plecarea</div><div class="ora"><span id="ora">${hm(t)}</span></div></div>
+        <div class="big">${t < 0 ? 'Concertul se termină la 00:00' : best.x === base ? 'Poți pleca acum' : `Pleacă la ${hm(best.x)}`}</div>
+        <p class="lead">${t < 0 ? 'Îți arătăm aici când ajungi cel mai repede la mașină. Fără cont, fără date despre tine.' : best.x === base ? `Ajungi la mașină și ieși din parcare în ~${mins(best.m)}.` : `Dacă pleci acum, stai ~${mins(trips[0].m)} în cozi până ieși din ${esc(my)}. La ${hm(best.x)}: ~${mins(best.m)}.`}</p>
+        <div class="pick" role="group" aria-label="Unde ai parcat">${[...PARK.map((p) => p.id), 'jos'].map((id) => `<button class="n-btn-2" data-p="${id}" aria-pressed="${id === my}">${id === 'jos' ? 'Pe jos / autobuz' : id}</button>`).join('')}</div>
+        ${S.ap.valuri && park ? `<div class="card"><span class="kick">Valul tău</span><div class="big" style="font-size:clamp(32px,9vw,44px);margin-top:6px">${t >= park.wave + 15 ? `${esc(my)}: drumul e liber` : `${esc(my)} iese la ${hm(park.wave)}`}</div></div>` : ''}
+        <div class="opts" aria-label="Cât durează până ieși, după ora la care pleci">${trips.map((o) => `<div class="opt${o === best && t >= 0 ? ' best' : ''}"><span class="h">${label(o.x)}</span><span class="bar"><i style="transform:scaleX(${(o.m / mx).toFixed(3)})"></i></span><span class="m">~${mins(o.m)}</span></div>`).join('')}</div>
+        ${why ? `<div class="why"><span class="kick">De ce merită să mai stai</span>${why}</div>` : ''}
+        <p class="ipot">Estimat din camerele de la porți și de la parcări (doar numără, fără fețe). Simulare pentru demo.</p>`;
+      $('app').querySelectorAll('[data-p]').forEach((b) => b.onclick = () => { localStorage.setItem('qup-plecare-p', b.dataset.p); shape = ''; draw(); });
+    }
+
+    // ── Ecranul de la ieșire ──
+    function drawEx(R, t) {
+      const gw = t >= 0 ? R.gateQ[Math.min(T1 - 1, Math.floor(t))] / R.cap : 0;
+      const nowW = S.ap.valuri ? PARK.filter((p) => t >= p.wave - 1 && t < p.wave + 15).map((p) => p.id) : [];
+      const next = S.ap.valuri ? PARK.filter((p) => p.wave > t + 1) : [];
+      const head = t < 0 ? 'Concertul se termină la 00:00' : !S.ap.valuri ? 'Toate parcările' : nowW.length ? nowW.join(' · ') : next.length ? 'Pauză' : 'Toate parcările';
+      const s = `ex|${head}|${next.map((p) => p.id).join()}|${Math.round(gw)}|${S.ap.lat}|${S.ap.dj}|${t < 45}`;
+      if (s === shape) { $('ora') && ($('ora').textContent = hm(t)); return; }
+      shape = s;
+      $('app').className = 'pl ex';
+      $('app').innerHTML = `
+        <div class="top"><span class="l">Ieșirea · ${t < 0 ? 'în curând' : 'acum ies'}</span><div class="ora"><span id="ora">${hm(t)}</span></div></div>
+        <div class="now">${esc(head)}</div>
+        ${next.length ? `<div class="next">${next.map((p) => `<div class="nx">${p.id}<small>iese la ${hm(p.wave)}</small></div>`).join('')}</div>` : ''}
+        <div class="msg">${t < 0 ? 'Valul parcării tale apare și pe telefon.' : `La porți: ${gw < 1 ? '<b>fără coadă</b>' : `~${mins(gw)} de așteptat`}.`}${S.ap.lat && t >= 0 ? ' <b>Ieșirea laterală e deschisă.</b>' : ''}${S.ap.dj && t >= 0 && t < 45 ? ' Nu te grăbi: set de DJ pe Scena 2 până la 00:45.' : ''}</div>`;
+    }
+
+    draw();
+    setInterval(draw, 1000);
+  </script>
+  <script type="module" src="js/nav.js"></script>
+</body>
+</html>
