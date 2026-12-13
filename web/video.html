@@ -234,12 +234,22 @@
     const src = (f) => (f.startsWith('live/') ? 'http://127.0.0.1:5174/' : base) + f + '?t=' + Date.now();
     let base = '';
     let misses = 0;
+    // Online (site-ul public) nu există analiza: rulăm o înregistrare reală a ei (data/demo), în buclă.
+    const DEMO = !LOCAL;
+    let demoN = 0, demoK = 0, demoTick = 0;
+    async function demoData() {
+      if (!demoN) demoN = (await (await fetch('data/demo/index.json')).json()).n || 1;
+      if (demoTick++ % 2 === 0) demoK = (demoK + 1) % demoN;
+      const d = await (await fetch(`data/demo/s${demoK}.json`)).json();
+      d.timestamp = Date.now() / 1000;
+      return d;
+    }
     async function poll() {
       let ok = false;
       try {
         // Datele vin de la serverul paginii sau, dacă lipsesc aici, direct de la analiză (portul 5174).
-        let data = null;
-        for (const b of [base, ...BASES.filter((x) => x !== base)]) {
+        let data = DEMO ? await demoData() : null;
+        for (const b of DEMO ? [] : [base, ...BASES.filter((x) => x !== base)]) {
           try {
             const res = await fetch(b + SETTINGS.liveCountsUrl + '?t=' + Date.now(), { cache: 'no-store' });
             if (!res.ok) continue;
@@ -381,8 +391,14 @@
     $('cams').addEventListener('click', (e) => { const b = e.target.closest('.cam'); if (b) { selected = b.dataset.id; } });
     size();
     porneste();
-    if (LOCAL) poll();
-    else { $('remote').hidden = false; $('status').textContent = 'Rulează doar pe laptop'; $('empty').textContent = 'Imaginea rămâne pe laptopul de demo.'; }
+    if (!LOCAL) {
+      // Pe site-ul public: înregistrarea analizei; camera live și codul QR merg doar pe laptopul de demo.
+      $('livectl').hidden = true; $('phoneCard').hidden = true; $('rec').textContent = 'ÎNREGISTRARE';
+      $('remote').hidden = false;
+      $('remote').querySelector('h3').textContent = 'Aici rulează o înregistrare a analizei';
+      $('remote').querySelector('.help p').textContent = 'Analiza live (cu camera laptopului și a telefonului) rulează pe laptopul de demo: imaginea camerelor nu pleacă de acolo. Pe site vezi o înregistrare reală a ei, pe cele trei clipuri.';
+    }
+    poll();
   </script>
   <script type="module" src="js/nav.js"></script>
 </body>
